@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/activity/presentation/cubit/activity_cubit.dart';
+import '../../features/activity/presentation/screens/activity_screen.dart';
+import '../../features/add_money/presentation/cubit/add_money_cubit.dart';
+import '../../features/add_money/presentation/screens/add_money_screen.dart';
+import '../../features/auth/presentation/bloc/session_cubit.dart';
+import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
+import '../../features/auth/presentation/screens/sign_in_screen.dart';
+import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/pay/domain/entities/pay_args.dart';
+import '../../features/pay/domain/entities/payee.dart';
+import '../../features/pay/presentation/cubit/pay_cubit.dart';
+import '../../features/pay/presentation/screens/pay_screen.dart';
+import '../../features/person/presentation/screens/person_screen.dart';
+import '../../features/receive/presentation/cubit/receive_cubit.dart';
+import '../../features/receive/presentation/screens/receive_screen.dart';
+import '../../features/send/presentation/cubit/send_cubit.dart';
+import '../../features/send/presentation/screens/send_screen.dart';
+import '../../features/settings/presentation/cubit/settings_cubit.dart';
+import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../di/injection.dart';
+import 'routes.dart';
+import 'session_listenable.dart';
+
+GoRouter buildRouter(SessionCubit session) => GoRouter(
+  initialLocation: Routes.loading,
+  refreshListenable: BlocListenable(session),
+  redirect: (context, state) {
+    final at = state.matchedLocation;
+    return switch (session.state) {
+      SessionUnknown() => at == Routes.loading ? null : Routes.loading,
+      SignedOut() => at == Routes.signIn ? null : Routes.signIn,
+      SignedIn() => at == Routes.signIn || at == Routes.loading ? Routes.home : null,
+    };
+  },
+  routes: [
+    GoRoute(
+      path: Routes.loading,
+      builder: (_, _) => const Scaffold(backgroundColor: Colors.black),
+    ),
+    GoRoute(
+      path: Routes.signIn,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<SignInCubit>(), child: const SignInScreen()),
+    ),
+    GoRoute(
+      path: Routes.home,
+      builder: (_, _) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => getIt<HomeCubit>()..refresh()),
+          BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh()),
+        ],
+        child: const HomeScreen(),
+      ),
+    ),
+    GoRoute(
+      path: Routes.send,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<SendCubit>()..load(), child: const SendScreen()),
+    ),
+    GoRoute(
+      path: Routes.activity,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh(), child: const ActivityScreen()),
+    ),
+    GoRoute(
+      path: Routes.receive,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<ReceiveCubit>()..load(), child: const ReceiveScreen()),
+    ),
+    GoRoute(
+      path: Routes.settings,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<SettingsCubit>()..load(), child: const SettingsScreen()),
+    ),
+    GoRoute(
+      path: Routes.addMoney,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<AddMoneyCubit>(), child: const AddMoneyScreen()),
+    ),
+    GoRoute(
+      path: Routes.pay,
+      redirect: (_, state) => PayArgs.from(state.extra) == null ? Routes.send : null,
+      builder: (_, state) {
+        final args = PayArgs.from(state.extra)!;
+        return BlocProvider(
+          create: (_) {
+            final cubit = getIt<PayCubit>(param1: args.payee)..loadBalance();
+            if (args.amount case final amount?) cubit.amountChanged(amount);
+            return cubit;
+          },
+          child: const PayScreen(),
+        );
+      },
+    ),
+    GoRoute(
+      path: Routes.person,
+      redirect: (_, state) => state.extra is PersonPayee ? null : Routes.send,
+      builder: (_, state) => BlocProvider(
+        create: (_) => getIt<ActivityCubit>()..refresh(),
+        child: PersonScreen(person: state.extra! as PersonPayee),
+      ),
+    ),
+  ],
+);

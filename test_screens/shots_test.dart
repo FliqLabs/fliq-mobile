@@ -1,0 +1,489 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:fliq/core/error/failure.dart';
+import 'package:fliq/core/error/result.dart';
+import 'package:fliq/core/passkey/approval.dart';
+import 'package:fliq/core/passkey/passkey_stamper.dart';
+import 'package:fliq/core/theme/app_theme.dart';
+import 'package:fliq/features/activity/domain/entities/activity_item.dart';
+import 'package:fliq/features/activity/domain/repositories/activity_repository.dart';
+import 'package:fliq/features/activity/presentation/cubit/activity_cubit.dart';
+import 'package:fliq/features/activity/presentation/screens/activity_screen.dart';
+import 'package:fliq/features/add_money/domain/entities/bank_top_up.dart';
+import 'package:fliq/features/add_money/domain/repositories/top_up_repository.dart';
+import 'package:fliq/features/add_money/presentation/cubit/add_money_cubit.dart';
+import 'package:fliq/features/add_money/presentation/screens/add_money_screen.dart';
+import 'package:fliq/features/add_money/presentation/widgets/add_money_choice.dart';
+import 'package:fliq/features/auth/domain/entities/user.dart';
+import 'package:fliq/features/auth/domain/repositories/auth_repository.dart';
+import 'package:fliq/features/auth/presentation/bloc/session_cubit.dart';
+import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
+import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
+import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
+import 'package:fliq/features/home/presentation/screens/home_screen.dart';
+import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/pay/domain/entities/dollar_send.dart';
+import 'package:fliq/features/pay/domain/entities/payee.dart';
+import 'package:fliq/features/pay/domain/repositories/dollar_send_repository.dart';
+import 'package:fliq/features/pay/presentation/cubit/pay_cubit.dart';
+import 'package:fliq/features/pay/presentation/screens/pay_screen.dart';
+import 'package:fliq/features/person/presentation/screens/person_screen.dart';
+import 'package:fliq/features/receive/domain/entities/money_wallet.dart';
+import 'package:fliq/features/receive/domain/repositories/wallet_repository.dart';
+import 'package:fliq/features/receive/presentation/cubit/receive_cubit.dart';
+import 'package:fliq/features/receive/presentation/screens/receive_screen.dart';
+import 'package:fliq/features/send/domain/entities/fliq_person.dart';
+import 'package:fliq/features/send/domain/entities/institution.dart';
+import 'package:fliq/features/send/domain/entities/saved_bank.dart';
+import 'package:fliq/features/send/domain/entities/verified_account.dart';
+import 'package:fliq/features/send/domain/repositories/people_repository.dart';
+import 'package:fliq/features/send/domain/repositories/recipients_repository.dart';
+import 'package:fliq/features/send/domain/services/bank_finder.dart';
+import 'package:fliq/features/send/presentation/cubit/send_cubit.dart';
+import 'package:fliq/features/send/presentation/screens/send_screen.dart';
+import 'package:fliq/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:fliq/features/settings/presentation/screens/accounts_screen.dart';
+import 'package:fliq/features/settings/presentation/screens/settings_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _Auth implements AuthRepository {
+  @override
+  Stream<void> get signedOut => const Stream.empty();
+  @override
+  Future<bool> hasSession() async => true;
+  @override
+  Future<Result<void>> sendLink(String email) async => const Ok(null);
+  @override
+  Future<Result<User>> verifyLink(String token) async => const Ok(_user);
+  @override
+  Future<Result<User>> currentUser() async => const Ok(_user);
+  @override
+  Future<void> signOut() async {}
+}
+
+class _Balances implements BalanceRepository {
+  @override
+  Future<Result<DollarBalance>> balance() async =>
+      const Ok(DollarBalance(usd: '248.50', onTheWayUsd: '0', nairaPerDollar: 1520));
+}
+
+class _Activity implements ActivityRepository {
+  @override
+  Future<Result<ActivityPage>> page({String? cursor, int limit = 25}) async => Ok(ActivityPage(items: _items));
+}
+
+class _Sends implements DollarSendRepository {
+  @override
+  Future<Result<DollarSendDraft>> draft(Payee payee, String usd) async => Ok(
+    DollarSendDraft(
+      sendId: 's1',
+      toName: payee.name,
+      usd: usd,
+      feeUsd: payee is BankPayee ? '0.10' : '0',
+      receiveAmount: payee is BankPayee ? '30400' : usd,
+      receiveCurrency: payee is BankPayee ? 'NGN' : 'USD',
+      approval: const Approval(body: '{}', rpId: 'fliq.cash', credentialIds: []),
+    ),
+  );
+  @override
+  Future<Result<DollarSendState>> approve(String sendId, String stamp) async => const Ok(DollarSendState.done);
+}
+
+class _Stamper implements PasskeyStamper {
+  @override
+  Future<String> stamp(Approval approval) async => 'stamp';
+}
+
+class _TopUps implements TopUpRepository {
+  _TopUps({this.needsIdentity = false});
+
+  final bool needsIdentity;
+
+  @override
+  Future<Result<BankTopUp>> create(int naira, {Kyc? kyc}) async => needsIdentity
+      ? const Err(ServerFailure('Identity needed', status: 403, code: 'kyc_required'))
+      : Ok(
+          BankTopUp(
+            id: 't1',
+            naira: '$naira',
+            usd: '3.28',
+            bankName: 'Sample Bank',
+            accountNumber: '0000000001',
+            accountName: 'fliq top up',
+            payBy: DateTime.now().add(const Duration(minutes: 29)),
+          ),
+        );
+  @override
+  Future<Result<BankTopUp>> status(String id) => create(5000);
+}
+
+class _Wallets implements WalletRepository {
+  @override
+  Future<Result<MoneyWallet>> wallet() async =>
+      const Ok(MoneyWallet(address: 'SampLeAddre55ooooooooooooooooooooooooooooo1', balance: '0', canReceive: true));
+}
+
+class _People implements PeopleRepository {
+  @override
+  Future<Result<List<FliqPerson>>> recent() async => const Ok([FliqPerson(handle: 'ada', displayName: 'Ada Lovelace')]);
+  @override
+  Future<Result<List<FliqPerson>>> find(String query) => recent();
+  @override
+  Future<Result<FliqPerson>> lookup(String handle) async => const Ok(FliqPerson(handle: 'ada'));
+}
+
+class _Recipients implements RecipientsRepository {
+  @override
+  Future<Result<List<SavedBank>>> savedBanks() async => const Ok(_banks);
+  @override
+  Future<Result<List<Institution>>> institutions() async => const Ok([]);
+  @override
+  Future<Result<VerifiedAccount>> verify({required String bankCode, required String number}) async =>
+      const Err(ServerFailure('Not found', status: 404));
+  @override
+  Future<Result<SavedBank>> save(VerifiedAccount account) async => Ok(_banks.last);
+  @override
+  Future<Result<void>> markOwn(String recipientId, {required bool own}) async => const Ok(null);
+  @override
+  Future<Result<void>> remove(String recipientId) async => const Ok(null);
+}
+
+const _user = User(id: 'u1', fliqName: 'sample', displayName: 'Sample User');
+
+final _out = Platform.environment['SHOTS_DIR'] ?? '/private/tmp/claude-501/s/256165601475/scratchpad/flutter-shots';
+final _step = Platform.environment['SHOTS_STEP'] ?? 'shot';
+final _fonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+
+final _now = DateTime(2026, 12, 12, 10, 30);
+
+final _items = [
+  ActivityItem(
+    id: 'a1',
+    kind: ActivityKind.transferIn,
+    status: 'received',
+    at: _now.subtract(const Duration(minutes: 20)),
+    partyName: 'Ada Lovelace',
+    nearAccount: 'ada.fliq.near',
+    usd: '25.00',
+  ),
+  ActivityItem(
+    id: 'a2',
+    kind: ActivityKind.payout,
+    status: 'paid',
+    at: _now.subtract(const Duration(hours: 3)),
+    partyName: 'Tunde Bello',
+    institution: 'OPay',
+    last4: '1234',
+    usd: '40.00',
+  ),
+  ActivityItem(
+    id: 'a3',
+    kind: ActivityKind.transferOut,
+    status: 'sent',
+    at: _now.subtract(const Duration(days: 1)),
+    partyName: 'Kemi Ade',
+    nearAccount: 'kemi.fliq.near',
+    usd: '12.50',
+  ),
+  ActivityItem(
+    id: 'a4',
+    kind: ActivityKind.deposit,
+    status: 'received',
+    at: _now.subtract(const Duration(days: 2)),
+    partyName: 'Bank transfer',
+    usd: '100.00',
+  ),
+];
+
+const _banks = [
+  SavedBank(
+    recipientId: 'r1',
+    accountName: 'SAMPLE USER',
+    bankCode: '999992',
+    bankName: 'OPay',
+    last4: '0001',
+    logoKey: 'opay',
+    isOwn: true,
+  ),
+  SavedBank(
+    recipientId: 'r2',
+    accountName: 'TUNDE BELLO',
+    bankCode: '058',
+    bankName: 'GTBank',
+    last4: '1234',
+    logoKey: 'gtbank',
+  ),
+];
+
+const _person = PersonPayee(handle: 'ada', displayName: 'Ada Lovelace');
+const _bankPayee = BankPayee(
+  recipientId: 'r2',
+  accountName: 'Tunde Bello',
+  bankName: 'GTBank',
+  last4: '1234',
+  logoKey: 'gtbank',
+);
+
+Future<void> _loadFonts() async {
+  for (final family in ['Roboto', 'FlutterTest']) {
+    final roboto = FontLoader(family);
+    for (final weight in ['Light', 'Regular', 'Medium', 'Bold']) {
+      roboto.addFont(File('$_fonts/Roboto-$weight.ttf').readAsBytes().then(ByteData.sublistView));
+    }
+    await roboto.load();
+  }
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(File('$_fonts/MaterialIcons-Regular.otf').readAsBytes().then(ByteData.sublistView));
+  await icons.load();
+}
+
+Future<void> _shot(
+  WidgetTester tester,
+  String name,
+  Widget screen, {
+  List<BlocProvider> providers = const [],
+  Future<void> Function()? drive,
+}) async {
+  final boundary = GlobalKey();
+  tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+  tester.view.devicePixelRatio = 3;
+  final session = SessionCubit(_Auth());
+  await tester.runAsync(() async {
+    await session.start();
+    await drive?.call();
+  });
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: boundary,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<SessionCubit>.value(value: session),
+          ...providers,
+        ],
+        child: MaterialApp(debugShowCheckedModeBanner: false, theme: AppTheme.dark, home: screen),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.runAsync(() async {
+    for (final element in find.byType(Image).evaluate()) {
+      await precacheImage((element.widget as Image).image, element);
+    }
+  });
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.runAsync(() async {
+    final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await render.toImage(pixelRatio: 2);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final file = File('$_out/$_step-$name.png');
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes!.buffer.asUint8List());
+  });
+}
+
+PayCubit _pay(Payee payee) => PayCubit(payee: payee, sends: _Sends(), balances: _Balances(), stamper: _Stamper());
+
+ActivityCubit _activity() => ActivityCubit(_Activity());
+
+void main() {
+  setUpAll(_loadFonts);
+
+  testWidgets('home', (tester) async {
+    final home = HomeCubit(_Balances());
+    final activity = _activity();
+    await _shot(
+      tester,
+      'home',
+      const HomeScreen(),
+      providers: [
+        BlocProvider<HomeCubit>.value(value: home),
+        BlocProvider<ActivityCubit>.value(value: activity),
+      ],
+      drive: () => Future.wait([home.refresh(), activity.refresh()]),
+    );
+  });
+
+  testWidgets('send', (tester) async {
+    final send = SendCubit(
+      recipients: _Recipients(),
+      people: _People(),
+      finder: BankFinder(_Recipients()),
+      debounce: Duration.zero,
+    );
+    await _shot(
+      tester,
+      'send',
+      const SendScreen(),
+      providers: [BlocProvider<SendCubit>.value(value: send)],
+      drive: send.load,
+    );
+  });
+
+  testWidgets('send-search', (tester) async {
+    final send = SendCubit(
+      recipients: _Recipients(),
+      people: _People(),
+      finder: BankFinder(_Recipients()),
+      debounce: Duration.zero,
+    );
+    await _shot(
+      tester,
+      'send-search',
+      const SendScreen(),
+      providers: [BlocProvider<SendCubit>.value(value: send)],
+      drive: () async {
+        await send.load();
+        await send.queryChanged('a');
+      },
+    );
+  });
+
+  testWidgets('pay', (tester) async {
+    final pay = _pay(_bankPayee);
+    await _shot(
+      tester,
+      'pay',
+      const PayScreen(),
+      providers: [BlocProvider<PayCubit>.value(value: pay)],
+      drive: () async {
+        await pay.loadBalance();
+        pay.amountChanged('20');
+      },
+    );
+  });
+
+  testWidgets('pay-review', (tester) async {
+    final pay = _pay(_bankPayee);
+    await _shot(
+      tester,
+      'pay-review',
+      const PayScreen(),
+      providers: [BlocProvider<PayCubit>.value(value: pay)],
+      drive: () async {
+        await pay.loadBalance();
+        pay.amountChanged('20');
+        await pay.review();
+      },
+    );
+  });
+
+  testWidgets('pay-done', (tester) async {
+    final pay = _pay(_person);
+    await _shot(
+      tester,
+      'pay-done',
+      const PayScreen(),
+      providers: [BlocProvider<PayCubit>.value(value: pay)],
+      drive: () async {
+        await pay.loadBalance();
+        pay.amountChanged('20');
+        await pay.review();
+        await pay.approve();
+      },
+    );
+  });
+
+  testWidgets('person', (tester) async {
+    final activity = _activity();
+    await _shot(
+      tester,
+      'person',
+      const PersonScreen(person: _person),
+      providers: [BlocProvider<ActivityCubit>.value(value: activity)],
+      drive: activity.refresh,
+    );
+  });
+
+  testWidgets('add-money-choice', (tester) async {
+    await _shot(
+      tester,
+      'add-money-choice',
+      const Scaffold(
+        backgroundColor: Colors.black,
+        body: Align(alignment: Alignment.bottomCenter, child: AddMoneyChoice()),
+      ),
+    );
+  });
+
+  testWidgets('add-money', (tester) async {
+    final add = AddMoneyCubit(_TopUps())..amountChanged('5000');
+    await _shot(
+      tester,
+      'add-money',
+      const AddMoneyScreen(),
+      providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
+    );
+  });
+
+  testWidgets('add-money-paying', (tester) async {
+    final add = AddMoneyCubit(_TopUps(), pollEvery: const Duration(days: 1))..amountChanged('5000');
+    await _shot(
+      tester,
+      'add-money-paying',
+      const AddMoneyScreen(),
+      providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
+      drive: add.start,
+    );
+    await add.close();
+  });
+
+  testWidgets('add-money-identity', (tester) async {
+    final add = AddMoneyCubit(_TopUps(needsIdentity: true))..amountChanged('5000');
+    await _shot(
+      tester,
+      'add-money-identity',
+      const AddMoneyScreen(),
+      providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
+      drive: add.start,
+    );
+  });
+
+  testWidgets('receive', (tester) async {
+    final receive = ReceiveCubit(_Wallets());
+    await _shot(
+      tester,
+      'receive',
+      const ReceiveScreen(),
+      providers: [BlocProvider<ReceiveCubit>.value(value: receive)],
+      drive: receive.load,
+    );
+  });
+
+  testWidgets('activity', (tester) async {
+    final activity = _activity();
+    await _shot(
+      tester,
+      'activity',
+      const ActivityScreen(),
+      providers: [BlocProvider<ActivityCubit>.value(value: activity)],
+      drive: activity.refresh,
+    );
+  });
+
+  testWidgets('settings', (tester) async {
+    final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
+    await _shot(
+      tester,
+      'settings',
+      const SettingsScreen(),
+      providers: [BlocProvider<SettingsCubit>.value(value: settings)],
+      drive: settings.load,
+    );
+  });
+
+  testWidgets('accounts', (tester) async {
+    final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
+    await _shot(
+      tester,
+      'accounts',
+      const AccountsScreen(),
+      providers: [BlocProvider<SettingsCubit>.value(value: settings)],
+      drive: settings.load,
+    );
+  });
+}

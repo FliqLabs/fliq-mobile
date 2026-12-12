@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/format/names.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_screen.dart';
+import '../../../../core/widgets/grouped.dart';
+import '../../../../core/widgets/institution_logo.dart';
+import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/primary_button.dart';
+import '../../../auth/presentation/bloc/session_cubit.dart';
+import '../cubit/settings_cubit.dart';
+import 'accounts_screen.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return FliqScreen(
+      title: 'Settings',
+      body: BlocBuilder<SettingsCubit, SettingsState>(
+        builder: (context, state) {
+          final own = state.ownBank;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            children: [
+              const _Profile(),
+              const SectionLabel('Account'),
+              GroupCard(
+                children: [
+                  LinkRow(
+                    icon: Icons.account_balance_outlined,
+                    title: 'Your bank account',
+                    value: own == null ? 'Not added' : '${own.bankName} ···${own.last4}',
+                    mark: own == null ? null : InstitutionLogo(name: own.bankName, logoKey: own.logoKey, size: 22),
+                    onTap: () => AccountsScreen.open(context),
+                  ),
+                ],
+              ),
+              const SectionLabel('Others'),
+              GroupCard(
+                children: [
+                  LinkRow(icon: Icons.logout_rounded, title: 'Sign out', onTap: () => _confirmSignOut(context)),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _confirmSignOut(BuildContext context) {
+    final session = context.read<SessionCubit>();
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Sign out of fliq on this phone?',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Your money stays in your account. You can sign back in with your passkey.',
+                style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                label: 'Sign out',
+                onPressed: () {
+                  Navigator.of(sheet).pop();
+                  session.signOut();
+                },
+              ),
+              const SizedBox(height: 10),
+              PrimaryButton(label: 'Cancel', filled: false, onPressed: () => Navigator.of(sheet).pop()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Profile extends StatelessWidget {
+  const _Profile();
+
+  @override
+  Widget build(BuildContext context) {
+    final user = switch (context.watch<SessionCubit>().state) {
+      SignedIn(:final user) => user,
+      _ => null,
+    };
+    final name = user?.displayName ?? user?.fliqName;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        children: [
+          PersonAvatar(name: name ?? 'f', photoUrl: user?.photoUrl, size: 64),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name == null ? 'Your profile' : Names.titleCase(name),
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  user?.fliqName == null ? 'No fliq name yet' : '@${user!.fliqName}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontFamily: 'monospace', color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

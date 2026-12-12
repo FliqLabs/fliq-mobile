@@ -1,29 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
-import 'screens/biometric_lock_screen.dart';
-import 'screens/welcome_screen.dart';
-import 'services/account_store.dart';
-import 'services/biometric_authenticator.dart';
-import 'theme/app_theme.dart';
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/presentation/bloc/session_cubit.dart';
 
-class FliqApp extends StatelessWidget {
-  const FliqApp({
-    super.key,
-    this.biometricAuthenticator = const LocalBiometricAuthenticator(),
-  });
+class FliqApp extends StatefulWidget {
+  const FliqApp({super.key, required this.session});
 
-  final BiometricAuthenticator biometricAuthenticator;
+  final SessionCubit session;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  State<FliqApp> createState() => _FliqAppState();
+}
+
+class _FliqAppState extends State<FliqApp> {
+  late final GoRouter _router = buildRouter(widget.session);
+
+  @override
+  Widget build(BuildContext context) => BlocProvider.value(
+    value: widget.session,
+    child: MaterialApp.router(
       title: 'fliq',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
-      // A saved session opens at the lock screen; otherwise at Welcome.
-      home: AccountStore.instance.isSignedIn
-          ? BiometricLockScreen(authenticator: biometricAuthenticator)
-          : WelcomeScreen(biometricAuthenticator: biometricAuthenticator),
-    );
-  }
+      routerConfig: _router,
+    ),
+  );
 }

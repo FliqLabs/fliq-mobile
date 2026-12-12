@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/ground.dart';
+import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/wordmark.dart';
+import '../../../activity/presentation/cubit/activity_cubit.dart';
+import '../../../add_money/presentation/widgets/add_money_choice.dart';
+import '../../../auth/presentation/bloc/session_cubit.dart';
+import '../cubit/home_cubit.dart';
+import '../widgets/balance_view.dart';
+import '../widgets/people_row.dart';
+import '../widgets/recent_activity.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Ground(
+        child: SafeArea(
+          child: BlocBuilder<HomeCubit, HomeState>(
+            builder: (context, state) => RefreshIndicator(
+              color: Colors.white,
+              backgroundColor: AppColors.surface,
+              onRefresh: () =>
+                  Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 12),
+                children: [
+                  const _Header(),
+                  const SizedBox(height: 56),
+                  BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
+                  const SizedBox(height: 36),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: PrimaryButton(
+                            label: 'Add money',
+                            icon: Icons.add_rounded,
+                            onPressed: () => _addMoney(context),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: PrimaryButton(
+                            label: 'Send',
+                            icon: Icons.send_outlined,
+                            filled: false,
+                            onPressed: () => _open(context, Routes.send),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 36),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
+                        const RecentActivity(),
+                      ],
+                    ),
+                  ),
+                  if (state.error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Text(
+                        state.error!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 14, color: AppColors.warning),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _addMoney(BuildContext context) async {
+  final route = await AddMoneyChoice.show(context);
+  if (route != null && context.mounted) await _open(context, route);
+}
+
+Future<void> _open(BuildContext context, String route, {Object? extra}) async {
+  final home = context.read<HomeCubit>();
+  final activity = context.read<ActivityCubit>();
+  await context.push(route, extra: extra);
+  await Future.wait([home.refresh(), activity.refresh()]);
+}
+
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    final user = switch (context.watch<SessionCubit>().state) {
+      SignedIn(:final user) => user,
+      _ => null,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      child: Row(
+        children: [
+          Pressable(
+            onTap: () => context.push(Routes.settings),
+            child: user?.photoUrl == null
+                ? Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
+                    child: const Icon(Icons.person_rounded, size: 18, color: AppColors.textSecondary),
+                  )
+                : PersonAvatar(name: user!.displayName ?? 'f', photoUrl: user.photoUrl, size: 36),
+          ),
+          const Spacer(),
+          const Wordmark(),
+          const Spacer(),
+          Pressable(
+            onTap: () => context.push(Routes.receive),
+            child: const SizedBox.square(
+              dimension: 32,
+              child: Icon(Icons.qr_code_rounded, size: 22, color: AppColors.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

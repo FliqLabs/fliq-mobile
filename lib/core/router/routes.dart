@@ -1,0 +1,12 @@
+abstract final class Routes {
+  static const loading = '/loading';
+  static const signIn = '/sign-in';
+  static const home = '/';
+  static const send = '/send';
+  static const pay = '/pay';
+  static const addMoney = '/add-money';
+  static const activity = '/activity';
+  static const person = '/person';
+  static const receive = '/receive';
+  static const settings = '/settings';
+}
