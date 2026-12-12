@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ground.dart';
+import '../../../person/domain/entities/person_payees.dart';
 import '../cubit/activity_cubit.dart';
 import '../widgets/activity_row.dart';
 
@@ -39,7 +42,14 @@ class ActivityScreen extends StatelessWidget {
                           style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
                         ),
                       ),
-                    for (final item in state.items) ActivityRow(item: item),
+                    for (final item in state.items)
+                      ActivityRow(
+                        item: item,
+                        onTap: switch (PersonPayees.from(item)) {
+                          final person? => () => context.push(Routes.person, extra: person),
+                          null => null,
+                        },
+                      ),
                     if (state.isLoading)
                       const Padding(
                         padding: EdgeInsets.all(20),

@@ -126,7 +126,11 @@ class _SendScreenState extends State<SendScreen> {
       ],
       if (people.isNotEmpty) ...[
         const SectionHeader('Users'),
-        for (final person in people) PersonRow(person: person, onTap: () => _pay(SendPayees.person(person))),
+        for (final person in people)
+          PersonRow(
+            person: person,
+            onTap: () => context.push(Routes.person, extra: SendPayees.person(person)),
+          ),
       ],
       ?_result(state, hasMatches: banks.isNotEmpty || people.isNotEmpty),
       if (state.error case final error?) NoteRow(error),

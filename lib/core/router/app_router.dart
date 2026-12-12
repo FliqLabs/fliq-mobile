@@ -11,9 +11,11 @@ import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/pay/domain/entities/pay_args.dart';
 import '../../features/pay/domain/entities/payee.dart';
 import '../../features/pay/presentation/cubit/pay_cubit.dart';
 import '../../features/pay/presentation/screens/pay_screen.dart';
+import '../../features/person/presentation/screens/person_screen.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/send/presentation/screens/send_screen.dart';
 import '../di/injection.dart';
@@ -64,10 +66,25 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     ),
     GoRoute(
       path: Routes.pay,
-      redirect: (_, state) => state.extra is Payee ? null : Routes.send,
+      redirect: (_, state) => PayArgs.from(state.extra) == null ? Routes.send : null,
+      builder: (_, state) {
+        final args = PayArgs.from(state.extra)!;
+        return BlocProvider(
+          create: (_) {
+            final cubit = getIt<PayCubit>(param1: args.payee)..loadBalance();
+            if (args.amount case final amount?) cubit.amountChanged(amount);
+            return cubit;
+          },
+          child: const PayScreen(),
+        );
+      },
+    ),
+    GoRoute(
+      path: Routes.person,
+      redirect: (_, state) => state.extra is PersonPayee ? null : Routes.send,
       builder: (_, state) => BlocProvider(
-        create: (_) => getIt<PayCubit>(param1: state.extra! as Payee)..loadBalance(),
-        child: const PayScreen(),
+        create: (_) => getIt<ActivityCubit>()..refresh(),
+        child: PersonScreen(person: state.extra! as PersonPayee),
       ),
     ),
   ],

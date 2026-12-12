@@ -23,6 +23,14 @@ final class ActivityState extends Equatable {
 
   List<ActivityItem> get recent => items.take(3).toList();
 
+  List<ActivityItem> get people {
+    final seen = <String>{};
+    return [
+      for (final item in items)
+        if (item.isWithPerson && seen.add(item.handle!)) item,
+    ];
+  }
+
   List<ActivityItem> withPerson(String handle) =>
       items.where((item) => item.isWithPerson && item.handle == handle).toList().reversed.toList();
 

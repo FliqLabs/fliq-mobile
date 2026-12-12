@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/list_row.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../activity/presentation/widgets/activity_row.dart';
+import '../../../person/domain/entities/person_payees.dart';
 
 class RecentActivity extends StatelessWidget {
   const RecentActivity({super.key});
@@ -26,7 +27,15 @@ class RecentActivity extends StatelessWidget {
               child: const Text('See all', style: TextStyle(color: AppColors.textSecondary)),
             ),
           ),
-          for (final (index, item) in recent.indexed) ActivityRow(item: item, showsDivider: index < recent.length - 1),
+          for (final (index, item) in recent.indexed)
+            ActivityRow(
+              item: item,
+              showsDivider: index < recent.length - 1,
+              onTap: switch (PersonPayees.from(item)) {
+                final person? => () => context.push(Routes.person, extra: person),
+                null => null,
+              },
+            ),
         ],
       ),
     );

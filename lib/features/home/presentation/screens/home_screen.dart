@@ -10,6 +10,7 @@ import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/balance_view.dart';
+import '../widgets/people_row.dart';
 import '../widgets/recent_activity.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -53,6 +54,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
                   const RecentActivity(),
                   if (state.error != null)
                     Padding(
@@ -73,10 +75,10 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-Future<void> _open(BuildContext context, String route) async {
+Future<void> _open(BuildContext context, String route, {Object? extra}) async {
   final home = context.read<HomeCubit>();
   final activity = context.read<ActivityCubit>();
-  await context.push(route);
+  await context.push(route, extra: extra);
   await Future.wait([home.refresh(), activity.refresh()]);
 }
 

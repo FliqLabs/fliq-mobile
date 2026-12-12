@@ -6,4 +6,5 @@ abstract final class Routes {
   static const pay = '/pay';
   static const addMoney = '/add-money';
   static const activity = '/activity';
+  static const person = '/person';
 }
