@@ -159,38 +159,39 @@ class _PersonScreenState extends State<PersonScreen> {
                 child: Glass(
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    controller: _amount,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    onChanged: (_) => setState(() {}),
-                    cursorColor: AppColors.textPrimary,
-                    textAlignVertical: TextAlignVertical.center,
-                    style: const TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w600),
-                    decoration: const InputDecoration(
-                      prefixIcon: Padding(
-                        padding: EdgeInsets.only(right: 4),
-                        child: Text(
-                          '\$',
-                          style: TextStyle(
-                            fontSize: 17,
-                            height: 1.2,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      const Text(
+                        '\$',
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: TextField(
+                          controller: _amount,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onChanged: (_) => setState(() {}),
+                          cursorColor: AppColors.textPrimary,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                          decoration: const InputDecoration(
+                            hintText: '0',
+                            hintStyle: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textTertiary,
+                            ),
+                            filled: false,
+                            isCollapsed: true,
+                            contentPadding: EdgeInsets.zero,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
                           ),
                         ),
                       ),
-                      prefixIconConstraints: BoxConstraints(),
-                      hintText: '0',
-                      hintStyle: TextStyle(
-                        fontSize: 17,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textTertiary,
-                      ),
-                      filled: false,
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                    ),
+                    ],
                   ),
                 ),
               ),
