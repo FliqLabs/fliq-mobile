@@ -21,20 +21,20 @@ class _Finder extends Mock implements BankFinder {}
 void main() {
   const own = SavedBank(
     recipientId: 'rcp_1',
-    accountName: 'FRANK OPIA',
+    accountName: 'ADA OBI',
     bankCode: '999992',
     bankName: 'OPay',
-    last4: '5945',
+    last4: '1111',
     isOwn: true,
   );
   const saved = SavedBank(
     recipientId: 'rcp_2',
-    accountName: 'TAIWO OLANREWAJU',
+    accountName: 'TUNDE BELLO',
     bankCode: '999992',
     bankName: 'OPay',
-    last4: '9328',
+    last4: '2222',
   );
-  const gift = FliqPerson(handle: 'gift', displayName: 'Gift Opia');
+  const kemi = FliqPerson(handle: 'kemi', displayName: 'Kemi Ade');
 
   late _Recipients recipients;
   late _People people;
@@ -47,10 +47,36 @@ void main() {
     when(() => recipients.savedBanks()).thenAnswer((_) async => const Ok([saved, own]));
     when(() => recipients.institutions())
         .thenAnswer((_) async => const Ok([Institution(code: '058', name: 'GTBank', logoKey: 'gtbank')]));
-    when(() => people.recent()).thenAnswer((_) async => const Ok([gift]));
+    when(() => people.recent()).thenAnswer((_) async => const Ok([kemi]));
   });
 
   SendCubit cubit() => SendCubit(recipients: recipients, people: people, finder: finder, debounce: Duration.zero);
+
+  test('marking a saved account as yours unmarks the old one', () async {
+    when(() => recipients.markOwn(any(), own: any(named: 'own'))).thenAnswer((_) async => const Ok(null));
+    final send = cubit();
+    await send.load();
+
+    await send.makeOwn(saved);
+
+    expect(send.state.ownBank?.recipientId, 'rcp_2');
+    expect(send.state.otherBanks.map((bank) => bank.recipientId), ['rcp_1']);
+    verify(() => recipients.markOwn('rcp_2', own: true)).called(1);
+    verify(() => recipients.markOwn('rcp_1', own: false)).called(1);
+  });
+
+  test('a refused mark puts the list back', () async {
+    when(() => recipients.markOwn('rcp_2', own: true))
+        .thenAnswer((_) async => const Err(ServerFailure('Try again', status: 500)));
+    final send = cubit();
+    await send.load();
+
+    await send.makeOwn(saved);
+
+    expect(send.state.ownBank, own);
+    expect(send.state.error, 'Try again');
+    verifyNever(() => recipients.markOwn('rcp_1', own: false));
+  });
 
   test('your own account is kept apart from saved ones', () async {
     final send = cubit();
@@ -62,13 +88,14 @@ void main() {
 
   blocTest<SendCubit, SendState>(
     'typing part of a name shows people already paid, then whoever the server finds',
-    setUp: () => when(() => people.find('gi')).thenAnswer((_) async => const Ok([FliqPerson(handle: 'gifted'), gift])),
+    setUp: () =>
+        when(() => people.find('ke')).thenAnswer((_) async => const Ok([FliqPerson(handle: 'kemisola'), kemi])),
     build: cubit,
     act: (cubit) async {
       await cubit.load();
-      await cubit.queryChanged('gi');
+      await cubit.queryChanged('ke');
     },
-    verify: (cubit) => expect(cubit.state.matchingPeople.map((person) => person.handle), ['gift', 'gifted']),
+    verify: (cubit) => expect(cubit.state.matchingPeople.map((person) => person.handle), ['kemi', 'kemisola']),
   );
 
   blocTest<SendCubit, SendState>(

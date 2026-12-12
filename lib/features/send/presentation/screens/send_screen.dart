@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/list_row.dart';
 import '../../../pay/domain/entities/payee.dart';
+import '../../domain/entities/saved_bank.dart';
 import '../../domain/entities/send_target.dart';
 import '../../domain/entities/verified_account.dart';
 import '../cubit/send_cubit.dart';
@@ -38,6 +41,25 @@ class _SendScreenState extends State<SendScreen> {
   Future<void> _payNewAccount(VerifiedAccount account) async {
     final payee = await context.read<SendCubit>().payeeFor(account);
     if (payee != null && mounted) _pay(payee);
+  }
+
+  void _bankOptions(SavedBank bank) {
+    final cubit = context.read<SendCubit>();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.sheet,
+      builder: (sheet) => SafeArea(
+        child: ListTile(
+          leading: const Icon(Icons.person_rounded),
+          title: const Text('This is my account'),
+          subtitle: const Text('Shown first, and used for refunds'),
+          onTap: () {
+            Navigator.of(sheet).pop();
+            unawaited(cubit.makeOwn(bank));
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -73,7 +95,8 @@ class _SendScreenState extends State<SendScreen> {
   List<Widget> _lists(SendState state) => [
     const SectionHeader('Bank accounts'),
     if (state.ownBank case final own?) BankRow(bank: own, onTap: () => _pay(SendPayees.bank(own))),
-    for (final bank in state.otherBanks) BankRow(bank: bank, onTap: () => _pay(SendPayees.bank(bank))),
+    for (final bank in state.otherBanks)
+      BankRow(bank: bank, onTap: () => _pay(SendPayees.bank(bank)), onLongPress: () => _bankOptions(bank)),
     ListRow(
       title: 'New bank account',
       subtitle: 'Paste the account number. We find the bank.',

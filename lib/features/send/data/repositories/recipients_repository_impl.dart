@@ -30,4 +30,8 @@ final class RecipientsRepositoryImpl implements RecipientsRepository {
 
   @override
   Future<Result<SavedBank>> save(VerifiedAccount account) => guard(() => _remote.save(account));
+
+  @override
+  Future<Result<void>> markOwn(String recipientId, {required bool own}) =>
+      guard(() => _remote.markOwn(recipientId, own: own));
 }

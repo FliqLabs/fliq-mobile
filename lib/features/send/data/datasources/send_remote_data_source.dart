@@ -22,6 +22,9 @@ final class SendRemoteDataSource {
     await _api.post('/recipients', body: {'bank': account.bankCode, 'number': account.number, 'country': 'ng'}),
   );
 
+  Future<void> markOwn(String recipientId, {required bool own}) =>
+      _api.patch('/recipients/$recipientId', body: {'own': own});
+
   Future<List<FliqPerson>> recentPeople() async =>
       SendModels.items(await _api.get('/people/recent'), SendModels.person);
 

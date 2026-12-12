@@ -9,10 +9,11 @@ import '../../domain/entities/fliq_person.dart';
 import '../../domain/entities/saved_bank.dart';
 
 class BankRow extends StatelessWidget {
-  const BankRow({super.key, required this.bank, required this.onTap, this.showsDivider = true});
+  const BankRow({super.key, required this.bank, required this.onTap, this.onLongPress, this.showsDivider = true});
 
   final SavedBank bank;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final bool showsDivider;
 
   @override
@@ -21,6 +22,7 @@ class BankRow extends StatelessWidget {
     subtitle: [if (bank.isOwn) 'Your account', bank.bankName, bank.last4].join(' · '),
     leading: InstitutionLogo(name: bank.bankName, logoKey: bank.logoKey),
     onTap: onTap,
+    onLongPress: onLongPress,
     showsDivider: showsDivider,
   );
 }

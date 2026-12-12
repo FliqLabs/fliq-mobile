@@ -119,6 +119,16 @@ final class SendCubit extends Cubit<SendState> {
     );
   }
 
+  Future<void> makeOwn(SavedBank bank) async {
+    if (bank.isOwn) return;
+    final before = state.banks;
+    final previous = state.ownBank;
+    emit(state.copyWith(banks: [for (final saved in before) saved.withOwn(saved.recipientId == bank.recipientId)]));
+    final marked = await _recipients.markOwn(bank.recipientId, own: true);
+    if (marked case Err(:final failure)) return emit(state.copyWith(banks: before, error: failure.message));
+    if (previous != null) await _recipients.markOwn(previous.recipientId, own: false);
+  }
+
   Future<void> queryChanged(String query) async {
     final search = ++_search;
     emit(

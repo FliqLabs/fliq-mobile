@@ -8,6 +8,7 @@ class ListRow extends StatelessWidget {
     required this.title,
     required this.leading,
     required this.onTap,
+    this.onLongPress,
     this.subtitle,
     this.detail,
     this.showsDivider = true,
@@ -16,6 +17,7 @@ class ListRow extends StatelessWidget {
   final String title;
   final Widget leading;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final String? subtitle;
   final Widget? detail;
   final bool showsDivider;
@@ -24,6 +26,7 @@ class ListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(

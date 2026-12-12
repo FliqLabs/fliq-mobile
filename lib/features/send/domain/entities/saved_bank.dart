@@ -19,6 +19,16 @@ final class SavedBank extends Equatable {
   final String? logoKey;
   final bool isOwn;
 
+  SavedBank withOwn(bool own) => SavedBank(
+    recipientId: recipientId,
+    accountName: accountName,
+    bankCode: bankCode,
+    bankName: bankName,
+    last4: last4,
+    logoKey: logoKey,
+    isOwn: own,
+  );
+
   bool matches(String typed) {
     final query = typed.toLowerCase();
     return accountName.toLowerCase().contains(query) || bankName.toLowerCase().contains(query) || last4.contains(query);
