@@ -1,11 +1,15 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 
 import 'app.dart';
-import 'services/account_store.dart';
+import 'core/di/injection.dart';
+import 'features/auth/presentation/bloc/session_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Reads the saved session (fast, on the phone) before the first screen.
-  await AccountStore.instance.start();
-  runApp(const FliqApp());
+  configureDependencies();
+  final session = getIt<SessionCubit>();
+  unawaited(session.start());
+  runApp(FliqApp(session: session));
 }
