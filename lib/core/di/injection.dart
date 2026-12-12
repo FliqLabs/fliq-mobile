@@ -1,6 +1,10 @@
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 
+import '../../features/activity/data/datasources/activity_remote_data_source.dart';
+import '../../features/activity/data/repositories/activity_repository_impl.dart';
+import '../../features/activity/domain/repositories/activity_repository.dart';
+import '../../features/activity/presentation/cubit/activity_cubit.dart';
 import '../../features/add_money/data/datasources/top_up_remote_data_source.dart';
 import '../../features/add_money/data/repositories/top_up_repository_impl.dart';
 import '../../features/add_money/domain/repositories/top_up_repository.dart';
@@ -42,6 +46,9 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerLazySingleton(() => BalanceRemoteDataSource(getIt()))
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
     ..registerFactory(() => HomeCubit(getIt()))
+    ..registerLazySingleton(() => ActivityRemoteDataSource(getIt()))
+    ..registerLazySingleton<ActivityRepository>(() => ActivityRepositoryImpl(getIt()))
+    ..registerFactory(() => ActivityCubit(getIt()))
     ..registerLazySingleton(() => TopUpRemoteDataSource(getIt()))
     ..registerLazySingleton<TopUpRepository>(() => TopUpRepositoryImpl(getIt()))
     ..registerFactory(() => AddMoneyCubit(getIt()))

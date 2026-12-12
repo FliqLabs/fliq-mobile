@@ -11,6 +11,7 @@ class ListRow extends StatelessWidget {
     this.onLongPress,
     this.subtitle,
     this.detail,
+    this.trailing,
     this.showsDivider = true,
   });
 
@@ -20,6 +21,7 @@ class ListRow extends StatelessWidget {
   final VoidCallback? onLongPress;
   final String? subtitle;
   final Widget? detail;
+  final Widget? trailing;
   final bool showsDivider;
 
   @override
@@ -59,7 +61,7 @@ class ListRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textTertiary),
+            trailing ?? const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textTertiary),
           ],
         ),
       ),

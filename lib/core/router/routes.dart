@@ -5,4 +5,5 @@ abstract final class Routes {
   static const send = '/send';
   static const pay = '/pay';
   static const addMoney = '/add-money';
+  static const activity = '/activity';
 }

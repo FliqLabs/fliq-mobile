@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/activity/presentation/cubit/activity_cubit.dart';
+import '../../features/activity/presentation/screens/activity_screen.dart';
 import '../../features/add_money/presentation/cubit/add_money_cubit.dart';
 import '../../features/add_money/presentation/screens/add_money_screen.dart';
 import '../../features/auth/presentation/bloc/session_cubit.dart';
@@ -40,11 +42,21 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     ),
     GoRoute(
       path: Routes.home,
-      builder: (_, _) => BlocProvider(create: (_) => getIt<HomeCubit>()..refresh(), child: const HomeScreen()),
+      builder: (_, _) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => getIt<HomeCubit>()..refresh()),
+          BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh()),
+        ],
+        child: const HomeScreen(),
+      ),
     ),
     GoRoute(
       path: Routes.send,
       builder: (_, _) => BlocProvider(create: (_) => getIt<SendCubit>()..load(), child: const SendScreen()),
+    ),
+    GoRoute(
+      path: Routes.activity,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh(), child: const ActivityScreen()),
     ),
     GoRoute(
       path: Routes.addMoney,

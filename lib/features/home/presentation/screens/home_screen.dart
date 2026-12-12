@@ -6,9 +6,11 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/balance_view.dart';
+import '../widgets/recent_activity.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -22,7 +24,8 @@ class HomeScreen extends StatelessWidget {
             builder: (context, state) => RefreshIndicator(
               color: Colors.white,
               backgroundColor: AppColors.surface,
-              onRefresh: context.read<HomeCubit>().refresh,
+              onRefresh: () =>
+                  Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
@@ -50,6 +53,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const RecentActivity(),
                   if (state.error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
@@ -71,8 +75,9 @@ class HomeScreen extends StatelessWidget {
 
 Future<void> _open(BuildContext context, String route) async {
   final home = context.read<HomeCubit>();
+  final activity = context.read<ActivityCubit>();
   await context.push(route);
-  await home.refresh();
+  await Future.wait([home.refresh(), activity.refresh()]);
 }
 
 class _Header extends StatelessWidget {
