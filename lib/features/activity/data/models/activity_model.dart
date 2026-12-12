@@ -9,6 +9,7 @@ abstract final class ActivityModel {
 
   static ActivityItem item(Json json) {
     final party = json['party'] as Json;
+    final local = json['local'] as Json?;
     return ActivityItem(
       id: json['activity_id'] as String,
       kind: ActivityKind.read(json['kind'] as String),
@@ -20,6 +21,7 @@ abstract final class ActivityModel {
       last4: party['account_last4'] as String?,
       photoUrl: party['photo_url'] as String?,
       usd: json['usd'] as String?,
+      nairaAmount: local?['currency'] == 'NGN' ? int.tryParse(local!['amount'] as String) : null,
     );
   }
 }

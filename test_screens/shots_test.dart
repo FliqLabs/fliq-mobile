@@ -248,6 +248,7 @@ Future<void> _shot(
   Widget screen, {
   List<BlocProvider> providers = const [],
   Future<void> Function()? drive,
+  Future<void> Function()? act,
 }) async {
   final boundary = GlobalKey();
   tester.view.physicalSize = const Size(393 * 3, 852 * 3);
@@ -276,6 +277,10 @@ Future<void> _shot(
     }
   });
   await tester.pump(const Duration(milliseconds: 400));
+  if (act != null) {
+    await act();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
   await tester.runAsync(() async {
     final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final image = await render.toImage(pixelRatio: 2);
@@ -307,6 +312,29 @@ void main() {
       drive: () => Future.wait([home.refresh(), activity.refresh()]),
     );
   });
+
+  for (final (index, name) in [(1, 'home-get-paid'), (2, 'home-cash-out')]) {
+    testWidgets(name, (tester) async {
+      final home = HomeCubit(_Balances());
+      final activity = _activity();
+      await _shot(
+        tester,
+        name,
+        const HomeScreen(),
+        providers: [
+          BlocProvider<HomeCubit>.value(value: home),
+          BlocProvider<ActivityCubit>.value(value: activity),
+        ],
+        drive: () => Future.wait([home.refresh(), activity.refresh()]),
+        act: () async {
+          for (var i = 0; i < index; i++) {
+            await tester.drag(find.byType(PageView), const Offset(-500, 0));
+            await tester.pump(const Duration(milliseconds: 600));
+          }
+        },
+      );
+    });
+  }
 
   testWidgets('send', (tester) async {
     final send = SendCubit(

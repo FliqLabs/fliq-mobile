@@ -28,6 +28,7 @@ final class ActivityItem extends Equatable {
     this.last4,
     this.photoUrl,
     this.usd,
+    this.nairaAmount,
   });
 
   static const _stopped = {'refused', 'refunded', 'failed', 'expired'};
@@ -42,6 +43,7 @@ final class ActivityItem extends Equatable {
   final String? last4;
   final String? photoUrl;
   final String? usd;
+  final int? nairaAmount;
 
   bool get isIncoming => kind == ActivityKind.deposit || kind == ActivityKind.transferIn;
 
@@ -52,7 +54,19 @@ final class ActivityItem extends Equatable {
   String? get handle => nearAccount?.split('.').first;
 
   @override
-  List<Object?> get props => [id, kind, status, at, partyName, nearAccount, institution, last4, photoUrl, usd];
+  List<Object?> get props => [
+    id,
+    kind,
+    status,
+    at,
+    partyName,
+    nearAccount,
+    institution,
+    last4,
+    photoUrl,
+    usd,
+    nairaAmount,
+  ];
 }
 
 final class ActivityPage extends Equatable {
