@@ -3,94 +3,86 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/format/names.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/ground.dart';
+import '../../../../core/widgets/fliq_screen.dart';
+import '../../../../core/widgets/grouped.dart';
 import '../../../../core/widgets/institution_logo.dart';
-import '../../../../core/widgets/list_row.dart';
 import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
-import '../../../send/domain/entities/saved_bank.dart';
-import '../../../send/presentation/widgets/send_lists.dart';
 import '../cubit/settings_cubit.dart';
-import '../widgets/add_account_field.dart';
+import 'accounts_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      extendBodyBehindAppBar: true,
-      body: Ground(
-        child: SafeArea(
-          child: BlocBuilder<SettingsCubit, SettingsState>(
-            builder: (context, state) => ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              children: [
-                const _Profile(),
-                const SectionHeader('Yours'),
-                if (state.ownBank case final own?)
-                  BankRow(bank: own, onTap: () {}, showsDivider: false)
-                else
-                  const _Note('Hold a saved account below and pick This is my account. Refunds go there.'),
-                const SectionHeader('Saved'),
-                if (state.otherBanks.isEmpty) const _Note('Accounts you pay show here.'),
-                for (final bank in state.otherBanks)
-                  BankRow(bank: bank, onTap: () => _options(context, bank), onLongPress: () => _options(context, bank)),
-                const SectionHeader('Add a bank account'),
-                AddAccountField(state: state),
-                if (state.error case final error?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(error, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+    return FliqScreen(
+      title: 'Settings',
+      body: BlocBuilder<SettingsCubit, SettingsState>(
+        builder: (context, state) {
+          final own = state.ownBank;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            children: [
+              const _Profile(),
+              const SectionLabel('Account'),
+              GroupCard(
+                children: [
+                  LinkRow(
+                    icon: Icons.account_balance_outlined,
+                    title: 'Your bank account',
+                    value: own == null ? 'Not added' : '${own.bankName} ···${own.last4}',
+                    mark: own == null ? null : InstitutionLogo(name: own.bankName, logoKey: own.logoKey, size: 22),
+                    onTap: () => AccountsScreen.open(context),
                   ),
-                const SizedBox(height: 28),
-                ListRow(
-                  title: 'Sign out',
-                  leading: const RoundMark(child: Icon(Icons.logout_rounded, color: AppColors.danger)),
-                  onTap: context.read<SessionCubit>().signOut,
-                  showsDivider: false,
-                ),
-              ],
-            ),
-          ),
-        ),
+                ],
+              ),
+              const SectionLabel('Others'),
+              GroupCard(
+                children: [
+                  LinkRow(icon: Icons.logout_rounded, title: 'Sign out', onTap: () => _confirmSignOut(context)),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  void _options(BuildContext context, SavedBank bank) {
-    final cubit = context.read<SettingsCubit>();
+  void _confirmSignOut(BuildContext context) {
+    final session = context.read<SessionCubit>();
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.sheet,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: InstitutionLogo(name: bank.bankName, logoKey: bank.logoKey, size: 32),
-              title: Text(Names.titleCase(bank.accountName)),
-              subtitle: Text('${bank.bankName} · ${bank.last4}'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.person_rounded),
-              title: const Text('This is my account'),
-              subtitle: const Text('Shown first, and used for refunds'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                cubit.makeOwn(bank);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-              title: const Text('Remove', style: TextStyle(color: AppColors.danger)),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                cubit.remove(bank);
-              },
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Sign out of fliq on this phone?',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Your money stays in your account. You can sign back in with your passkey.',
+                style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                label: 'Sign out',
+                onPressed: () {
+                  Navigator.of(sheet).pop();
+                  session.signOut();
+                },
+              ),
+              const SizedBox(height: 10),
+              PrimaryButton(label: 'Cancel', filled: false, onPressed: () => Navigator.of(sheet).pop()),
+            ],
+          ),
         ),
       ),
     );
@@ -106,20 +98,29 @@ class _Profile extends StatelessWidget {
       SignedIn(:final user) => user,
       _ => null,
     };
-    final name = user?.displayName ?? user?.fliqName ?? 'You';
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
+    final name = user?.displayName ?? user?.fliqName;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
       child: Row(
         children: [
-          PersonAvatar(name: name, photoUrl: user?.photoUrl, size: 56),
-          const SizedBox(width: 14),
+          PersonAvatar(name: name ?? 'f', photoUrl: user?.photoUrl, size: 64),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(Names.titleCase(name), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                if (user?.fliqName case final handle?)
-                  Text('@$handle', style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                Text(
+                  name == null ? 'Your profile' : Names.titleCase(name),
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  user?.fliqName == null ? 'No fliq name yet' : '@${user!.fliqName}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontFamily: 'monospace', color: AppColors.textSecondary),
+                ),
               ],
             ),
           ),
@@ -127,16 +128,4 @@ class _Profile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-  );
 }

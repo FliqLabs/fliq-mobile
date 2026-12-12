@@ -43,6 +43,7 @@ import 'package:fliq/features/send/domain/services/bank_finder.dart';
 import 'package:fliq/features/send/presentation/cubit/send_cubit.dart';
 import 'package:fliq/features/send/presentation/screens/send_screen.dart';
 import 'package:fliq/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:fliq/features/settings/presentation/screens/accounts_screen.dart';
 import 'package:fliq/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -470,6 +471,17 @@ void main() {
       tester,
       'settings',
       const SettingsScreen(),
+      providers: [BlocProvider<SettingsCubit>.value(value: settings)],
+      drive: settings.load,
+    );
+  });
+
+  testWidgets('accounts', (tester) async {
+    final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
+    await _shot(
+      tester,
+      'accounts',
+      const AccountsScreen(),
       providers: [BlocProvider<SettingsCubit>.value(value: settings)],
       drive: settings.load,
     );
