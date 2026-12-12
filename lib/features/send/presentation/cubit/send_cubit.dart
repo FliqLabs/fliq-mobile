@@ -41,6 +41,11 @@ final class SendState extends Equatable {
 
   SavedBank? get ownBank => banks.where((bank) => bank.isOwn).firstOrNull;
 
+  String get cashOutDetail => switch (ownBank) {
+    final own? => 'To your ${own.bankName} · ${own.last4}',
+    null => otherBanks.isEmpty ? 'Add your bank account first' : 'Pick which saved account is yours',
+  };
+
   List<SavedBank> get otherBanks => banks.where((bank) => !bank.isOwn).toList();
 
   List<SavedBank> get matchingBanks => banks.where((bank) => bank.matches(query.trim())).toList();

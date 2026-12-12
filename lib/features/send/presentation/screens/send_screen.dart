@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/list_row.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../pay/domain/entities/payee.dart';
 import '../../domain/entities/saved_bank.dart';
 import '../../domain/entities/send_target.dart';
@@ -41,6 +42,41 @@ class _SendScreenState extends State<SendScreen> {
   Future<void> _payNewAccount(VerifiedAccount account) async {
     final payee = await context.read<SendCubit>().payeeFor(account);
     if (payee != null && mounted) _pay(payee);
+  }
+
+  void _cashOut(SendState state) {
+    if (state.ownBank case final own?) return _pay(SendPayees.bank(own));
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.sheet,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Which account is yours?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text(
+                state.otherBanks.isEmpty
+                    ? 'Paste your account number below. Then hold it and pick This is my account.'
+                    : 'Hold one of your saved accounts and pick This is my account. Or paste a new one below.',
+                style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'OK',
+                onPressed: () {
+                  Navigator.of(sheet).pop();
+                  _focus.requestFocus();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _bankOptions(SavedBank bank) {
@@ -93,6 +129,13 @@ class _SendScreenState extends State<SendScreen> {
   }
 
   List<Widget> _lists(SendState state) => [
+    ListRow(
+      title: 'Cash out to me',
+      subtitle: state.cashOutDetail,
+      leading: const RoundMark(child: Icon(Icons.account_balance_rounded)),
+      onTap: () => _cashOut(state),
+      showsDivider: false,
+    ),
     const SectionHeader('Bank accounts'),
     if (state.ownBank case final own?) BankRow(bank: own, onTap: () => _pay(SendPayees.bank(own))),
     for (final bank in state.otherBanks)
