@@ -96,7 +96,7 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => _showAccount(context),
+            onTap: () => context.push(Routes.settings),
             child: CircleAvatar(
               radius: 18,
               backgroundColor: AppColors.surfaceRaised,
@@ -109,24 +109,6 @@ class _Header extends StatelessWidget {
           const Spacer(),
           const SizedBox(width: 36),
         ],
-      ),
-    );
-  }
-
-  void _showAccount(BuildContext context) {
-    final session = context.read<SessionCubit>();
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.sheet,
-      builder: (_) => SafeArea(
-        child: ListTile(
-          leading: const Icon(Icons.logout, color: AppColors.danger),
-          title: const Text('Sign out', style: TextStyle(color: AppColors.danger)),
-          onTap: () {
-            Navigator.of(context).pop();
-            session.signOut();
-          },
-        ),
       ),
     );
   }

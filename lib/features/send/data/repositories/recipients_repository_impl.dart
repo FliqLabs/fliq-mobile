@@ -34,4 +34,7 @@ final class RecipientsRepositoryImpl implements RecipientsRepository {
   @override
   Future<Result<void>> markOwn(String recipientId, {required bool own}) =>
       guard(() => _remote.markOwn(recipientId, own: own));
+
+  @override
+  Future<Result<void>> remove(String recipientId) => guard(() => _remote.remove(recipientId));
 }

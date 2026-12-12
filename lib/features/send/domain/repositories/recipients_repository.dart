@@ -9,4 +9,5 @@ abstract interface class RecipientsRepository {
   Future<Result<VerifiedAccount>> verify({required String bankCode, required String number});
   Future<Result<SavedBank>> save(VerifiedAccount account);
   Future<Result<void>> markOwn(String recipientId, {required bool own});
+  Future<Result<void>> remove(String recipientId);
 }

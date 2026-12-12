@@ -20,6 +20,8 @@ import '../../features/receive/presentation/cubit/receive_cubit.dart';
 import '../../features/receive/presentation/screens/receive_screen.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/send/presentation/screens/send_screen.dart';
+import '../../features/settings/presentation/cubit/settings_cubit.dart';
+import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../di/injection.dart';
 import 'routes.dart';
 import 'session_listenable.dart';
@@ -65,6 +67,10 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     GoRoute(
       path: Routes.receive,
       builder: (_, _) => BlocProvider(create: (_) => getIt<ReceiveCubit>()..load(), child: const ReceiveScreen()),
+    ),
+    GoRoute(
+      path: Routes.settings,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<SettingsCubit>()..load(), child: const SettingsScreen()),
     ),
     GoRoute(
       path: Routes.addMoney,

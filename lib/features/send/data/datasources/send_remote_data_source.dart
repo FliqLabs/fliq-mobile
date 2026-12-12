@@ -25,6 +25,8 @@ final class SendRemoteDataSource {
   Future<void> markOwn(String recipientId, {required bool own}) =>
       _api.patch('/recipients/$recipientId', body: {'own': own});
 
+  Future<void> remove(String recipientId) => _api.delete('/recipients/$recipientId');
+
   Future<List<FliqPerson>> recentPeople() async =>
       SendModels.items(await _api.get('/people/recent'), SendModels.person);
 

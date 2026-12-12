@@ -34,6 +34,7 @@ import '../../features/send/domain/repositories/people_repository.dart';
 import '../../features/send/domain/repositories/recipients_repository.dart';
 import '../../features/send/domain/services/bank_finder.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
+import '../../features/settings/presentation/cubit/settings_cubit.dart';
 import '../network/api_client.dart';
 import '../network/session_store.dart';
 import '../passkey/passkey_stamper.dart';
@@ -63,6 +64,7 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerLazySingleton<RecipientsRepository>(() => RecipientsRepositoryImpl(getIt()))
     ..registerLazySingleton<PeopleRepository>(() => PeopleRepositoryImpl(getIt()))
     ..registerLazySingleton(() => BankFinder(getIt()))
+    ..registerFactory(() => SettingsCubit(recipients: getIt(), finder: getIt()))
     ..registerFactory(() => SendCubit(recipients: getIt(), people: getIt(), finder: getIt()))
     ..registerLazySingleton(() => DollarSendRemoteDataSource(getIt()))
     ..registerLazySingleton<DollarSendRepository>(() => DollarSendRepositoryImpl(getIt()))
