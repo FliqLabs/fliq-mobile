@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_type.dart';
+import 'glass.dart';
+import 'pressable.dart';
 
 class ListRow extends StatelessWidget {
   const ListRow({
@@ -26,14 +29,13 @@ class ListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Pressable(
+      scale: 0.98,
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          border: showsDivider ? const Border(bottom: BorderSide(color: Color(0x0FFFFFFF))) : null,
-        ),
+        foregroundDecoration: showsDivider ? const _InsetDivider() : null,
         child: Row(
           children: [
             SizedBox.square(dimension: 40, child: leading),
@@ -42,17 +44,12 @@ class ListRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.title),
                   if (subtitle != null || detail != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: DefaultTextStyle(
-                        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                      child: DefaultTextStyle.merge(
+                        style: AppType.detail,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         child: detail ?? Text(subtitle!),
@@ -61,10 +58,29 @@ class ListRow extends StatelessWidget {
                 ],
               ),
             ),
-            trailing ?? const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textTertiary),
+            const SizedBox(width: 8),
+            trailing ?? const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textTertiary),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _InsetDivider extends Decoration {
+  const _InsetDivider();
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _InsetDividerPainter();
+}
+
+class _InsetDividerPainter extends BoxPainter {
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size!;
+    canvas.drawRect(
+      Rect.fromLTWH(offset.dx + 52, offset.dy + size.height - 1, size.width - 52, 1),
+      Paint()..color = AppColors.listDivider,
     );
   }
 }
@@ -96,13 +112,30 @@ class SectionHeader extends StatelessWidget {
     padding: const EdgeInsets.only(top: 20, bottom: 2),
     child: Row(
       children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
-        ),
+        Text(title, style: AppType.header),
         const Spacer(),
         ?trailing,
       ],
+    ),
+  );
+}
+
+class GlassPill extends StatelessWidget {
+  const GlassPill({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    child: Glass(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+      ),
     ),
   );
 }

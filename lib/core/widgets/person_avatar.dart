@@ -1,29 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import 'initials.dart';
 
 class PersonAvatar extends StatelessWidget {
-  const PersonAvatar({super.key, required this.name, this.photoUrl, this.size = 40});
-
-  static const _palette = [
-    Color(0xFF7158FF),
-    Color(0xFF2F9E6A),
-    Color(0xFFD9534F),
-    Color(0xFFE8A317),
-    Color(0xFF3A7BD5),
-  ];
+  const PersonAvatar({super.key, required this.name, this.photoUrl, this.size = 44});
 
   final String name;
   final String? photoUrl;
   final double size;
 
+  static Color tint(String name) =>
+      AppColors.avatarTints[name.runes.fold(0, (sum, rune) => sum + rune) % AppColors.avatarTints.length];
+
   @override
   Widget build(BuildContext context) {
+    final color = tint(name);
     final fallback = Initials(
       name: name,
       size: size,
-      background: _palette[name.codeUnits.fold(0, (sum, unit) => sum + unit) % _palette.length],
-      foreground: Colors.white,
+      background: Color.alphaBlend(color.withValues(alpha: 0.16), AppColors.surfaceRaised),
+      foreground: color,
+      scale: 0.34,
+      weight: FontWeight.w600,
     );
     if (photoUrl == null) return fallback;
     return ClipOval(

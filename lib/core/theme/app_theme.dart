@@ -16,7 +16,10 @@ abstract final class AppTheme {
       textTheme: base.textTheme.apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: AppColors.textPrimary, size: 22),
         centerTitle: true,
         titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
       ),
@@ -28,6 +31,15 @@ abstract final class AppTheme {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       ),
       splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      dividerColor: AppColors.listDivider,
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.sheet,
+        showDragHandle: true,
+        dragHandleColor: AppColors.textTertiary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.textPrimary),
     );
   }
 }
