@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/format/day_title.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -105,11 +106,7 @@ class _PersonScreenState extends State<PersonScreen> {
     return rows;
   }
 
-  static bool _sameDay(DateTime a, DateTime b) {
-    final x = a.toLocal();
-    final y = b.toLocal();
-    return x.year == y.year && x.month == y.month && x.day == y.day;
-  }
+  static bool _sameDay(DateTime a, DateTime b) => DayTitle.day(a) == DayTitle.day(b);
 
   Widget _profile({required bool isEmpty, required ActivityState state}) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 28),

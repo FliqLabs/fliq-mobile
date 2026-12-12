@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/format/day_title.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
@@ -70,24 +71,14 @@ class MessageBubble extends StatelessWidget {
 class DayLabel extends StatelessWidget {
   const DayLabel({super.key, required this.day});
 
-  static final _format = DateFormat('EEE d MMM');
-
   final DateTime day;
-
-  static String title(DateTime day, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    final date = DateTime(day.year, day.month, day.day);
-    if (date == today) return 'Today';
-    if (date == today.subtract(const Duration(days: 1))) return 'Yesterday';
-    return _format.format(day);
-  }
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
     child: Center(
       child: Text(
-        title(day.toLocal(), DateTime.now()),
+        DayTitle.of(day),
         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textTertiary),
       ),
     ),

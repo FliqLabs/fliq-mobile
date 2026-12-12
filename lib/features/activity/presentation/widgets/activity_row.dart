@@ -10,7 +10,14 @@ import '../../domain/entities/activity_item.dart';
 import '../../domain/entities/activity_words.dart';
 
 class ActivityRow extends StatelessWidget {
-  const ActivityRow({super.key, required this.item, this.onTap, this.boxed = true, this.compact = false});
+  const ActivityRow({
+    super.key,
+    required this.item,
+    this.onTap,
+    this.boxed = true,
+    this.compact = false,
+    this.timeOnly = false,
+  });
 
   static final _day = DateFormat('d MMM');
   static final _time = DateFormat('HH:mm');
@@ -19,12 +26,13 @@ class ActivityRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool boxed;
   final bool compact;
+  final bool timeOnly;
 
   String get _when {
     final at = item.at.toLocal();
     final now = DateTime.now();
     final today = at.year == now.year && at.month == now.month && at.day == now.day;
-    return today ? _time.format(at) : _day.format(at);
+    return today || timeOnly ? _time.format(at) : _day.format(at);
   }
 
   String get _subtitle => [
