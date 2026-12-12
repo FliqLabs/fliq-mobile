@@ -1,4 +1,5 @@
 import '../../../../core/error/api_exception.dart';
+import '../../../../core/error/guard.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -16,13 +17,13 @@ final class AuthRepositoryImpl implements AuthRepository {
   Future<bool> hasSession() => _remote.hasSession();
 
   @override
-  Future<Result<void>> sendLink(String email) => _guard(() => _remote.sendLink(email));
+  Future<Result<void>> sendLink(String email) => guard(() => _remote.sendLink(email));
 
   @override
-  Future<Result<User>> verifyLink(String token) => _guard(() => _remote.verifyLink(token));
+  Future<Result<User>> verifyLink(String token) => guard(() => _remote.verifyLink(token));
 
   @override
-  Future<Result<User>> currentUser() => _guard(_remote.me);
+  Future<Result<User>> currentUser() => guard(_remote.me);
 
   @override
   Future<void> signOut() async {
@@ -30,14 +31,6 @@ final class AuthRepositoryImpl implements AuthRepository {
       await _remote.signOut();
     } on ApiException {
       return;
-    }
-  }
-
-  Future<Result<T>> _guard<T>(Future<T> Function() call) async {
-    try {
-      return Ok(await call());
-    } on ApiException catch (error) {
-      return Err(error.failure);
     }
   }
 }

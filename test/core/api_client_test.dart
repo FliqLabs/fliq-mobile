@@ -67,7 +67,12 @@ void main() {
   test('turns the error body into a server failure', () async {
     final client = ApiClient(
       http: MockClient(
-        (_) async => http.Response(jsonEncode({'error': {'code': 'not_found', 'message': 'No such person.'}}), 404),
+        (_) async => http.Response(
+          jsonEncode({
+            'error': {'code': 'not_found', 'message': 'No such person.'},
+          }),
+          404,
+        ),
       ),
       sessions: MemorySessionStore(tokens('a1')),
       baseUrl: 'https://api.test',

@@ -8,6 +8,8 @@ class Ground extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      DecoratedBox(decoration: const BoxDecoration(gradient: AppColors.ground), child: child);
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(gradient: AppColors.ground),
+    child: child,
+  );
 }

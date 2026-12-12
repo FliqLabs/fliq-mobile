@@ -62,9 +62,9 @@ void main() {
 
     blocTest<SignInCubit, SignInState>(
       'shows why an expired link failed',
-      setUp: () => when(
-        () => auth.verifyLink('el_old'),
-      ).thenAnswer((_) async => const Err(ServerFailure('This link has expired.', status: 401))),
+      setUp: () =>
+          when(() => auth.verifyLink('el_old'))
+              .thenAnswer((_) async => const Err(ServerFailure('This link has expired.', status: 401))),
       build: () => SignInCubit(auth),
       act: (cubit) => cubit.useLink('el_old'),
       expect: () => [const SignInState(isBusy: true), const SignInState(error: 'This link has expired.')],

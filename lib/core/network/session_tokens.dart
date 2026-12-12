@@ -19,8 +19,7 @@ final class SessionTokens extends Equatable {
   final String refreshToken;
   final DateTime expiresAt;
 
-  bool expiresWithin(Duration margin, {DateTime? now}) =>
-      expiresAt.difference(now ?? DateTime.now()) <= margin;
+  bool expiresWithin(Duration margin, {DateTime? now}) => expiresAt.difference(now ?? DateTime.now()) <= margin;
 
   Map<String, dynamic> toJson() => {
     'access_token': accessToken,

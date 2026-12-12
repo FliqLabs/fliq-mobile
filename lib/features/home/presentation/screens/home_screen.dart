@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ground.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/balance_view.dart';
@@ -26,6 +29,16 @@ class HomeScreen extends StatelessWidget {
                   const _Header(),
                   const SizedBox(height: 56),
                   BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
+                  const SizedBox(height: 36),
+                  PrimaryButton(
+                    label: 'Send',
+                    icon: Icons.send_rounded,
+                    onPressed: () async {
+                      final home = context.read<HomeCubit>();
+                      await context.push(Routes.send);
+                      await home.refresh();
+                    },
+                  ),
                   if (state.error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),

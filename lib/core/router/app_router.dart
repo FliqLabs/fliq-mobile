@@ -7,6 +7,11 @@ import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/pay/domain/entities/payee.dart';
+import '../../features/pay/presentation/cubit/pay_cubit.dart';
+import '../../features/pay/presentation/screens/pay_screen.dart';
+import '../../features/send/presentation/cubit/send_cubit.dart';
+import '../../features/send/presentation/screens/send_screen.dart';
 import '../di/injection.dart';
 import 'routes.dart';
 import 'session_listenable.dart';
@@ -23,7 +28,10 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     };
   },
   routes: [
-    GoRoute(path: Routes.loading, builder: (_, _) => const Scaffold(backgroundColor: Colors.black)),
+    GoRoute(
+      path: Routes.loading,
+      builder: (_, _) => const Scaffold(backgroundColor: Colors.black),
+    ),
     GoRoute(
       path: Routes.signIn,
       builder: (_, _) => BlocProvider(create: (_) => getIt<SignInCubit>(), child: const SignInScreen()),
@@ -31,6 +39,18 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     GoRoute(
       path: Routes.home,
       builder: (_, _) => BlocProvider(create: (_) => getIt<HomeCubit>()..refresh(), child: const HomeScreen()),
+    ),
+    GoRoute(
+      path: Routes.send,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<SendCubit>()..load(), child: const SendScreen()),
+    ),
+    GoRoute(
+      path: Routes.pay,
+      redirect: (_, state) => state.extra is Payee ? null : Routes.send,
+      builder: (_, state) => BlocProvider(
+        create: (_) => getIt<PayCubit>(param1: state.extra! as Payee)..loadBalance(),
+        child: const PayScreen(),
+      ),
     ),
   ],
 );

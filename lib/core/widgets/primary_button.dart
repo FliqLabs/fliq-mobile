@@ -34,15 +34,15 @@ class PrimaryButton extends StatelessWidget {
             height: 54,
             child: Center(
               child: isLoading
-                  ? SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-                    )
+                  ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: foreground))
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (icon != null) ...[Icon(icon, size: 20, color: foreground), const SizedBox(width: 8)],
-                        Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: foreground)),
+                        Text(
+                          label,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: foreground),
+                        ),
                       ],
                     ),
             ),

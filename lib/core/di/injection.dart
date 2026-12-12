@@ -10,8 +10,21 @@ import '../../features/home/data/datasources/balance_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/pay/data/datasources/dollar_send_remote_data_source.dart';
+import '../../features/pay/data/repositories/dollar_send_repository_impl.dart';
+import '../../features/pay/domain/entities/payee.dart';
+import '../../features/pay/domain/repositories/dollar_send_repository.dart';
+import '../../features/pay/presentation/cubit/pay_cubit.dart';
+import '../../features/send/data/datasources/send_remote_data_source.dart';
+import '../../features/send/data/repositories/people_repository_impl.dart';
+import '../../features/send/data/repositories/recipients_repository_impl.dart';
+import '../../features/send/domain/repositories/people_repository.dart';
+import '../../features/send/domain/repositories/recipients_repository.dart';
+import '../../features/send/domain/services/bank_finder.dart';
+import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../network/api_client.dart';
 import '../network/session_store.dart';
+import '../passkey/passkey_stamper.dart';
 
 final getIt = GetIt.instance;
 
@@ -24,5 +37,16 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerFactory(() => SignInCubit(getIt()))
     ..registerLazySingleton(() => BalanceRemoteDataSource(getIt()))
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
-    ..registerFactory(() => HomeCubit(getIt()));
+    ..registerFactory(() => HomeCubit(getIt()))
+    ..registerLazySingleton(() => SendRemoteDataSource(getIt()))
+    ..registerLazySingleton<RecipientsRepository>(() => RecipientsRepositoryImpl(getIt()))
+    ..registerLazySingleton<PeopleRepository>(() => PeopleRepositoryImpl(getIt()))
+    ..registerLazySingleton(() => BankFinder(getIt()))
+    ..registerFactory(() => SendCubit(recipients: getIt(), people: getIt(), finder: getIt()))
+    ..registerLazySingleton(() => DollarSendRemoteDataSource(getIt()))
+    ..registerLazySingleton<DollarSendRepository>(() => DollarSendRepositoryImpl(getIt()))
+    ..registerLazySingleton<PasskeyStamper>(DevicePasskeyStamper.new)
+    ..registerFactoryParam<PayCubit, Payee, void>(
+      (payee, _) => PayCubit(payee: payee, sends: getIt(), balances: getIt(), stamper: getIt()),
+    );
 }

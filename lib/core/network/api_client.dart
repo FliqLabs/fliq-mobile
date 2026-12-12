@@ -94,15 +94,16 @@ final class ApiClient {
     return await _renew(tokens) ? _sessions.read() : null;
   }
 
-  Future<bool> _renew(SessionTokens used) =>
-      _renewing ??= _renewOnce(used).whenComplete(() => _renewing = null);
+  Future<bool> _renew(SessionTokens used) => _renewing ??= _renewOnce(used).whenComplete(() => _renewing = null);
 
   Future<bool> _renewOnce(SessionTokens used) async {
     final current = await _sessions.read();
     if (current == null) return false;
     if (current.accessToken != used.accessToken && !current.expiresWithin(_renewalMargin)) return true;
     try {
-      await startSession(await _send('POST', '/auth/refresh', body: {'refresh_token': current.refreshToken}, auth: false));
+      await startSession(
+        await _send('POST', '/auth/refresh', body: {'refresh_token': current.refreshToken}, auth: false),
+      );
       return true;
     } on ApiException catch (error) {
       if (error.status == 401) {

@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/format/names.dart';
+import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/ground.dart';
+import '../../../../core/widgets/institution_logo.dart';
+import '../../../../core/widgets/list_row.dart';
+import '../../../pay/domain/entities/payee.dart';
+import '../../domain/entities/send_target.dart';
+import '../../domain/entities/verified_account.dart';
+import '../cubit/send_cubit.dart';
+import '../widgets/search_bar.dart';
+import '../widgets/send_lists.dart';
+
+class SendScreen extends StatefulWidget {
+  const SendScreen({super.key});
+
+  @override
+  State<SendScreen> createState() => _SendScreenState();
+}
+
+class _SendScreenState extends State<SendScreen> {
+  final _search = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _pay(Payee payee) => context.push(Routes.pay, extra: payee);
+
+  Future<void> _payNewAccount(VerifiedAccount account) async {
+    final payee = await context.read<SendCubit>().payeeFor(account);
+    if (payee != null && mounted) _pay(payee);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<SendCubit>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Send')),
+      extendBodyBehindAppBar: true,
+      body: Ground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: BlocBuilder<SendCubit, SendState>(
+                  builder: (context, state) => ListView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    children: state.query.trim().isEmpty ? _lists(state) : _matches(state),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: SendSearchBar(controller: _search, focusNode: _focus, onChanged: cubit.queryChanged),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _lists(SendState state) => [
+    const SectionHeader('Bank accounts'),
+    if (state.ownBank case final own?) BankRow(bank: own, onTap: () => _pay(SendPayees.bank(own))),
+    for (final bank in state.otherBanks) BankRow(bank: bank, onTap: () => _pay(SendPayees.bank(bank))),
+    ListRow(
+      title: 'New bank account',
+      subtitle: 'Paste the account number. We find the bank.',
+      leading: const RoundMark(child: Icon(Icons.add_rounded)),
+      onTap: _focus.requestFocus,
+      showsDivider: false,
+    ),
+    const SectionHeader('New'),
+    ListRow(
+      title: 'Username',
+      subtitle: 'Instantly on fliq, no fee',
+      leading: const RoundMark(
+        child: Text('@', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+      ),
+      onTap: _focus.requestFocus,
+      showsDivider: false,
+    ),
+  ];
+
+  List<Widget> _matches(SendState state) {
+    final banks = state.matchingBanks;
+    final people = state.matchingPeople;
+    return [
+      if (banks.isNotEmpty) ...[
+        const SectionHeader('Saved'),
+        for (final bank in banks) BankRow(bank: bank, onTap: () => _pay(SendPayees.bank(bank))),
+      ],
+      if (people.isNotEmpty) ...[
+        const SectionHeader('Users'),
+        for (final person in people) PersonRow(person: person, onTap: () => _pay(SendPayees.person(person))),
+      ],
+      ?_result(state, hasMatches: banks.isNotEmpty || people.isNotEmpty),
+      if (state.error case final error?) NoteRow(error),
+    ];
+  }
+
+  Widget? _result(SendState state, {required bool hasMatches}) => switch (state.target) {
+    EmptyTarget() => null,
+    PartNumberTarget(:final digits) => NoteRow('$digits of ${SendTarget.accountNumberLength} digits'),
+    BankNumberTarget() => _bank(state),
+    PersonTarget(:final handle) when state.isLookingForPeople => NoteRow('Looking for @$handle…', isBusy: true),
+    PersonTarget(:final handle) => hasMatches ? null : NoteRow('No one on fliq is called @$handle'),
+    UnknownTarget() => hasMatches ? null : const NoteRow('Type a name, a @username or a 10-digit account number.'),
+  };
+
+  Widget? _bank(SendState state) => switch (state.bankSearch) {
+    BankSearch.idle || BankSearch.searching => const NoteRow('Finding the bank…', isBusy: true),
+    BankSearch.notFound => const NoteRow("We couldn't find this account at the usual banks. Check the number."),
+    BankSearch.found => _foundAccount(state.foundAccount!, isSaving: state.isSaving),
+  };
+
+  Widget _foundAccount(VerifiedAccount account, {required bool isSaving}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SectionHeader('Account'),
+      ListRow(
+        title: Names.titleCase(account.accountName),
+        subtitle: '${account.bankName} · ${account.number}',
+        leading: InstitutionLogo(name: account.bankName, logoKey: account.logoKey),
+        onTap: isSaving ? null : () => _payNewAccount(account),
+        showsDivider: false,
+      ),
+      if (isSaving) const LinearProgressIndicator(minHeight: 1, color: AppColors.textSecondary),
+    ],
+  );
+}
