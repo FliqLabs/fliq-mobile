@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/passkey/passkey_stamper.dart';
 import '../../../home/domain/repositories/balance_repository.dart';
+import '../../../identity/domain/entities/identity_words.dart';
 import '../../domain/entities/dollar_amount.dart';
 import '../../domain/entities/dollar_send.dart';
 import '../../domain/entities/payee.dart';
@@ -80,7 +81,7 @@ final class PayCubit extends Cubit<PayState> {
     emit(state.copyWith(stage: PayStage.drafting));
     final draft = await _sends.draft(state.payee, DollarAmount.decimal(state.cents));
     draft.fold(
-      (failure) => emit(state.copyWith(stage: PayStage.entering, error: failure.message)),
+      (failure) => emit(state.copyWith(stage: PayStage.entering, error: IdentityWords.message(failure))),
       (draft) => emit(state.copyWith(stage: PayStage.reviewing, draft: draft)),
     );
   }
@@ -99,7 +100,7 @@ final class PayCubit extends Cubit<PayState> {
     }
     final outcome = await _sends.approve(draft.sendId, stamp);
     outcome.fold(
-      (failure) => emit(state.copyWith(stage: PayStage.reviewing, error: failure.message)),
+      (failure) => emit(state.copyWith(stage: PayStage.reviewing, error: IdentityWords.message(failure))),
       (outcome) => emit(state.copyWith(stage: PayStage.finished, outcome: outcome)),
     );
   }

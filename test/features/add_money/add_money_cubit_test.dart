@@ -2,10 +2,10 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
 import 'package:fliq/features/add_money/domain/entities/bank_top_up.dart';
-import 'package:fliq/features/add_money/domain/entities/kyc.dart';
 import 'package:fliq/features/add_money/domain/entities/naira_amount.dart';
 import 'package:fliq/features/add_money/domain/repositories/top_up_repository.dart';
 import 'package:fliq/features/add_money/presentation/cubit/add_money_cubit.dart';
+import 'package:fliq/features/identity/domain/entities/kyc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

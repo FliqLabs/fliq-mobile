@@ -4,8 +4,9 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../../identity/domain/entities/identity_words.dart';
+import '../../../identity/domain/entities/kyc.dart';
 import '../../domain/entities/bank_top_up.dart';
-import '../../domain/entities/kyc.dart';
 import '../../domain/entities/naira_amount.dart';
 import '../../domain/repositories/top_up_repository.dart';
 
@@ -78,13 +79,8 @@ final class AddMoneyCubit extends Cubit<AddMoneyState> {
   }
 
   void _failed(Failure failure) {
-    final code = failure is ServerFailure ? failure.code : null;
-    switch (code) {
-      case 'kyc_required':
-        emit(state.copyWith(stage: AddMoneyStage.identity, isBusy: false));
-      default:
-        emit(state.copyWith(isBusy: false, error: failure.message));
-    }
+    if (IdentityWords.isNeeded(failure)) return emit(state.copyWith(stage: AddMoneyStage.identity, isBusy: false));
+    emit(state.copyWith(isBusy: false, error: failure.message));
   }
 
   void _watch() {

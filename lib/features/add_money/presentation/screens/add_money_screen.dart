@@ -8,9 +8,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/list_row.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../identity/presentation/widgets/identity_form.dart';
 import '../../domain/entities/bank_top_up.dart';
 import '../cubit/add_money_cubit.dart';
-import '../widgets/identity_form.dart';
 import '../widgets/pay_by_countdown.dart';
 import '../widgets/pay_in_card.dart';
 

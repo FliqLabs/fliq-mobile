@@ -1,8 +1,8 @@
 import 'package:intl/intl.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../identity/domain/entities/kyc.dart';
 import '../../domain/entities/bank_top_up.dart';
-import '../../domain/entities/kyc.dart';
 
 final class TopUpRemoteDataSource {
   const TopUpRemoteDataSource(this._api);

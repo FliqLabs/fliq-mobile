@@ -6,11 +6,20 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../domain/entities/kyc.dart';
 
 class IdentityForm extends StatefulWidget {
-  const IdentityForm({super.key, required this.onSubmit, required this.isLoading, this.error});
+  const IdentityForm({
+    super.key,
+    required this.onSubmit,
+    required this.isLoading,
+    this.error,
+    this.reason = defaultReason,
+  });
+
+  static const defaultReason = 'Needed once to pay in naira. Use the name on your bank account.';
 
   final ValueChanged<Kyc> onSubmit;
   final bool isLoading;
   final String? error;
+  final String reason;
 
   @override
   State<IdentityForm> createState() => _IdentityFormState();
@@ -56,10 +65,7 @@ class _IdentityFormState extends State<IdentityForm> {
       children: [
         const Text('Confirm who you are', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
-        const Text(
-          'Needed once to pay in naira. Use the name on your bank account.',
-          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-        ),
+        Text(widget.reason, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
         const SizedBox(height: 24),
         TextField(
           controller: _name,

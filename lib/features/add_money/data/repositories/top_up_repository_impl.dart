@@ -1,7 +1,7 @@
 import '../../../../core/error/guard.dart';
 import '../../../../core/error/result.dart';
+import '../../../identity/domain/entities/kyc.dart';
 import '../../domain/entities/bank_top_up.dart';
-import '../../domain/entities/kyc.dart';
 import '../../domain/repositories/top_up_repository.dart';
 import '../datasources/top_up_remote_data_source.dart';
 
