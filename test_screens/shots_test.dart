@@ -322,6 +322,25 @@ void main() {
     );
   });
 
+  testWidgets('send-search', (tester) async {
+    final send = SendCubit(
+      recipients: _Recipients(),
+      people: _People(),
+      finder: BankFinder(_Recipients()),
+      debounce: Duration.zero,
+    );
+    await _shot(
+      tester,
+      'send-search',
+      const SendScreen(),
+      providers: [BlocProvider<SendCubit>.value(value: send)],
+      drive: () async {
+        await send.load();
+        await send.queryChanged('a');
+      },
+    );
+  });
+
   testWidgets('pay', (tester) async {
     final pay = _pay(_bankPayee);
     await _shot(

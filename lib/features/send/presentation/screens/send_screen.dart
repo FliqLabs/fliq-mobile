@@ -7,9 +7,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/format/names.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/ground.dart';
+import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/list_row.dart';
+import '../../../../core/widgets/logo_stack.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../pay/domain/entities/payee.dart';
 import '../../domain/entities/saved_bank.dart';
@@ -101,30 +102,16 @@ class _SendScreenState extends State<SendScreen> {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<SendCubit>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Send')),
-      extendBodyBehindAppBar: true,
-      body: Ground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: BlocBuilder<SendCubit, SendState>(
-                  builder: (context, state) => ListView(
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    children: state.query.trim().isEmpty ? _lists(state) : _matches(state),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: SendSearchBar(controller: _search, focusNode: _focus, onChanged: cubit.queryChanged),
-              ),
-            ],
-          ),
+    return FliqScreen(
+      title: 'Send',
+      body: BlocBuilder<SendCubit, SendState>(
+        builder: (context, state) => ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: state.query.trim().isEmpty ? _lists(state) : _matches(state),
         ),
       ),
+      bottom: SendSearchBar(controller: _search, focusNode: _focus, onChanged: cubit.queryChanged),
     );
   }
 
@@ -132,18 +119,33 @@ class _SendScreenState extends State<SendScreen> {
     ListRow(
       title: 'Cash out to me',
       subtitle: state.cashOutDetail,
-      leading: const RoundMark(child: Icon(Icons.account_balance_rounded)),
+      leading: const RoundMark(child: Icon(Icons.account_balance_outlined)),
       onTap: () => _cashOut(state),
       showsDivider: false,
     ),
-    const SectionHeader('Bank accounts'),
+    SectionHeader(
+      'Bank accounts',
+      trailing: GlassPill(label: 'Manage', onTap: () => context.push(Routes.settings)),
+    ),
     if (state.ownBank case final own?) BankRow(bank: own, onTap: () => _pay(SendPayees.bank(own))),
     for (final bank in state.otherBanks)
       BankRow(bank: bank, onTap: () => _pay(SendPayees.bank(bank)), onLongPress: () => _bankOptions(bank)),
     ListRow(
       title: 'New bank account',
-      subtitle: 'Paste the account number. We find the bank.',
-      leading: const RoundMark(child: Icon(Icons.add_rounded)),
+      detail: const Row(
+        children: [
+          LogoStack(
+            assets: [
+              'assets/logos/banks/opay.png',
+              'assets/logos/banks/gtbank.png',
+              'assets/logos/banks/access-bank.png',
+            ],
+          ),
+          SizedBox(width: 8),
+          Flexible(child: Text('Any Nigerian bank')),
+        ],
+      ),
+      leading: const RoundMark(child: Icon(Icons.add_rounded, size: 18)),
       onTap: _focus.requestFocus,
       showsDivider: false,
     ),
@@ -152,7 +154,10 @@ class _SendScreenState extends State<SendScreen> {
       title: 'Username',
       subtitle: 'Instantly on fliq, no fee',
       leading: const RoundMark(
-        child: Text('@', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        child: Text(
+          '@',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+        ),
       ),
       onTap: _focus.requestFocus,
       showsDivider: false,

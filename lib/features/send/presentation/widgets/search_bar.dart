@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/pressable.dart';
 
 class SendSearchBar extends StatelessWidget {
   const SendSearchBar({super.key, required this.controller, required this.focusNode, required this.onChanged});
@@ -24,27 +26,24 @@ class SendSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Glass(
       height: 46,
-      padding: const EdgeInsets.only(left: 16, right: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: AppColors.hairline),
-      ),
+      padding: const EdgeInsets.only(left: 16, right: 8),
       child: Row(
         children: [
           const Icon(Icons.search_rounded, size: 18, color: AppColors.textSecondary),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: controller,
               focusNode: focusNode,
               onChanged: onChanged,
               autocorrect: false,
-              style: const TextStyle(fontSize: 15),
+              cursorColor: AppColors.textPrimary,
+              style: const TextStyle(fontSize: 15, color: AppColors.textPrimary),
               decoration: const InputDecoration(
-                hintText: 'Name, @username or account number',
+                hintText: 'Name, @username or account',
+                hintStyle: TextStyle(fontSize: 15, color: AppColors.textTertiary),
                 filled: false,
                 isCollapsed: true,
                 border: InputBorder.none,
@@ -54,20 +53,25 @@ class SendSearchBar extends StatelessWidget {
           ValueListenableBuilder(
             valueListenable: controller,
             builder: (_, value, _) => value.text.isEmpty
-                ? TextButton(
-                    onPressed: _paste,
-                    style: TextButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      minimumSize: const Size(0, 32),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      shape: const StadiumBorder(),
+                ? Pressable(
+                    onTap: _paste,
+                    child: Container(
+                      height: 30,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: Alignment.center,
+                      decoration: const ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
+                      child: const Text(
+                        'Paste',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black),
+                      ),
                     ),
-                    child: const Text('Paste', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                   )
-                : IconButton(
-                    onPressed: _clear,
-                    icon: const Icon(Icons.cancel_rounded, size: 18, color: AppColors.textTertiary),
+                : Pressable(
+                    onTap: _clear,
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(Icons.cancel_rounded, size: 18, color: AppColors.textTertiary),
+                    ),
                   ),
           ),
         ],

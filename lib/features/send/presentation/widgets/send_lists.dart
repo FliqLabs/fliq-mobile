@@ -37,7 +37,7 @@ class PersonRow extends StatelessWidget {
   Widget build(BuildContext context) => ListRow(
     title: '@${person.handle}',
     subtitle: person.displayName ?? 'On fliq',
-    leading: PersonAvatar(name: person.displayName ?? person.handle, photoUrl: person.photoUrl),
+    leading: PersonAvatar(name: person.displayName ?? person.handle, photoUrl: person.photoUrl, size: 40),
     onTap: onTap,
   );
 }
