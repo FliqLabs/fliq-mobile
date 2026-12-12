@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/add_money/presentation/cubit/add_money_cubit.dart';
+import '../../features/add_money/presentation/screens/add_money_screen.dart';
 import '../../features/auth/presentation/bloc/session_cubit.dart';
 import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
@@ -43,6 +45,10 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     GoRoute(
       path: Routes.send,
       builder: (_, _) => BlocProvider(create: (_) => getIt<SendCubit>()..load(), child: const SendScreen()),
+    ),
+    GoRoute(
+      path: Routes.addMoney,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<AddMoneyCubit>(), child: const AddMoneyScreen()),
     ),
     GoRoute(
       path: Routes.pay,

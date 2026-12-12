@@ -30,14 +30,25 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 56),
                   BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
                   const SizedBox(height: 36),
-                  PrimaryButton(
-                    label: 'Send',
-                    icon: Icons.send_rounded,
-                    onPressed: () async {
-                      final home = context.read<HomeCubit>();
-                      await context.push(Routes.send);
-                      await home.refresh();
-                    },
+                  Row(
+                    children: [
+                      Expanded(
+                        child: PrimaryButton(
+                          label: 'Add money',
+                          icon: Icons.add_rounded,
+                          filled: false,
+                          onPressed: () => _open(context, Routes.addMoney),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: PrimaryButton(
+                          label: 'Send',
+                          icon: Icons.send_rounded,
+                          onPressed: () => _open(context, Routes.send),
+                        ),
+                      ),
+                    ],
                   ),
                   if (state.error != null)
                     Padding(
@@ -56,6 +67,12 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _open(BuildContext context, String route) async {
+  final home = context.read<HomeCubit>();
+  await context.push(route);
+  await home.refresh();
 }
 
 class _Header extends StatelessWidget {

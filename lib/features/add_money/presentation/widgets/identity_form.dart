@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/primary_button.dart';
+import '../../domain/entities/kyc.dart';
+
+class IdentityForm extends StatefulWidget {
+  const IdentityForm({super.key, required this.onSubmit, required this.isLoading, this.error});
+
+  final ValueChanged<Kyc> onSubmit;
+  final bool isLoading;
+  final String? error;
+
+  @override
+  State<IdentityForm> createState() => _IdentityFormState();
+}
+
+class _IdentityFormState extends State<IdentityForm> {
+  static final _day = DateFormat('d MMM yyyy');
+
+  final _name = TextEditingController();
+  final _number = TextEditingController();
+  DateTime? _birthDate;
+  IdDocument _document = IdDocument.bvn;
+
+  Kyc? get _kyc {
+    final birthDate = _birthDate;
+    if (birthDate == null) return null;
+    final kyc = Kyc(fullName: _name.text, birthDate: birthDate, document: _document, number: _number.text.trim());
+    return kyc.isComplete ? kyc : null;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _number.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(now.year - 25),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(now.year - 18, now.month, now.day),
+    );
+    if (picked != null) setState(() => _birthDate = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kyc = _kyc;
+    return ListView(
+      children: [
+        const Text('Confirm who you are', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        const Text(
+          'Needed once to pay in naira. Use the name on your bank account.',
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(hintText: 'Full name'),
+        ),
+        const SizedBox(height: 12),
+        InkWell(
+          onTap: _pickBirthDate,
+          borderRadius: BorderRadius.circular(14),
+          child: InputDecorator(
+            decoration: const InputDecoration(hintText: 'Date of birth'),
+            isEmpty: _birthDate == null,
+            child: Text(_birthDate == null ? '' : _day.format(_birthDate!)),
+          ),
+        ),
+        const SizedBox(height: 20),
+        SegmentedButton<IdDocument>(
+          segments: const [
+            ButtonSegment(value: IdDocument.bvn, label: Text('BVN')),
+            ButtonSegment(value: IdDocument.nin, label: Text('NIN')),
+          ],
+          selected: {_document},
+          showSelectedIcon: false,
+          onSelectionChanged: (picked) => setState(() => _document = picked.first),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _number,
+          keyboardType: TextInputType.number,
+          maxLength: 11,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: _document == IdDocument.bvn ? '11-digit BVN' : '11-digit NIN',
+            counterText: '',
+          ),
+        ),
+        if (widget.error case final error?)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(error, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+          ),
+        const SizedBox(height: 24),
+        PrimaryButton(
+          label: 'Continue',
+          isLoading: widget.isLoading,
+          onPressed: kyc == null ? null : () => widget.onSubmit(kyc),
+        ),
+      ],
+    );
+  }
+}
