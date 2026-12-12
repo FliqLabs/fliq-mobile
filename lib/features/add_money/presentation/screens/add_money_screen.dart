@@ -6,6 +6,7 @@ import '../../../../core/format/money.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ground.dart';
+import '../../../../core/widgets/list_row.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../domain/entities/bank_top_up.dart';
 import '../cubit/add_money_cubit.dart';
@@ -125,6 +126,14 @@ class _AmountState extends State<_Amount> {
             ),
           ),
         const Spacer(),
+        ListRow(
+          title: 'From another app',
+          subtitle: 'An exchange or wallet that sends USDC on Solana',
+          leading: const RoundMark(child: Icon(Icons.south_rounded)),
+          onTap: () => context.push(Routes.receive),
+          showsDivider: false,
+        ),
+        const SizedBox(height: 12),
         PrimaryButton(label: 'Continue', isLoading: state.isBusy, onPressed: state.canContinue ? cubit.start : null),
       ],
     );

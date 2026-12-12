@@ -16,6 +16,8 @@ import '../../features/pay/domain/entities/payee.dart';
 import '../../features/pay/presentation/cubit/pay_cubit.dart';
 import '../../features/pay/presentation/screens/pay_screen.dart';
 import '../../features/person/presentation/screens/person_screen.dart';
+import '../../features/receive/presentation/cubit/receive_cubit.dart';
+import '../../features/receive/presentation/screens/receive_screen.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/send/presentation/screens/send_screen.dart';
 import '../di/injection.dart';
@@ -59,6 +61,10 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     GoRoute(
       path: Routes.activity,
       builder: (_, _) => BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh(), child: const ActivityScreen()),
+    ),
+    GoRoute(
+      path: Routes.receive,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<ReceiveCubit>()..load(), child: const ReceiveScreen()),
     ),
     GoRoute(
       path: Routes.addMoney,
