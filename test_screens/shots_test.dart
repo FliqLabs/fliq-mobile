@@ -163,7 +163,7 @@ final _items = [
   ActivityItem(
     id: 'a1',
     kind: ActivityKind.transferIn,
-    status: 'done',
+    status: 'received',
     at: _now.subtract(const Duration(minutes: 20)),
     partyName: 'Ada Lovelace',
     nearAccount: 'ada.fliq.near',
@@ -172,7 +172,7 @@ final _items = [
   ActivityItem(
     id: 'a2',
     kind: ActivityKind.payout,
-    status: 'done',
+    status: 'paid',
     at: _now.subtract(const Duration(hours: 3)),
     partyName: 'Tunde Bello',
     institution: 'OPay',
@@ -182,7 +182,7 @@ final _items = [
   ActivityItem(
     id: 'a3',
     kind: ActivityKind.transferOut,
-    status: 'done',
+    status: 'sent',
     at: _now.subtract(const Duration(days: 1)),
     partyName: 'Kemi Ade',
     nearAccount: 'kemi.fliq.near',
@@ -191,7 +191,7 @@ final _items = [
   ActivityItem(
     id: 'a4',
     kind: ActivityKind.deposit,
-    status: 'done',
+    status: 'received',
     at: _now.subtract(const Duration(days: 2)),
     partyName: 'Bank transfer',
     usd: '100.00',

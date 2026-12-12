@@ -14,11 +14,7 @@ class FliqScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     extendBodyBehindAppBar: true,
-    appBar: AppBar(
-      title: title == null ? null : Text(title!),
-      automaticallyImplyLeading: showsBack,
-      actions: actions,
-    ),
+    appBar: AppBar(title: title == null ? null : Text(title!), automaticallyImplyLeading: showsBack, actions: actions),
     body: Ground(
       child: SafeArea(
         child: Column(

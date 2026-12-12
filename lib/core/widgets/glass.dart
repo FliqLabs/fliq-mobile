@@ -23,7 +23,6 @@ class Glass extends StatelessWidget {
     height: height,
     width: width,
     padding: padding,
-    alignment: height == null ? null : Alignment.center,
     decoration: ShapeDecoration(
       color: tint?.withValues(alpha: 0.25) ?? AppColors.glassFill,
       shape: radius == null
@@ -33,6 +32,6 @@ class Glass extends StatelessWidget {
               side: const BorderSide(color: AppColors.glassStroke),
             ),
     ),
-    child: child,
+    child: height == null ? child : Center(widthFactor: 1, child: child),
   );
 }

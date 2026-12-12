@@ -32,7 +32,7 @@ class Wordmark extends StatelessWidget {
             children: [
               Text('ı', style: style),
               Positioned(
-                top: -size * 0.02,
+                top: size * 0.04,
                 child: Container(
                   width: dot,
                   height: dot,

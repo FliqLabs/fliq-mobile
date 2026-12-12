@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/ground.dart';
+import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/wordmark.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../cubit/home_cubit.dart';
@@ -28,34 +31,45 @@ class HomeScreen extends StatelessWidget {
               onRefresh: () =>
                   Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.only(bottom: 12),
                 children: [
                   const _Header(),
                   const SizedBox(height: 56),
                   BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
                   const SizedBox(height: 36),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: PrimaryButton(
-                          label: 'Add money',
-                          icon: Icons.add_rounded,
-                          filled: false,
-                          onPressed: () => _open(context, Routes.addMoney),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: PrimaryButton(
+                            label: 'Add money',
+                            icon: Icons.add_rounded,
+                            onPressed: () => _open(context, Routes.addMoney),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: PrimaryButton(
-                          label: 'Send',
-                          icon: Icons.send_rounded,
-                          onPressed: () => _open(context, Routes.send),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: PrimaryButton(
+                            label: 'Send',
+                            icon: Icons.send_outlined,
+                            filled: false,
+                            onPressed: () => _open(context, Routes.send),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
-                  const RecentActivity(),
+                  const SizedBox(height: 36),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
+                        const RecentActivity(),
+                      ],
+                    ),
+                  ),
                   if (state.error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
@@ -92,22 +106,30 @@ class _Header extends StatelessWidget {
       _ => null,
     };
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       child: Row(
         children: [
-          GestureDetector(
+          Pressable(
             onTap: () => context.push(Routes.settings),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.surfaceRaised,
-              foregroundImage: user?.photoUrl == null ? null : NetworkImage(user!.photoUrl!),
-              child: const Icon(Icons.person, size: 18, color: AppColors.textSecondary),
-            ),
+            child: user?.photoUrl == null
+                ? Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
+                    child: const Icon(Icons.person_rounded, size: 18, color: AppColors.textSecondary),
+                  )
+                : PersonAvatar(name: user!.displayName ?? 'f', photoUrl: user.photoUrl, size: 36),
           ),
           const Spacer(),
-          Image.asset('assets/images/fliq_logo.png', height: 24),
+          const Wordmark(),
           const Spacer(),
-          const SizedBox(width: 36),
+          Pressable(
+            onTap: () => context.push(Routes.receive),
+            child: const SizedBox.square(
+              dimension: 32,
+              child: Icon(Icons.qr_code_rounded, size: 22, color: AppColors.textSecondary),
+            ),
+          ),
         ],
       ),
     );

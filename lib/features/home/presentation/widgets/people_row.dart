@@ -3,8 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/list_row.dart';
+import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../person/domain/entities/person_payees.dart';
 
@@ -17,26 +18,32 @@ class PeopleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final people = context.watch<ActivityCubit>().state.people;
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(bottom: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader('People'),
-          const SizedBox(height: 8),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Text('People', style: TextStyle(fontSize: 22, color: AppColors.textSecondary)),
+          ),
+          const SizedBox(height: 14),
           SizedBox(
-            height: 78,
+            height: 84,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
                 _Person(
                   label: 'New',
-                  avatar: const SizedBox.square(dimension: 48, child: RoundMark(child: Icon(Icons.add_rounded))),
+                  avatar: const Glass.circle(
+                    size: 56,
+                    child: Icon(Icons.add_rounded, size: 22, color: AppColors.textPrimary),
+                  ),
                   onTap: () => onOpen(Routes.send),
                 ),
                 for (final item in people)
                   _Person(
                     label: item.partyName.split(' ').first,
-                    avatar: PersonAvatar(name: item.partyName, photoUrl: item.photoUrl, size: 48),
+                    avatar: PersonAvatar(name: item.partyName, photoUrl: item.photoUrl, size: 56),
                     onTap: () => onOpen(Routes.person, extra: PersonPayees.from(item)),
                   ),
               ],
@@ -56,14 +63,14 @@ class _Person extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Pressable(
     onTap: onTap,
     child: SizedBox(
-      width: 68,
+      width: 72,
       child: Column(
         children: [
           avatar,
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             label,
             maxLines: 1,
