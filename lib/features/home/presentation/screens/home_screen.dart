@@ -13,7 +13,9 @@ import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../add_money/presentation/widgets/add_money_choice.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../cubit/home_cubit.dart';
+import '../widgets/arrival_banner.dart';
 import '../widgets/balance_view.dart';
+import '../widgets/home_cards.dart';
 import '../widgets/people_row.dart';
 import '../widgets/recent_activity.dart';
 
@@ -26,66 +28,100 @@ class HomeScreen extends StatelessWidget {
       body: Ground(
         child: SafeArea(
           child: BlocBuilder<HomeCubit, HomeState>(
-            builder: (context, state) => RefreshIndicator(
-              color: Colors.white,
-              backgroundColor: AppColors.surface,
-              onRefresh: () =>
-                  Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 12),
-                children: [
-                  const _Header(),
-                  const SizedBox(height: 56),
-                  BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
-                  const SizedBox(height: 36),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: PrimaryButton(
-                            label: 'Add money',
-                            icon: Icons.add_rounded,
-                            onPressed: () => _addMoney(context),
-                          ),
+            builder: (context, state) => Stack(
+              children: [
+                RefreshIndicator(
+                  color: Colors.white,
+                  backgroundColor: AppColors.surface,
+                  onRefresh: () =>
+                      Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
+                  child: ListView(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    children: [
+                      const _Header(),
+                      const SizedBox(height: 56),
+                      BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
+                      const SizedBox(height: 36),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PrimaryButton(
+                                label: 'Add money',
+                                icon: Icons.add_rounded,
+                                onPressed: () => _addMoney(context),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: PrimaryButton(
+                                label: 'Send',
+                                icon: Icons.send_outlined,
+                                filled: false,
+                                onPressed: () => _open(context, Routes.send),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: PrimaryButton(
-                            label: 'Send',
-                            icon: Icons.send_outlined,
-                            filled: false,
-                            onPressed: () => _open(context, Routes.send),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 36),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      children: [
-                        PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
-                        const RecentActivity(),
-                      ],
-                    ),
-                  ),
-                  if (state.error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Text(
-                        state.error!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 14, color: AppColors.warning),
                       ),
-                    ),
-                ],
-              ),
+                      const SizedBox(height: 36),
+                      _Cards(state: state),
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
+                            const RecentActivity(),
+                          ],
+                        ),
+                      ),
+                      if (state.error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 24),
+                          child: Text(
+                            state.error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 14, color: AppColors.warning),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 0,
+                  right: 0,
+                  child: Center(child: ArrivalBanner(usd: state.arrivedUsd)),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Cards extends StatelessWidget {
+  const _Cards({required this.state});
+
+  final HomeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = switch (context.watch<SessionCubit>().state) {
+      SignedIn(:final user) => user,
+      _ => null,
+    };
+    return HomeCards(
+      history: context.watch<ActivityCubit>().state.items,
+      hidesBalance: state.hidesBalance,
+      fliqName: user?.fliqName,
+      nairaPerDollar: state.balance?.nairaPerDollar,
+      onSend: () => _open(context, Routes.send),
+      onGetPaid: () => _open(context, Routes.receive),
     );
   }
 }

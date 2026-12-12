@@ -55,5 +55,26 @@ void main() {
         HomeState(balance: balance, error: const OfflineFailure().message),
       ],
     );
+
+    blocTest<HomeCubit, HomeState>(
+      'shows what arrived when the balance goes up, then hides it',
+      setUp: () =>
+          when(() => balances.balance())
+              .thenAnswer((_) async => const Ok(DollarBalance(usd: '5.50', onTheWayUsd: '0.00'))),
+      build: () => HomeCubit(balances, bannerTime: Duration.zero),
+      seed: () => const HomeState(balance: balance),
+      act: (cubit) => cubit.refresh(),
+      wait: const Duration(milliseconds: 10),
+      expect: () => [
+        const HomeState(balance: balance, isLoading: true),
+        const HomeState(
+          balance: DollarBalance(usd: '5.50', onTheWayUsd: '0.00'),
+          arrivedUsd: 2.5,
+        ),
+        const HomeState(
+          balance: DollarBalance(usd: '5.50', onTheWayUsd: '0.00'),
+        ),
+      ],
+    );
   });
 }

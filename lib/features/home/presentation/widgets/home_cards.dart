@@ -1,0 +1,403 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../core/format/money.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/logo_stack.dart';
+import '../../../../core/widgets/nigeria_flag.dart';
+import '../../../../core/widgets/pressable.dart';
+import '../../../activity/domain/entities/activity_item.dart';
+import '../../domain/entities/month_summary.dart';
+import 'balance_view.dart';
+
+class HomeCards extends StatefulWidget {
+  const HomeCards({
+    super.key,
+    required this.history,
+    required this.hidesBalance,
+    required this.onSend,
+    required this.onGetPaid,
+    this.fliqName,
+    this.nairaPerDollar,
+    this.now,
+  });
+
+  static const height = 184.0;
+  static const dwell = Duration(seconds: 5);
+
+  final List<ActivityItem> history;
+  final bool hidesBalance;
+  final String? fliqName;
+  final double? nairaPerDollar;
+  final VoidCallback onSend;
+  final VoidCallback onGetPaid;
+  final DateTime? now;
+
+  @override
+  State<HomeCards> createState() => _HomeCardsState();
+}
+
+class _HomeCardsState extends State<HomeCards> {
+  final _pages = PageController();
+  Timer? _timer;
+  int _page = 0;
+
+  List<Widget> get _cards => [
+    _MonthCard(
+      summary: MonthSummary.of(widget.history, now: widget.now),
+      hidden: widget.hidesBalance,
+      now: widget.now,
+    ),
+    if (widget.fliqName != null)
+      Pressable(
+        scale: 0.98,
+        onTap: widget.onGetPaid,
+        child: _GetPaidCard(name: widget.fliqName!),
+      ),
+    Pressable(
+      scale: 0.98,
+      onTap: widget.onSend,
+      child: _CashOutCard(nairaPerDollar: widget.nairaPerDollar),
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _wait();
+  }
+
+  void _wait() {
+    _timer?.cancel();
+    _timer = Timer(HomeCards.dwell, () {
+      if (!mounted || !_pages.hasClients) return;
+      final next = (_page + 1) % _cards.length;
+      _pages.animateToPage(next, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = _cards;
+    return Column(
+      children: [
+        SizedBox(
+          height: HomeCards.height,
+          child: PageView(
+            controller: _pages,
+            onPageChanged: (page) {
+              setState(() => _page = page);
+              _wait();
+            },
+            children: [
+              for (final card in cards) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: card),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var index = 0; index < cards.length; index++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: index == _page ? 16 : 6,
+                height: 6,
+                decoration: ShapeDecoration(
+                  color: index == _page ? AppColors.textPrimary : AppColors.textTertiary,
+                  shape: const StadiumBorder(),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CardStyle extends StatelessWidget {
+  const _CardStyle({required this.tint, required this.child, this.strength = 0.28});
+
+  final Color tint;
+  final double strength;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: const Color(0x0FFFFFFF)),
+        gradient: RadialGradient(
+          center: Alignment.topRight,
+          radius: 1.3,
+          colors: [
+            tint.withValues(alpha: strength),
+            AppColors.surface.withValues(alpha: 0),
+          ],
+        ),
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: AppColors.textPrimary),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _MonthCard extends StatelessWidget {
+  const _MonthCard({required this.summary, required this.hidden, this.now});
+
+  static final _dollars = NumberFormat('#,##0.00', 'en_US');
+
+  final MonthSummary summary;
+  final bool hidden;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final month = DateFormat.MMMM('en_US').format(now ?? DateTime.now());
+    final moneyIn = _dollars.format(summary.moneyIn);
+    final dot = moneyIn.indexOf('.');
+    return _CardStyle(
+      tint: AppColors.brandGlow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('In this $month', style: const TextStyle(fontSize: 15, color: AppColors.textTertiary)),
+              const SizedBox(width: 8),
+              _chip(hidden ? 'Out ${BalanceView.hidden}' : 'Out \$${_dollars.format(summary.moneyOut)}'),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    hidden
+                        ? const TextSpan(text: BalanceView.hidden)
+                        : TextSpan(
+                            text: '\$${moneyIn.substring(0, dot)}',
+                            children: [
+                              TextSpan(
+                                text: moneyIn.substring(dot),
+                                style: const TextStyle(color: AppColors.textTertiary),
+                              ),
+                            ],
+                          ),
+                    style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w700, height: 1.1),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    hidden ? BalanceView.hidden : Money.naira(summary.cashedOutNaira.toDouble()),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    summary.cashOuts == 1 ? 'cashed out · 1 time' : 'cashed out · ${summary.cashOuts} times',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Spacer(),
+          SizedBox(
+            height: 58,
+            child: _MonthBars(summary: summary, muted: hidden),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String title) => Container(
+    height: 22,
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(7)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.north_east_rounded, size: 10, color: AppColors.textSecondary),
+        const SizedBox(width: 4),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MonthBars extends StatelessWidget {
+  const _MonthBars({required this.summary, required this.muted});
+
+  static const barWidth = 3.5;
+
+  final MonthSummary summary;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final levels = muted ? [for (final _ in summary.days) MonthSummary.floor] : summary.levels;
+    final count = summary.daysInMonth > levels.length ? summary.daysInMonth : levels.length;
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (var index = 0; index < count; index++)
+            Container(
+              width: barWidth,
+              height: (box.maxHeight * (index < levels.length ? levels[index] : MonthSummary.floor)).clamp(
+                barWidth,
+                box.maxHeight,
+              ),
+              decoration: ShapeDecoration(color: _color(index, levels.length), shape: const StadiumBorder()),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Color _color(int index, int today) {
+    if (index >= today) return const Color(0x12FFFFFF);
+    if (muted) return const Color(0x29FFFFFF);
+    return index == today - 1 ? AppColors.textPrimary : const Color(0x42FFFFFF);
+  }
+}
+
+class _GetPaidCard extends StatelessWidget {
+  const _GetPaidCard({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CardStyle(
+      tint: AppColors.brand,
+      strength: 0.45,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('Get paid by name', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '@${name.split('.').first}',
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Anyone on fliq pays you in seconds, no fee.',
+                  maxLines: 2,
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: AppColors.glassFill,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.glassStroke),
+            ),
+            child: const Icon(Icons.qr_code_2_rounded, size: 44, color: AppColors.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CashOutCard extends StatelessWidget {
+  const _CashOutCard({this.nairaPerDollar});
+
+  final double? nairaPerDollar;
+
+  @override
+  Widget build(BuildContext context) {
+    final rate = nairaPerDollar;
+    return _CardStyle(
+      tint: AppColors.confirmed,
+      strength: 0.4,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const NigeriaFlag(size: 22),
+              const SizedBox(width: 8),
+              Container(
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
+                decoration: const ShapeDecoration(color: Color(0x40000000), shape: StadiumBorder()),
+                child: Text(
+                  rate == null ? 'Live naira rate' : '\$1 = ${Money.naira(rate)}',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          const Text('Send to any Nigerian bank', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Just paste the account number.',
+                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                ),
+              ),
+              LogoStack(
+                size: 22,
+                assets: [
+                  'assets/logos/banks/opay.png',
+                  'assets/logos/banks/gtbank.png',
+                  'assets/logos/banks/access-bank.png',
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
