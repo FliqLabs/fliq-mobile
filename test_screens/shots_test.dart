@@ -14,6 +14,7 @@ import 'package:fliq/features/add_money/domain/entities/bank_top_up.dart';
 import 'package:fliq/features/add_money/domain/repositories/top_up_repository.dart';
 import 'package:fliq/features/add_money/presentation/cubit/add_money_cubit.dart';
 import 'package:fliq/features/add_money/presentation/screens/add_money_screen.dart';
+import 'package:fliq/features/add_money/presentation/widgets/add_money_choice.dart';
 import 'package:fliq/features/auth/domain/entities/user.dart';
 import 'package:fliq/features/auth/domain/repositories/auth_repository.dart';
 import 'package:fliq/features/auth/presentation/bloc/session_cubit.dart';
@@ -394,6 +395,17 @@ void main() {
       const PersonScreen(person: _person),
       providers: [BlocProvider<ActivityCubit>.value(value: activity)],
       drive: activity.refresh,
+    );
+  });
+
+  testWidgets('add-money-choice', (tester) async {
+    await _shot(
+      tester,
+      'add-money-choice',
+      const Scaffold(
+        backgroundColor: Colors.black,
+        body: Align(alignment: Alignment.bottomCenter, child: AddMoneyChoice()),
+      ),
     );
   });
 

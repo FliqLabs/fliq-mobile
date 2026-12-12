@@ -29,10 +29,14 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.field,
-        hintStyle: base.textTheme.bodyLarge?.copyWith(color: AppColors.textTertiary),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+        fillColor: AppColors.fieldFill,
+        hintStyle: base.textTheme.bodyLarge?.copyWith(fontSize: 17, color: AppColors.textTertiary),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 19),
+        border: _field(AppColors.hairline),
+        enabledBorder: _field(AppColors.hairline),
+        focusedBorder: _field(AppColors.outlineStroke),
+        errorBorder: _field(AppColors.warning),
+        focusedErrorBorder: _field(AppColors.warning),
       ),
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
@@ -46,4 +50,9 @@ abstract final class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.textPrimary),
     );
   }
+
+  static OutlineInputBorder _field(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: BorderSide(color: color),
+  );
 }

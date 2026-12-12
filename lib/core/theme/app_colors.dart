@@ -4,6 +4,7 @@ abstract final class AppColors {
   static const surface = Color(0xFF1A1A1A);
   static const surfaceRaised = Color(0xFF242424);
   static const field = Color(0xFF1C1C1C);
+  static const fieldFill = Color(0x0FFFFFFF);
   static const hairline = Color(0xFF2C2C2C);
   static const rowDivider = Color(0xFF262626);
   static const listDivider = Color(0x0FFFFFFF);

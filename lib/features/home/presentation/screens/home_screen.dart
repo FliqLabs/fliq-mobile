@@ -10,6 +10,7 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/wordmark.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
+import '../../../add_money/presentation/widgets/add_money_choice.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/balance_view.dart';
@@ -45,7 +46,7 @@ class HomeScreen extends StatelessWidget {
                           child: PrimaryButton(
                             label: 'Add money',
                             icon: Icons.add_rounded,
-                            onPressed: () => _open(context, Routes.addMoney),
+                            onPressed: () => _addMoney(context),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -87,6 +88,11 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _addMoney(BuildContext context) async {
+  final route = await AddMoneyChoice.show(context);
+  if (route != null && context.mounted) await _open(context, route);
 }
 
 Future<void> _open(BuildContext context, String route, {Object? extra}) async {

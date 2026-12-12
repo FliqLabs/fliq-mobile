@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../domain/entities/kyc.dart';
 
@@ -63,9 +64,10 @@ class _IdentityFormState extends State<IdentityForm> {
     final kyc = _kyc;
     return ListView(
       children: [
-        const Text('Confirm who you are', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        const Text('Confirm who you are', style: TextStyle(fontSize: 28, letterSpacing: -0.6)),
         const SizedBox(height: 6),
-        Text(widget.reason, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+        Text(widget.reason, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
         const SizedBox(height: 24),
         TextField(
           controller: _name,
@@ -74,9 +76,9 @@ class _IdentityFormState extends State<IdentityForm> {
           decoration: const InputDecoration(hintText: 'Full name'),
         ),
         const SizedBox(height: 12),
-        InkWell(
+        Pressable(
+          scale: 0.98,
           onTap: _pickBirthDate,
-          borderRadius: BorderRadius.circular(14),
           child: InputDecorator(
             decoration: const InputDecoration(hintText: 'Date of birth'),
             isEmpty: _birthDate == null,
@@ -84,14 +86,34 @@ class _IdentityFormState extends State<IdentityForm> {
           ),
         ),
         const SizedBox(height: 20),
-        SegmentedButton<IdDocument>(
-          segments: const [
-            ButtonSegment(value: IdDocument.bvn, label: Text('BVN')),
-            ButtonSegment(value: IdDocument.nin, label: Text('NIN')),
+        Row(
+          children: [
+            for (final (index, document) in IdDocument.values.indexed) ...[
+              if (index > 0) const SizedBox(width: 8),
+              Expanded(
+                child: Pressable(
+                  onTap: () => setState(() => _document = document),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: _document == document ? Colors.white : AppColors.fieldFill,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      document == IdDocument.bvn ? 'BVN' : 'NIN',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _document == document ? Colors.black : AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
-          selected: {_document},
-          showSelectedIcon: false,
-          onSelectionChanged: (picked) => setState(() => _document = picked.first),
         ),
         const SizedBox(height: 12),
         TextField(
