@@ -1,6 +1,8 @@
 abstract final class Routes {
   static const loading = '/loading';
   static const signIn = '/sign-in';
+  static const email = '/sign-in/email';
+  static const claimName = '/claim-name';
   static const home = '/';
   static const send = '/send';
   static const pay = '/pay';

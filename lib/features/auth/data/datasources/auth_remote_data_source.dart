@@ -1,4 +1,5 @@
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/passkey_challenge.dart';
 import '../../domain/entities/user.dart';
 import '../models/user_model.dart';
 
@@ -15,6 +16,21 @@ final class AuthRemoteDataSource {
 
   Future<User> verifyLink(String token) async {
     final session = await _api.post('/auth/email-links/verify', body: {'token': token}, auth: false);
+    await _api.startSession(session);
+    return UserModel.fromJson(session['user'] as Json);
+  }
+
+  Future<PasskeyChallenge> passkeyChallenge(PasskeyPurpose purpose) async {
+    final json = await _api.post('/auth/passkeys/${purpose.name}/options', auth: false);
+    return PasskeyChallenge(challengeId: json['challenge_id'] as String, options: json['options'] as Json);
+  }
+
+  Future<User> finishPasskey(PasskeyPurpose purpose, String challengeId, Json credential) async {
+    final session = await _api.post(
+      '/auth/passkeys/${purpose.name}/verify',
+      body: {'challenge_id': challengeId, 'credential': credential},
+      auth: false,
+    );
     await _api.startSession(session);
     return UserModel.fromJson(session['user'] as Json);
   }

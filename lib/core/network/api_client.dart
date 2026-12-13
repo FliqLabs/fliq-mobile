@@ -29,7 +29,8 @@ final class ApiClient {
   Future<Json> get(String path, {Map<String, String>? query, bool auth = true}) =>
       _send('GET', path, query: query, auth: auth);
 
-  Future<Json> post(String path, {Object? body, bool auth = true}) => _send('POST', path, body: body, auth: auth);
+  Future<Json> post(String path, {Object? body, bool auth = true, Map<String, String>? headers}) =>
+      _send('POST', path, body: body, auth: auth, headers: headers);
 
   Future<Json> patch(String path, {Object? body}) => _send('PATCH', path, body: body, auth: true);
 
@@ -44,6 +45,7 @@ final class ApiClient {
     String path, {
     Object? body,
     Map<String, String>? query,
+    Map<String, String>? headers,
     required bool auth,
     bool isRetry = false,
   }) async {
@@ -52,7 +54,8 @@ final class ApiClient {
 
     final request = http.Request(method, Uri.parse('$_baseUrl$path').replace(queryParameters: query))
       ..headers['Accept'] = 'application/json'
-      ..headers['X-Device-Name'] = 'Android';
+      ..headers['X-Device-Name'] = 'Android'
+      ..headers.addAll(headers ?? const {});
     if (tokens != null) request.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
@@ -62,7 +65,9 @@ final class ApiClient {
     final response = await _execute(request);
 
     if (response.statusCode == 401 && tokens != null && !isRetry) {
-      if (await _renew(tokens)) return _send(method, path, body: body, query: query, auth: auth, isRetry: true);
+      if (await _renew(tokens)) {
+        return _send(method, path, body: body, query: query, headers: headers, auth: auth, isRetry: true);
+      }
       throw const ApiException(SignedOutFailure());
     }
     if (response.statusCode >= 400) throw ApiException(_failureFrom(response));

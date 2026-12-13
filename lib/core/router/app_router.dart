@@ -8,9 +8,13 @@ import '../../features/add_money/presentation/cubit/add_money_cubit.dart';
 import '../../features/add_money/presentation/screens/add_money_screen.dart';
 import '../../features/auth/presentation/bloc/session_cubit.dart';
 import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
+import '../../features/auth/presentation/bloc/welcome_cubit.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
+import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/onboarding/presentation/cubit/claim_name_cubit.dart';
+import '../../features/onboarding/presentation/screens/claim_name_screen.dart';
 import '../../features/pay/domain/entities/pay_args.dart';
 import '../../features/pay/domain/entities/payee.dart';
 import '../../features/pay/presentation/cubit/pay_cubit.dart';
@@ -26,17 +30,19 @@ import '../di/injection.dart';
 import 'routes.dart';
 import 'session_listenable.dart';
 
+const _entry = {Routes.loading, Routes.signIn, Routes.email, Routes.claimName};
+
+String? sessionRedirect(SessionState session, String at) => switch (session) {
+  SessionUnknown() => at == Routes.loading ? null : Routes.loading,
+  SignedOut() => at == Routes.signIn || at == Routes.email ? null : Routes.signIn,
+  SignedIn(:final user) when user != null && !user.hasName => at == Routes.claimName ? null : Routes.claimName,
+  SignedIn() => _entry.contains(at) ? Routes.home : null,
+};
+
 GoRouter buildRouter(SessionCubit session) => GoRouter(
   initialLocation: Routes.loading,
   refreshListenable: BlocListenable(session),
-  redirect: (context, state) {
-    final at = state.matchedLocation;
-    return switch (session.state) {
-      SessionUnknown() => at == Routes.loading ? null : Routes.loading,
-      SignedOut() => at == Routes.signIn ? null : Routes.signIn,
-      SignedIn() => at == Routes.signIn || at == Routes.loading ? Routes.home : null,
-    };
-  },
+  redirect: (_, state) => sessionRedirect(session.state, state.matchedLocation),
   routes: [
     GoRoute(
       path: Routes.loading,
@@ -44,7 +50,17 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
     ),
     GoRoute(
       path: Routes.signIn,
-      builder: (_, _) => BlocProvider(create: (_) => getIt<SignInCubit>(), child: const SignInScreen()),
+      builder: (_, _) => BlocProvider(create: (_) => getIt<WelcomeCubit>(), child: const WelcomeScreen()),
+      routes: [
+        GoRoute(
+          path: 'email',
+          builder: (_, _) => BlocProvider(create: (_) => getIt<SignInCubit>(), child: const SignInScreen()),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: Routes.claimName,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<ClaimNameCubit>(), child: const ClaimNameScreen()),
     ),
     GoRoute(
       path: Routes.home,
