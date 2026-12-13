@@ -1,0 +1,100 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/error/failure.dart';
+import '../../../../core/error/result.dart';
+import '../../../../core/passkey/passkey_ceremony.dart';
+import '../../../../core/passkey/passkey_memory.dart';
+import '../../../../core/passkey/passkey_stamper.dart';
+import '../../domain/entities/passkey_challenge.dart';
+import '../../domain/entities/user.dart';
+import '../../domain/repositories/auth_repository.dart';
+
+final class WelcomeState extends Equatable {
+  const WelcomeState({this.isWorking = false, this.message, this.user});
+
+  final bool isWorking;
+  final String? message;
+  final User? user;
+
+  @override
+  List<Object?> get props => [isWorking, message, user];
+}
+
+final class WelcomeCubit extends Cubit<WelcomeState> {
+  WelcomeCubit({required this._auth, required this._passkeys, required this._memory}) : super(const WelcomeState());
+
+  static const unreachable = "We couldn't reach fliq. Check your connection and try again.";
+  static const couldNotCreate = "We couldn't create your passkey. Try again.";
+  static const couldNotSignIn = "We couldn't sign you in with your passkey. Try again.";
+
+  final AuthRepository _auth;
+  final PasskeyCeremony _passkeys;
+  final PasskeyMemory _memory;
+
+  Future<void> continueWithPasskey() async {
+    if (state.isWorking) return;
+    emit(const WelcomeState(isWorking: true));
+    final known = await _memory.ids();
+    final challenge = await _auth.passkeyChallenge(PasskeyPurpose.login);
+    if (challenge case Err()) return _stop(unreachable);
+    final login = (challenge as Ok<PasskeyChallenge>).value;
+
+    final PasskeyResult signed;
+    try {
+      signed = await _signIn(login, known);
+    } on PasskeyCancelled {
+      if (known.isEmpty) return _create();
+      return _stop(null);
+    } on PasskeyFailed {
+      return _stop(couldNotSignIn);
+    }
+
+    final user = await _auth.finishPasskey(PasskeyPurpose.login, login.challengeId, signed.credential);
+    switch (user) {
+      case Ok(:final value):
+        await _memory.remember(signed.credentialId);
+        _done(value);
+      case Err(failure: ServerFailure(:final status)) when status >= 400 && status < 500:
+        await _memory.forget();
+        await _create();
+      case Err():
+        _stop(unreachable);
+    }
+  }
+
+  Future<PasskeyResult> _signIn(PasskeyChallenge login, List<String> known) async {
+    try {
+      return await _passkeys.signIn(login.options, allowed: known);
+    } on PasskeyFailed {
+      if (known.isEmpty) rethrow;
+      return _passkeys.signIn(login.options);
+    }
+  }
+
+  Future<void> _create() async {
+    final challenge = await _auth.passkeyChallenge(PasskeyPurpose.register);
+    if (challenge case Err()) return _stop(unreachable);
+    final register = (challenge as Ok<PasskeyChallenge>).value;
+    final PasskeyResult created;
+    try {
+      created = await _passkeys.register(register.options);
+    } on PasskeyCancelled {
+      return _stop(null);
+    } on PasskeyFailed {
+      return _stop(couldNotCreate);
+    }
+    final user = await _auth.finishPasskey(PasskeyPurpose.register, register.challengeId, created.credential);
+    switch (user) {
+      case Ok(:final value):
+        await _memory.remember(created.credentialId);
+        _done(value);
+      case Err():
+        _stop(unreachable);
+    }
+  }
+
+  void _stop(String? message) => emit(WelcomeState(message: message));
+
+  void _done(User user) => emit(WelcomeState(user: user));
+}

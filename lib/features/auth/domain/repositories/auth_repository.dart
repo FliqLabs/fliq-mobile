@@ -1,4 +1,5 @@
 import '../../../../core/error/result.dart';
+import '../entities/passkey_challenge.dart';
 import '../entities/user.dart';
 
 abstract interface class AuthRepository {
@@ -6,6 +7,8 @@ abstract interface class AuthRepository {
   Future<bool> hasSession();
   Future<Result<void>> sendLink(String email);
   Future<Result<User>> verifyLink(String token);
+  Future<Result<PasskeyChallenge>> passkeyChallenge(PasskeyPurpose purpose);
+  Future<Result<User>> finishPasskey(PasskeyPurpose purpose, String challengeId, Map<String, dynamic> credential);
   Future<Result<User>> currentUser();
   Future<void> signOut();
 }

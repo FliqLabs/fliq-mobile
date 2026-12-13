@@ -14,10 +14,15 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/bloc/session_cubit.dart';
 import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
+import '../../features/auth/presentation/bloc/welcome_cubit.dart';
 import '../../features/home/data/datasources/balance_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/onboarding/data/datasources/names_remote_data_source.dart';
+import '../../features/onboarding/data/repositories/names_repository_impl.dart';
+import '../../features/onboarding/domain/repositories/names_repository.dart';
+import '../../features/onboarding/presentation/cubit/claim_name_cubit.dart';
 import '../../features/pay/data/datasources/dollar_send_remote_data_source.dart';
 import '../../features/pay/data/repositories/dollar_send_repository_impl.dart';
 import '../../features/pay/domain/entities/payee.dart';
@@ -37,6 +42,8 @@ import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
 import '../network/api_client.dart';
 import '../network/session_store.dart';
+import '../passkey/passkey_ceremony.dart';
+import '../passkey/passkey_memory.dart';
 import '../passkey/passkey_stamper.dart';
 
 final getIt = GetIt.instance;
@@ -48,6 +55,12 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(getIt()))
     ..registerLazySingleton(() => SessionCubit(getIt()))
     ..registerFactory(() => SignInCubit(getIt()))
+    ..registerLazySingleton<PasskeyCeremony>(DevicePasskeyCeremony.new)
+    ..registerLazySingleton<PasskeyMemory>(SecurePasskeyMemory.new)
+    ..registerFactory(() => WelcomeCubit(auth: getIt(), passkeys: getIt(), memory: getIt()))
+    ..registerLazySingleton(() => NamesRemoteDataSource(getIt()))
+    ..registerLazySingleton<NamesRepository>(() => NamesRepositoryImpl(getIt()))
+    ..registerFactory(() => ClaimNameCubit(getIt()))
     ..registerLazySingleton(() => BalanceRemoteDataSource(getIt()))
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
     ..registerFactory(() => HomeCubit(getIt()))

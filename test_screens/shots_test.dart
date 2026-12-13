@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
 import 'package:fliq/core/passkey/approval.dart';
+import 'package:fliq/core/passkey/passkey_ceremony.dart';
+import 'package:fliq/core/passkey/passkey_memory.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
 import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/features/activity/domain/entities/activity_item.dart';
@@ -15,14 +17,22 @@ import 'package:fliq/features/add_money/domain/repositories/top_up_repository.da
 import 'package:fliq/features/add_money/presentation/cubit/add_money_cubit.dart';
 import 'package:fliq/features/add_money/presentation/screens/add_money_screen.dart';
 import 'package:fliq/features/add_money/presentation/widgets/add_money_choice.dart';
+import 'package:fliq/features/auth/domain/entities/passkey_challenge.dart';
 import 'package:fliq/features/auth/domain/entities/user.dart';
 import 'package:fliq/features/auth/domain/repositories/auth_repository.dart';
 import 'package:fliq/features/auth/presentation/bloc/session_cubit.dart';
+import 'package:fliq/features/auth/presentation/bloc/welcome_cubit.dart';
+import 'package:fliq/features/auth/presentation/screens/welcome_screen.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
 import 'package:fliq/features/home/presentation/screens/home_screen.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/onboarding/domain/entities/fliq_name.dart';
+import 'package:fliq/features/onboarding/domain/entities/name_claim.dart';
+import 'package:fliq/features/onboarding/domain/repositories/names_repository.dart';
+import 'package:fliq/features/onboarding/presentation/cubit/claim_name_cubit.dart';
+import 'package:fliq/features/onboarding/presentation/screens/claim_name_screen.dart';
 import 'package:fliq/features/pay/domain/entities/dollar_send.dart';
 import 'package:fliq/features/pay/domain/entities/payee.dart';
 import 'package:fliq/features/pay/domain/repositories/dollar_send_repository.dart';
@@ -63,7 +73,34 @@ class _Auth implements AuthRepository {
   @override
   Future<Result<User>> currentUser() async => const Ok(_user);
   @override
+  Future<Result<PasskeyChallenge>> passkeyChallenge(PasskeyPurpose purpose) async =>
+      const Ok(PasskeyChallenge(challengeId: 'chl_1', options: {}));
+  @override
+  Future<Result<User>> finishPasskey(
+    PasskeyPurpose purpose,
+    String challengeId,
+    Map<String, dynamic> credential,
+  ) async => const Ok(_user);
+  @override
   Future<void> signOut() async {}
+}
+
+class _Passkeys implements PasskeyCeremony {
+  @override
+  Future<PasskeyResult> register(Map<String, dynamic> options) => throw const PasskeyCancelled();
+  @override
+  Future<PasskeyResult> signIn(Map<String, dynamic> options, {List<String> allowed = const []}) =>
+      throw const PasskeyCancelled();
+}
+
+class _Names implements NamesRepository {
+  @override
+  Future<Result<bool>> isAvailable(FliqName name) async => const Ok(true);
+  @override
+  Future<Result<NameClaim>> claim(FliqName name, {required String idempotencyKey}) async =>
+      const Ok(NameClaimed(_user));
+  @override
+  Future<Result<User>> saveDisplayName(String displayName) async => const Ok(_user);
 }
 
 class _Balances implements BalanceRepository {
@@ -297,6 +334,34 @@ ActivityCubit _activity() => ActivityCubit(_Activity());
 
 void main() {
   setUpAll(_loadFonts);
+
+  testWidgets('welcome', (tester) async {
+    await _shot(
+      tester,
+      'welcome',
+      const WelcomeScreen(playsVideo: false),
+      providers: [
+        BlocProvider<WelcomeCubit>(
+          create: (_) => WelcomeCubit(auth: _Auth(), passkeys: _Passkeys(), memory: MemoryPasskeyMemory()),
+        ),
+      ],
+    );
+  });
+
+  testWidgets('claim-name', (tester) async {
+    final claim = ClaimNameCubit(_Names(), checkDelay: Duration.zero);
+    await _shot(
+      tester,
+      'claim-name',
+      const ClaimNameScreen(),
+      providers: [BlocProvider<ClaimNameCubit>.value(value: claim)],
+      act: () async {
+        await tester.enterText(find.byType(TextField), 'kemi');
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      },
+    );
+  });
 
   testWidgets('home', (tester) async {
     final home = HomeCubit(_Balances());

@@ -1,6 +1,7 @@
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/guard.dart';
 import '../../../../core/error/result.dart';
+import '../../domain/entities/passkey_challenge.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_data_source.dart';
@@ -21,6 +22,14 @@ final class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Result<User>> verifyLink(String token) => guard(() => _remote.verifyLink(token));
+
+  @override
+  Future<Result<PasskeyChallenge>> passkeyChallenge(PasskeyPurpose purpose) =>
+      guard(() => _remote.passkeyChallenge(purpose));
+
+  @override
+  Future<Result<User>> finishPasskey(PasskeyPurpose purpose, String challengeId, Map<String, dynamic> credential) =>
+      guard(() => _remote.finishPasskey(purpose, challengeId, credential));
 
   @override
   Future<Result<User>> currentUser() => guard(_remote.me);

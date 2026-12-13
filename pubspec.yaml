@@ -21,6 +21,7 @@ dependencies:
   crypto: ^3.0.8
   qr_flutter: ^4.1.0
   share_plus: ^13.3.1
+  video_player: ^2.10.0
 
 dev_dependencies:
   flutter_test:
@@ -40,6 +41,7 @@ flutter:
     - assets/logos/chains/
     - assets/logos/tokens/
     - assets/images/fliq_symbol_green.png
+    - assets/videos/welcome.mp4
 flutter_launcher_icons:
   android: true
   ios: true
