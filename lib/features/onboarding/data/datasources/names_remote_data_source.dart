@@ -18,6 +18,6 @@ final class NamesRemoteDataSource {
     return NameClaimed(UserModel.fromJson(json));
   }
 
-  Future<User> saveDisplayName(String displayName) async =>
-      UserModel.fromJson(await _api.patch('/me', body: {'display_name': displayName}));
+  Future<User> saveProfile({String? displayName, String? occupation}) async =>
+      UserModel.fromJson(await _api.patch('/me', body: {'display_name': ?displayName, 'occupation': ?occupation}));
 }

@@ -19,5 +19,6 @@ final class NamesRepositoryImpl implements NamesRepository {
       guard(() => _remote.claim(name, idempotencyKey));
 
   @override
-  Future<Result<User>> saveDisplayName(String displayName) => guard(() => _remote.saveDisplayName(displayName));
+  Future<Result<User>> saveProfile({String? displayName, String? occupation}) =>
+      guard(() => _remote.saveProfile(displayName: displayName, occupation: occupation));
 }

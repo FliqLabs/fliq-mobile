@@ -23,6 +23,7 @@ import '../../features/onboarding/data/datasources/names_remote_data_source.dart
 import '../../features/onboarding/data/repositories/names_repository_impl.dart';
 import '../../features/onboarding/domain/repositories/names_repository.dart';
 import '../../features/onboarding/presentation/cubit/claim_name_cubit.dart';
+import '../../features/onboarding/presentation/cubit/own_account_cubit.dart';
 import '../../features/pay/data/datasources/dollar_send_remote_data_source.dart';
 import '../../features/pay/data/repositories/dollar_send_repository_impl.dart';
 import '../../features/pay/domain/entities/payee.dart';
@@ -78,6 +79,7 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerLazySingleton<PeopleRepository>(() => PeopleRepositoryImpl(getIt()))
     ..registerLazySingleton(() => BankFinder(getIt()))
     ..registerFactory(() => SettingsCubit(recipients: getIt(), finder: getIt()))
+    ..registerFactory(() => OwnAccountCubit(recipients: getIt(), finder: getIt()))
     ..registerFactory(() => SendCubit(recipients: getIt(), people: getIt(), finder: getIt()))
     ..registerLazySingleton(() => DollarSendRemoteDataSource(getIt()))
     ..registerLazySingleton<DollarSendRepository>(() => DollarSendRepositoryImpl(getIt()))

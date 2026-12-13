@@ -70,9 +70,11 @@ void main() {
 
   blocTest<ClaimNameCubit, ClaimNameState>(
     'a name taken in the meantime shows as taken',
-    setUp: () =>
-        when(() => names.claim(kemi, idempotencyKey: any(named: 'idempotencyKey')))
-            .thenAnswer((_) async => const Err(ServerFailure('Taken', status: 409))),
+    setUp: () {
+      when(() => names.claim(kemi, idempotencyKey: any(named: 'idempotencyKey')))
+          .thenAnswer((_) async => const Err(ServerFailure('Taken', status: 409)));
+      when(() => names.isAvailable(any())).thenAnswer((_) async => const Ok(false));
+    },
     build: build,
     seed: () => const ClaimNameState(text: 'kemi', status: NameStatus.available),
     act: (cubit) => cubit.claim(),
@@ -83,23 +85,97 @@ void main() {
   );
 
   blocTest<ClaimNameCubit, ClaimNameState>(
-    'saves the display name, then finishes',
-    setUp: () => when(() => names.saveDisplayName('Kemi Ade')).thenAnswer((_) async => const Ok(named)),
+    'saves the name and what you do, then finishes',
+    setUp: () =>
+        when(() => names.saveProfile(displayName: 'Kemi Ade', occupation: 'Designer'))
+            .thenAnswer((_) async => const Ok(named)),
     build: build,
-    seed: () => const ClaimNameState(step: ClaimStep.profile, claimed: claimed, displayName: ' Kemi Ade '),
+    seed: () => const ClaimNameState(
+      step: ClaimStep.ownAccount,
+      claimed: claimed,
+      displayName: ' Kemi Ade ',
+      occupation: 'Designer',
+    ),
     act: (cubit) => cubit.finish(),
     skip: 1,
     expect: () => [
-      const ClaimNameState(step: ClaimStep.profile, claimed: claimed, displayName: ' Kemi Ade ', finished: named),
+      const ClaimNameState(
+        step: ClaimStep.ownAccount,
+        claimed: claimed,
+        displayName: ' Kemi Ade ',
+        occupation: 'Designer',
+        finished: named,
+      ),
     ],
   );
 
   blocTest<ClaimNameCubit, ClaimNameState>(
-    'skipping finishes with the claimed account',
+    'with nothing to save it finishes with the claimed account',
+    build: build,
+    seed: () => const ClaimNameState(step: ClaimStep.ownAccount, claimed: claimed),
+    act: (cubit) => cubit.finish(),
+    expect: () => [const ClaimNameState(step: ClaimStep.ownAccount, claimed: claimed, finished: claimed)],
+    verify: (_) => verifyNever(
+      () => names.saveProfile(
+        displayName: any(named: 'displayName'),
+        occupation: any(named: 'occupation'),
+      ),
+    ),
+  );
+
+  blocTest<ClaimNameCubit, ClaimNameState>(
+    'the profile step moves on to your own account',
     build: build,
     seed: () => const ClaimNameState(step: ClaimStep.profile, claimed: claimed),
-    act: (cubit) => cubit.skip(),
-    expect: () => [const ClaimNameState(step: ClaimStep.profile, claimed: claimed, finished: claimed)],
-    verify: (_) => verifyNever(() => names.saveDisplayName(any())),
+    act: (cubit) => cubit.toOwnAccount(),
+    expect: () => [const ClaimNameState(step: ClaimStep.ownAccount, claimed: claimed)],
+  );
+
+  blocTest<ClaimNameCubit, ClaimNameState>(
+    'a taken name offers free alternatives, at most three',
+    setUp: () {
+      when(() => names.isAvailable(any())).thenAnswer((_) async => const Ok(true));
+      when(() => names.isAvailable(kemi)).thenAnswer((_) async => const Ok(false));
+      when(() => names.isAvailable(FliqName.parse('kemi-pay')!)).thenAnswer((_) async => const Ok(false));
+    },
+    build: () => ClaimNameCubit(names, checkDelay: Duration.zero, now: () => DateTime(2026, 12, 13)),
+    seed: () => const ClaimNameState(displayName: 'Ade Obi'),
+    act: (cubit) async {
+      cubit.textChanged('kemi');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    },
+    expect: () => [
+      const ClaimNameState(text: 'kemi', status: NameStatus.checking, displayName: 'Ade Obi'),
+      const ClaimNameState(text: 'kemi', status: NameStatus.taken, displayName: 'Ade Obi'),
+      const ClaimNameState(
+        text: 'kemi',
+        status: NameStatus.taken,
+        displayName: 'Ade Obi',
+        suggestions: ['kemi-a', 'kemi26', 'hey-kemi'],
+      ),
+    ],
+  );
+
+  blocTest<ClaimNameCubit, ClaimNameState>(
+    'picking a suggestion checks it and clears the list',
+    setUp: () => when(() => names.isAvailable(any())).thenAnswer((_) async => const Ok(true)),
+    build: build,
+    seed: () => const ClaimNameState(text: 'kemi', status: NameStatus.taken, suggestions: ['kemi26']),
+    act: (cubit) async {
+      cubit.pick('kemi26');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    },
+    expect: () => [
+      const ClaimNameState(text: 'kemi26', status: NameStatus.checking),
+      const ClaimNameState(text: 'kemi26', status: NameStatus.available),
+    ],
+  );
+
+  blocTest<ClaimNameCubit, ClaimNameState>(
+    'letters outside the rules read as invalid without a check',
+    build: build,
+    act: (cubit) => cubit.textChanged('ke mi'),
+    expect: () => [const ClaimNameState(text: 'ke mi', status: NameStatus.invalid)],
+    verify: (_) => verifyNever(() => names.isAvailable(any())),
   );
 }
