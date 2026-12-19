@@ -44,6 +44,13 @@ import '../../features/receive/data/repositories/wallet_repository_impl.dart';
 import '../../features/receive/domain/repositories/deposit_repository.dart';
 import '../../features/receive/domain/repositories/wallet_repository.dart';
 import '../../features/receive/presentation/cubit/receive_cubit.dart';
+import '../../features/request/data/datasources/request_remote_data_source.dart';
+import '../../features/request/data/repositories/request_repository_impl.dart';
+import '../../features/request/domain/entities/payment_request.dart';
+import '../../features/request/domain/repositories/request_repository.dart';
+import '../../features/request/presentation/cubit/pay_link_cubit.dart';
+import '../../features/request/presentation/cubit/request_cubit.dart';
+import '../../features/request/presentation/cubit/requests_cubit.dart';
 import '../../features/send/data/datasources/send_remote_data_source.dart';
 import '../../features/send/data/repositories/people_repository_impl.dart';
 import '../../features/send/data/repositories/recipients_repository_impl.dart';
@@ -109,5 +116,10 @@ void configureDependencies({http.Client? client, SessionStore? sessions, Activit
     ..registerFactory(() => NewAccountCubit(getIt()))
     ..registerFactoryParam<CashOutCubit, BankPayee, void>(
       (payee, _) => CashOutCubit(payee: payee, cashOuts: getIt(), balances: getIt(), stamper: getIt()),
-    );
+    )
+    ..registerLazySingleton(() => RequestRemoteDataSource(getIt()))
+    ..registerLazySingleton<RequestRepository>(() => RequestRepositoryImpl(getIt()))
+    ..registerFactoryParam<RequestCubit, PaymentRequest?, void>((opened, _) => RequestCubit(getIt(), opened: opened))
+    ..registerFactory(() => RequestsCubit(getIt()))
+    ..registerFactory(() => PayLinkCubit(getIt()));
 }

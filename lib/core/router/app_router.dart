@@ -26,6 +26,14 @@ import '../../features/pay/presentation/screens/pay_screen.dart';
 import '../../features/person/presentation/screens/person_screen.dart';
 import '../../features/receive/presentation/cubit/receive_cubit.dart';
 import '../../features/receive/presentation/screens/receive_screen.dart';
+import '../../features/request/domain/entities/pay_link.dart';
+import '../../features/request/domain/entities/payment_request.dart';
+import '../../features/request/presentation/cubit/pay_link_cubit.dart';
+import '../../features/request/presentation/cubit/request_cubit.dart';
+import '../../features/request/presentation/cubit/requests_cubit.dart';
+import '../../features/request/presentation/screens/pay_link_screen.dart';
+import '../../features/request/presentation/screens/request_screen.dart';
+import '../../features/request/presentation/screens/requests_screen.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/send/presentation/screens/send_screen.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
@@ -43,10 +51,39 @@ String? sessionRedirect(SessionState session, String at) => switch (session) {
   SignedIn() => _entry.contains(at) ? Routes.home : null,
 };
 
-GoRouter buildRouter(SessionCubit session) => GoRouter(
+/// A pay link that arrived before the app could open it: while the session loads, or before sign-in. It opens once
+/// the user is home.
+final class PendingLink {
+  PayLink? link;
+}
+
+/// Where a location goes, given the session. A pay link from outside (`https://fliq.cash/pay/...` or
+/// `fliq://pay/...`) becomes the app's own `/pay/{name}/{code}`, and waits in [pending] until the user is signed in
+/// with a name.
+String? linkRedirect(SessionState session, Uri uri, PendingLink pending) {
+  final link = PayLink.parse(uri);
+  if (link != null) {
+    final target = sessionRedirect(session, link.location);
+    if (target == null) return uri.hasScheme ? link.location : null;
+    pending.link = link;
+    return target;
+  }
+  final target = sessionRedirect(session, uri.path);
+  if (target == Routes.home && pending.link != null) {
+    final waiting = pending.link!;
+    pending.link = null;
+    return waiting.location;
+  }
+  return target;
+}
+
+GoRouterRedirect _redirect(SessionCubit session, PendingLink pending) =>
+    (_, state) => linkRedirect(session.state, state.uri, pending);
+
+GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
   initialLocation: Routes.loading,
   refreshListenable: BlocListenable(session),
-  redirect: (_, state) => sessionRedirect(session.state, state.matchedLocation),
+  redirect: _redirect(session, pending ?? PendingLink()),
   routes: [
     GoRoute(
       path: Routes.loading,
@@ -130,6 +167,37 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
         create: (_) => getIt<ActivityCubit>()..refresh(),
         child: PersonScreen(person: state.extra! as PersonPayee),
       ),
+    ),
+    GoRoute(
+      path: Routes.request,
+      builder: (_, state) => BlocProvider(
+        create: (_) =>
+            getIt<RequestCubit>(param1: state.extra is PaymentRequest ? state.extra! as PaymentRequest : null),
+        child: const RequestScreen(),
+      ),
+    ),
+    GoRoute(
+      path: Routes.requests,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<RequestsCubit>()..load(), child: const RequestsScreen()),
+    ),
+    GoRoute(
+      path: '${Routes.pay}/:name/:code',
+      builder: (context, state) {
+        final link = PayLink(name: state.pathParameters['name']!.toLowerCase(), code: state.pathParameters['code']!);
+        final me = switch (session.state) {
+          SignedIn(:final user) => user?.fliqName,
+          _ => null,
+        };
+        return MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (_) => getIt<PayCubit>(param1: PersonPayee(handle: link.name))..loadBalance(),
+            ),
+            BlocProvider(create: (_) => getIt<PayLinkCubit>()..open(link, me: me)),
+          ],
+          child: const PayLinkScreen(),
+        );
+      },
     ),
   ],
 );
