@@ -115,4 +115,23 @@ void main() {
     skip: 1,
     expect: () => [const PayState(payee: payee, amount: '5', error: 'Over your daily limit.')],
   );
+
+  test('a send over the daily limit is refused with what is left, and nothing moves', () async {
+    const overLimit =
+        r'This is over the daily limit you set ($500.00). You have $20.00 left for the next 24 hours. You can change your limit in Settings.';
+    when(() => sends.draft(any(), any())).thenAnswer((_) async => const Ok(draft));
+    when(() => stamper.stamp(any())).thenAnswer((_) async => 'stamp');
+    when(() => sends.approve('sos_1', 'stamp'))
+        .thenAnswer((_) async => const Err(ServerFailure(overLimit, status: 422, code: 'daily_limit')));
+    final pay = cubit();
+    await pay.loadBalance();
+    pay.amountChanged('5');
+    await pay.review();
+
+    await pay.approve();
+
+    expect(pay.state.stage, PayStage.reviewing);
+    expect(pay.state.outcome, isNull);
+    expect(pay.state.error, overLimit);
+  });
 }

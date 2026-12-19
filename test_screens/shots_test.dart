@@ -44,6 +44,11 @@ import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
 import 'package:fliq/features/home/presentation/screens/home_screen.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/limits/domain/entities/limits.dart';
+import 'package:fliq/features/limits/domain/repositories/limits_repository.dart';
+import 'package:fliq/features/limits/presentation/cubit/daily_limit_cubit.dart';
+import 'package:fliq/features/limits/presentation/screens/daily_limit_editor_screen.dart';
+import 'package:fliq/features/limits/presentation/screens/daily_limit_screen.dart';
 import 'package:fliq/features/lock/data/lock_store.dart';
 import 'package:fliq/features/lock/data/passcode_hasher.dart';
 import 'package:fliq/features/lock/domain/services/biometrics.dart';
@@ -252,6 +257,28 @@ class _People implements PeopleRepository {
   Future<Result<List<FliqPerson>>> find(String query) => recent();
   @override
   Future<Result<FliqPerson>> lookup(String handle) async => const Ok(FliqPerson(handle: 'ada'));
+}
+
+class _Limits implements LimitsRepository {
+  const _Limits({this.pending = true});
+
+  final bool pending;
+
+  @override
+  Future<Result<Limits>> limits() async => Ok(
+    Limits(
+      limitCents: 50000,
+      spentCents: 12000,
+      remainingCents: 38000,
+      pending: pending ? PendingLimit(limitCents: 100000, effectiveAt: DateTime(2026, 12, 20, 9)) : null,
+    ),
+  );
+
+  @override
+  Future<Result<Limits>> setDailyLimit(int? cents) => limits();
+
+  @override
+  Future<Result<Limits>> cancelPending() => limits();
 }
 
 class _Recovery implements RecoveryRepository {
@@ -980,6 +1007,7 @@ void main() {
     final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
     final lock = _lock({'asked': 'true', 'biometrics': 'true'});
     final backup = BackupCubit(const _Recovery());
+    final limit = DailyLimitCubit(limits: const _Limits(), biometrics: _Biometrics());
     await _shot(
       tester,
       'settings',
@@ -988,11 +1016,38 @@ void main() {
         BlocProvider<SettingsCubit>.value(value: settings),
         BlocProvider<AppLockCubit>.value(value: lock),
         BlocProvider<BackupCubit>.value(value: backup),
+        BlocProvider<DailyLimitCubit>.value(value: limit),
       ],
       drive: () async {
         await settings.load();
         await lock.load();
         await backup.load();
+        await limit.load();
+      },
+    );
+  });
+
+  testWidgets('daily-limit', (tester) async {
+    final limit = DailyLimitCubit(limits: const _Limits(), biometrics: _Biometrics());
+    await _shot(
+      tester,
+      'daily-limit',
+      const DailyLimitScreen(),
+      providers: [BlocProvider<DailyLimitCubit>.value(value: limit)],
+      drive: limit.load,
+    );
+  });
+
+  testWidgets('daily-limit-edit', (tester) async {
+    final limit = DailyLimitCubit(limits: const _Limits(pending: false), biometrics: _Biometrics());
+    await _shot(
+      tester,
+      'daily-limit-edit',
+      const DailyLimitEditorScreen(),
+      providers: [BlocProvider<DailyLimitCubit>.value(value: limit)],
+      drive: () async {
+        await limit.load();
+        limit.amountChanged('1000');
       },
     );
   });

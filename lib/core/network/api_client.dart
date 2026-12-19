@@ -34,6 +34,8 @@ final class ApiClient {
 
   Future<Json> patch(String path, {Object? body}) => _send('PATCH', path, body: body, auth: true);
 
+  Future<Json> put(String path, {Object? body}) => _send('PUT', path, body: body, auth: true);
+
   Future<Json> delete(String path) => _send('DELETE', path, auth: true);
 
   Future<void> startSession(Json session) => _sessions.save(SessionTokens.fromSession(session));
