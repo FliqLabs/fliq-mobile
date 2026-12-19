@@ -106,9 +106,16 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
               isLoading: state.isReserving,
               onPressed: () => unawaited(cubit.newAddress()),
             ),
-            ReceiveLoad.ready => PrimaryButton(
-              label: _copied ? 'Copied' : 'Copy address',
-              onPressed: address == null ? null : () => _copy(address),
+            ReceiveLoad.ready => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrimaryButton(
+                  label: _copied ? 'Copied' : 'Copy address',
+                  onPressed: address == null ? null : () => _copy(address),
+                ),
+                const SizedBox(height: 10),
+                PrimaryButton(label: 'Request an amount', filled: false, onPressed: () => context.push(Routes.request)),
+              ],
             ),
             _ => null,
           },

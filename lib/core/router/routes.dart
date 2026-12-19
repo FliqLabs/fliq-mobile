@@ -12,5 +12,7 @@ abstract final class Routes {
   static const activity = '/activity';
   static const person = '/person';
   static const receive = '/receive';
+  static const request = '/request';
+  static const requests = '/requests';
   static const settings = '/settings';
 }

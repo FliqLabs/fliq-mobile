@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/format/day_title.dart';
+import '../../../../core/format/money.dart';
+import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_screen.dart';
+import '../../../../core/widgets/list_row.dart';
+import '../../../../core/widgets/primary_button.dart';
+import '../../domain/entities/payment_request.dart';
+import '../cubit/requests_cubit.dart';
+
+/// Every request the user made: open ones to share or cancel, then what became of the rest.
+class RequestsScreen extends StatelessWidget {
+  const RequestsScreen({super.key});
+
+  static String status(PaymentRequest request) => switch (request.state) {
+    RequestState.open => 'Waiting',
+    RequestState.paid => 'Paid',
+    RequestState.cancelled => 'Cancelled',
+  };
+
+  Future<void> _open(BuildContext context, PaymentRequest request) async {
+    final cubit = context.read<RequestsCubit>();
+    await context.push(Routes.request, extra: request);
+    await cubit.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RequestsCubit>();
+    return BlocBuilder<RequestsCubit, RequestsState>(
+      builder: (context, state) => FliqScreen(
+        bottom: state.load == RequestsLoad.ready && state.items.isEmpty
+            ? PrimaryButton(label: 'Request an amount', onPressed: () => context.pushReplacement(Routes.request))
+            : null,
+        body: RefreshIndicator(
+          color: Colors.white,
+          backgroundColor: AppColors.surface,
+          onRefresh: cubit.load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              const Text('Requests', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.52)),
+              ...switch (state.load) {
+                RequestsLoad.loading => [
+                  for (var index = 0; index < 4; index++)
+                    Container(
+                      height: 58,
+                      margin: const EdgeInsets.only(top: 12),
+                      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+                    ),
+                ],
+                RequestsLoad.failed => [
+                  const SizedBox(height: 40),
+                  const Text(
+                    "We couldn't load your requests. Try again in a moment.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+                  PrimaryButton(label: 'Try again', filled: false, onPressed: () => unawaited(cubit.load())),
+                ],
+                RequestsLoad.ready when state.items.isEmpty => [
+                  const SizedBox(height: 40),
+                  const Text(
+                    'No requests yet',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Ask for an amount and share the link. Anyone can pay it from any chain.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                  ),
+                ],
+                RequestsLoad.ready => [
+                  if (state.open.isNotEmpty) ...[
+                    const SectionHeader('Open'),
+                    for (final request in state.open) _Row(request: request, onTap: () => _open(context, request)),
+                  ],
+                  if (state.finished.isNotEmpty) ...[
+                    const SectionHeader('Earlier'),
+                    for (final request in state.finished) _Row(request: request, onTap: () => _open(context, request)),
+                  ],
+                ],
+              },
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.request, required this.onTap});
+
+  final PaymentRequest request;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final when = DayTitle.of(request.createdAt);
+    final color = switch (request.state) {
+      RequestState.open => AppColors.textSecondary,
+      RequestState.paid => AppColors.confirmed,
+      RequestState.cancelled => AppColors.textTertiary,
+    };
+    return ListRow(
+      title: Money.dollars(request.amount),
+      subtitle: request.note.isEmpty ? when : '${request.note} · $when',
+      leading: RoundMark(
+        child: Icon(request.state == RequestState.cancelled ? Icons.link_off_rounded : Icons.link_rounded),
+      ),
+      trailing: Text(
+        RequestsScreen.status(request),
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color),
+      ),
+      onTap: onTap,
+    );
+  }
+}

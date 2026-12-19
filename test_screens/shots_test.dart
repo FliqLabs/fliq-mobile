@@ -64,6 +64,13 @@ import 'package:fliq/features/receive/domain/repositories/deposit_repository.dar
 import 'package:fliq/features/receive/domain/repositories/wallet_repository.dart';
 import 'package:fliq/features/receive/presentation/cubit/receive_cubit.dart';
 import 'package:fliq/features/receive/presentation/screens/receive_screen.dart';
+import 'package:fliq/features/request/domain/entities/pay_link.dart';
+import 'package:fliq/features/request/domain/entities/payment_request.dart';
+import 'package:fliq/features/request/domain/repositories/request_repository.dart';
+import 'package:fliq/features/request/presentation/cubit/request_cubit.dart';
+import 'package:fliq/features/request/presentation/cubit/requests_cubit.dart';
+import 'package:fliq/features/request/presentation/screens/request_screen.dart';
+import 'package:fliq/features/request/presentation/screens/requests_screen.dart';
 import 'package:fliq/features/send/domain/entities/fliq_person.dart';
 import 'package:fliq/features/send/domain/entities/institution.dart';
 import 'package:fliq/features/send/domain/entities/saved_bank.dart';
@@ -409,6 +416,47 @@ const _bankPayee = BankPayee(
   last4: '1234',
   logoKey: 'gtbank',
 );
+
+PaymentRequest _request(
+  RequestState state, {
+  String amount = '25',
+  String note = 'Dinner on Friday',
+  int daysAgo = 0,
+}) => PaymentRequest(
+  requestId: 'req_${state.name}_$amount',
+  code: 'ab12',
+  link: 'https://fliq.cash/pay/ada/ab12',
+  amount: amount,
+  note: note,
+  state: state,
+  createdAt: _now.subtract(Duration(days: daysAgo)),
+  paid: state == RequestState.paid
+      ? RequestPayment(paidAt: _now, payer: 'tunde.fliq.near', token: 'USDC', chain: 'base', landed: amount)
+      : null,
+);
+
+class _Requests implements RequestRepository {
+  @override
+  Future<Result<PaymentRequest>> create({
+    required int cents,
+    required String note,
+    required String idempotencyKey,
+  }) async => Ok(_request(RequestState.open));
+  @override
+  Future<Result<List<PaymentRequest>>> list() async => Ok([
+    _request(RequestState.open),
+    _request(RequestState.open, amount: '40', note: '', daysAgo: 1),
+    _request(RequestState.paid, amount: '12.5', note: 'Cinema', daysAgo: 3),
+    _request(RequestState.cancelled, amount: '100', note: 'Rent share', daysAgo: 6),
+  ]);
+  @override
+  Future<Result<PaymentRequest>> request(String requestId) async => Ok(_request(RequestState.open));
+  @override
+  Future<Result<PaymentRequest>> cancel(String requestId) async => Ok(_request(RequestState.cancelled));
+  @override
+  Future<Result<PublicRequest>> public(PayLink link) async =>
+      const Ok(PublicRequest(nearAccount: 'ada.fliq.near', amount: '25', note: '', state: 'open'));
+}
 
 Future<void> _loadFonts() async {
   for (final family in ['Roboto', 'FlutterTest']) {
@@ -878,7 +926,11 @@ void main() {
     await _shot(
       tester,
       'receipt',
-      SingleChildScrollView(child: FittedBox(child: ReceiptPage(document: ReceiptDocument.of(line), issued: _now))),
+      SingleChildScrollView(
+        child: FittedBox(
+          child: ReceiptPage(document: ReceiptDocument.of(line), issued: _now),
+        ),
+      ),
     );
   });
 
@@ -901,6 +953,43 @@ void main() {
       const AccountsScreen(),
       providers: [BlocProvider<SettingsCubit>.value(value: settings)],
       drive: settings.load,
+    );
+  });
+
+  testWidgets('request', (tester) async {
+    final flow = RequestCubit(_Requests(), pollEvery: const Duration(hours: 1));
+    await _shot(
+      tester,
+      'request',
+      const RequestScreen(),
+      providers: [BlocProvider<RequestCubit>.value(value: flow)],
+      drive: () async => flow
+        ..amountChanged('25')
+        ..noteChanged('Dinner on Friday'),
+    );
+    await flow.close();
+  });
+
+  for (final (name, state) in [
+    ('request-link', RequestState.open),
+    ('request-paid', RequestState.paid),
+    ('request-cancelled', RequestState.cancelled),
+  ]) {
+    testWidgets(name, (tester) async {
+      final flow = RequestCubit(_Requests(), opened: _request(state), pollEvery: const Duration(hours: 1));
+      await _shot(tester, name, const RequestScreen(), providers: [BlocProvider<RequestCubit>.value(value: flow)]);
+      await flow.close();
+    });
+  }
+
+  testWidgets('requests', (tester) async {
+    final list = RequestsCubit(_Requests());
+    await _shot(
+      tester,
+      'requests',
+      const RequestsScreen(),
+      providers: [BlocProvider<RequestsCubit>.value(value: list)],
+      drive: list.load,
     );
   });
 }
