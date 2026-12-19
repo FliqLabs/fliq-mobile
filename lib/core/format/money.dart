@@ -1,12 +1,31 @@
 import 'package:intl/intl.dart';
 
 abstract final class Money {
-  static final _dollars = NumberFormat('#,##0.00', 'en_US');
   static final _whole = NumberFormat('#,##0', 'en_US');
+  static final _decimal = RegExp(r'^-?(\d+)(?:\.(\d*))?$');
 
+  /// "$1,234.50" from the API's decimal text, rounded to the cent.
   static String dollars(String decimal) => '\$${amount(decimal)}';
 
-  static String amount(String decimal) => _dollars.format(double.tryParse(decimal) ?? 0);
+  /// "1,234.50" from the API's decimal text, rounded to the cent. Read from its text, so no double touches it.
+  static String amount(String decimal) {
+    final cents = Money.cents(decimal).abs();
+    return '${_whole.format(cents ~/ 100)}.${(cents % 100).toString().padLeft(2, '0')}';
+  }
+
+  /// "12.345" is 1235 cents, "-5" is -500. Anything else is 0.
+  static int cents(String decimal) {
+    final text = decimal.trim();
+    final match = _decimal.firstMatch(text);
+    if (match == null) return 0;
+    final fraction = (match.group(2) ?? '').padRight(3, '0');
+    final thousandths = int.parse(match.group(1)!) * 1000 + int.parse(fraction.substring(0, 3));
+    final cents = (thousandths + 5) ~/ 10;
+    return text.startsWith('-') ? -cents : cents;
+  }
+
+  /// Whole units with thousands separators: 68816 is "68,816".
+  static String grouped(int whole) => _whole.format(whole);
 
   static String naira(double amount) => '₦${_whole.format(amount.round())}';
 }

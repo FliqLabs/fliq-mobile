@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:fliq/core/di/injection.dart';
 import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
 import 'package:fliq/core/passkey/approval.dart';
@@ -10,9 +11,13 @@ import 'package:fliq/core/passkey/passkey_memory.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
 import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/features/activity/domain/entities/activity_item.dart';
+import 'package:fliq/features/activity/domain/entities/activity_line.dart';
+import 'package:fliq/features/activity/domain/entities/receipt_document.dart';
 import 'package:fliq/features/activity/domain/repositories/activity_repository.dart';
 import 'package:fliq/features/activity/presentation/cubit/activity_cubit.dart';
+import 'package:fliq/features/activity/presentation/cubit/activity_detail_cubit.dart';
 import 'package:fliq/features/activity/presentation/screens/activity_screen.dart';
+import 'package:fliq/features/activity/presentation/widgets/receipt_page.dart';
 import 'package:fliq/features/add_money/domain/entities/bank_top_up.dart';
 import 'package:fliq/features/add_money/domain/repositories/top_up_repository.dart';
 import 'package:fliq/features/add_money/presentation/cubit/add_money_cubit.dart';
@@ -118,6 +123,12 @@ class _Balances implements BalanceRepository {
 class _Activity implements ActivityRepository {
   @override
   Future<Result<ActivityPage>> page({String? cursor, int limit = 25}) async => Ok(ActivityPage(items: _items));
+  @override
+  ActivityPage? get last => null;
+  @override
+  Future<ActivityPage?> remembered() async => null;
+  @override
+  Future<void> forget() async {}
 }
 
 class _Sends implements DollarSendRepository {
@@ -340,10 +351,14 @@ final _items = [
     kind: ActivityKind.payout,
     status: 'paid',
     at: _now.subtract(const Duration(hours: 3)),
-    partyName: 'Tunde Bello',
-    institution: 'OPay',
+    partyName: 'TUNDE BELLO',
+    institution: '058',
     last4: '1234',
     usd: '40.00',
+    localAmount: '60800.00',
+    localCurrency: 'NGN',
+    provider: 'paycrest',
+    seconds: 12,
   ),
   ActivityItem(
     id: 'a3',
@@ -359,8 +374,10 @@ final _items = [
     kind: ActivityKind.deposit,
     status: 'received',
     at: _now.subtract(const Duration(days: 2)),
-    partyName: 'Bank transfer',
+    partyName: 'Received from Solana',
+    token: '100 USDC',
     usd: '100.00',
+    seconds: 31,
   ),
 ];
 
@@ -837,6 +854,31 @@ void main() {
       const ActivityScreen(),
       providers: [BlocProvider<ActivityCubit>.value(value: activity)],
       drive: activity.refresh,
+    );
+  });
+
+  testWidgets('activity-detail', (tester) async {
+    if (!getIt.isRegistered<ActivityDetailCubit>()) getIt.registerFactory(() => ActivityDetailCubit(_CashOuts()));
+    final activity = _activity();
+    await _shot(
+      tester,
+      'activity-detail',
+      const ActivityScreen(),
+      providers: [BlocProvider<ActivityCubit>.value(value: activity)],
+      drive: activity.refresh,
+      act: () async {
+        await tester.tap(find.text('TUNDE BELLO'));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      },
+    );
+  });
+
+  testWidgets('receipt', (tester) async {
+    final line = ActivityLine.of(_items[1], bankReference: '000013261219093512');
+    await _shot(
+      tester,
+      'receipt',
+      SingleChildScrollView(child: FittedBox(child: ReceiptPage(document: ReceiptDocument.of(line), issued: _now))),
     );
   });
 
