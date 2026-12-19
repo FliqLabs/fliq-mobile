@@ -2,6 +2,8 @@ import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
 import 'package:fliq/core/passkey/approval.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
+import 'package:fliq/core/passkey/send_proof.dart';
+import 'package:fliq/core/passkey/send_signer.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out_quote.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out_rate.dart';
@@ -46,6 +48,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(approval);
+    registerFallbackValue(const PasskeyProof('fallback'));
     registerFallbackValue(PayoutCountry.ng);
   });
 
@@ -63,7 +66,7 @@ void main() {
     payee: payee,
     cashOuts: cashOuts,
     balances: balances,
-    stamper: stamper,
+    signer: PasskeySendSigner(stamper),
     tickEvery: const Duration(hours: 1),
     pollEvery: const Duration(hours: 1),
     clock: () => now,
@@ -235,10 +238,41 @@ void main() {
       return cash;
     }
 
+    test('a device approval and the passkey approval after it each get their own Idempotency-Key', () async {
+      when(() => cashOuts.renew('sos_1')).thenAnswer((_) async => const Ok(fresh));
+      when(() => cashOuts.approve('sos_1', const DeviceProof('device'), idempotencyKey: any(named: 'idempotencyKey')))
+          .thenAnswer((_) async => const Err(ServerFailure('Set up this iPhone for sending again.', status: 409)));
+      when(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: any(named: 'idempotencyKey')))
+          .thenAnswer((_) async => const Ok(DollarSendState.sending));
+      when(() => cashOuts.cashOut('coo_1'))
+          .thenAnswer((_) async => const Ok(CashOut(id: 'coo_1', stage: CashOutStage.created)));
+      drafts(const Ok(quote));
+      final cash = CashOutCubit(
+        payee: payee,
+        cashOuts: cashOuts,
+        balances: balances,
+        signer: _DeviceThenPasskey(),
+        tickEvery: const Duration(hours: 1),
+        pollEvery: const Duration(hours: 1),
+        clock: () => now,
+        newKey: () => 'key-${++keys}',
+      );
+      await cash.load();
+      cash.type('20');
+      await cash.quote();
+      now = start.add(const Duration(seconds: 20));
+
+      await cash.send();
+
+      verify(() => cashOuts.approve('sos_1', const DeviceProof('device'), idempotencyKey: 'key-2')).called(1);
+      verify(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: 'key-3')).called(1);
+      expect(cash.state.step, CashOutStep.tracking);
+    });
+
     test('renews a stale request, stamps it, approves with a key and follows the payout until paid', () async {
       when(() => cashOuts.renew('sos_1')).thenAnswer((_) async => const Ok(fresh));
       when(() => stamper.stamp(fresh)).thenAnswer((_) async => 'stamp');
-      when(() => cashOuts.approve('sos_1', 'stamp', idempotencyKey: any(named: 'idempotencyKey')))
+      when(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: any(named: 'idempotencyKey')))
           .thenAnswer((_) async => const Ok(DollarSendState.sending));
       when(
         () => cashOuts.cashOut('coo_1'),
@@ -247,7 +281,7 @@ void main() {
       now = start.add(const Duration(seconds: 20));
       await cash.send();
 
-      verify(() => cashOuts.approve('sos_1', 'stamp', idempotencyKey: 'key-2')).called(1);
+      verify(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: 'key-2')).called(1);
       expect(cash.state.step, CashOutStep.tracking);
       expect(cash.state.cashOut?.phase, CashOutPhase.moving);
 
@@ -261,7 +295,7 @@ void main() {
 
     test('a request just drafted is stamped as it is, without renewing', () async {
       when(() => stamper.stamp(approval)).thenAnswer((_) async => 'stamp');
-      when(() => cashOuts.approve('sos_1', 'stamp', idempotencyKey: any(named: 'idempotencyKey')))
+      when(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: any(named: 'idempotencyKey')))
           .thenAnswer((_) async => const Ok(DollarSendState.done));
       final cash = await onConfirm();
       await cash.send();
@@ -298,7 +332,7 @@ void main() {
 
     test('a send that failed says nothing moved and asks for a new quote', () async {
       when(() => stamper.stamp(any())).thenAnswer((_) async => 'stamp');
-      when(() => cashOuts.approve('sos_1', 'stamp', idempotencyKey: any(named: 'idempotencyKey')))
+      when(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: any(named: 'idempotencyKey')))
           .thenAnswer((_) async => const Ok(DollarSendState.failed));
       final cash = await onConfirm();
       await cash.send();
@@ -311,7 +345,7 @@ void main() {
 
     test('a lost answer after approving never says nothing moved', () async {
       when(() => stamper.stamp(any())).thenAnswer((_) async => 'stamp');
-      when(() => cashOuts.approve('sos_1', 'stamp', idempotencyKey: any(named: 'idempotencyKey')))
+      when(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: any(named: 'idempotencyKey')))
           .thenAnswer((_) async => const Err(OfflineFailure()));
       final cash = await onConfirm();
       await cash.send();
@@ -323,7 +357,7 @@ void main() {
 
     test('a refund lands on Refunded, and trying again starts from the amount', () async {
       when(() => stamper.stamp(any())).thenAnswer((_) async => 'stamp');
-      when(() => cashOuts.approve('sos_1', 'stamp', idempotencyKey: any(named: 'idempotencyKey')))
+      when(() => cashOuts.approve('sos_1', const PasskeyProof('stamp'), idempotencyKey: any(named: 'idempotencyKey')))
           .thenAnswer((_) async => const Ok(DollarSendState.sending));
       when(() => cashOuts.cashOut('coo_1'))
           .thenAnswer((_) async => const Ok(CashOut(id: 'coo_1', stage: CashOutStage.refunded)));
@@ -339,4 +373,13 @@ void main() {
       await cash.close();
     });
   });
+}
+
+/// Signs with this phone's key first and, when the server refuses it, with the passkey, as DeviceSendSigner does.
+final class _DeviceThenPasskey implements SendSigner {
+  @override
+  Future<Result<T>> approve<T>(Approval approval, Future<Result<T>> Function(SendProof proof) submit) async {
+    final first = await submit(const DeviceProof('device'));
+    return first is Err<T> ? submit(const PasskeyProof('stamp')) : first;
+  }
 }

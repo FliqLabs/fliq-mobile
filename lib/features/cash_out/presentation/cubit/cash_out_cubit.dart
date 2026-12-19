@@ -8,6 +8,7 @@ import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/passkey/passkey_stamper.dart';
+import '../../../../core/passkey/send_signer.dart';
 import '../../../home/domain/repositories/balance_repository.dart';
 import '../../../pay/domain/entities/dollar_amount.dart';
 import '../../../pay/domain/entities/dollar_send.dart';
@@ -158,7 +159,7 @@ final class CashOutCubit extends Cubit<CashOutState> {
     required BankPayee payee,
     required this._cashOuts,
     required this._balances,
-    required this._stamper,
+    required this._signer,
     this.tickEvery = const Duration(seconds: 1),
     this.pollEvery = const Duration(seconds: 2),
     this.renewAfter = const Duration(seconds: 5),
@@ -173,7 +174,7 @@ final class CashOutCubit extends Cubit<CashOutState> {
 
   final CashOutRepository _cashOuts;
   final BalanceRepository _balances;
-  final PasskeyStamper _stamper;
+  final SendSigner _signer;
   final Duration tickEvery;
   final Duration pollEvery;
 
@@ -191,8 +192,9 @@ final class CashOutCubit extends Cubit<CashOutState> {
   String? _draftKey;
   String? _draftKeyFor;
 
-  /// One key per request to approve, so a retried approval is the same approval.
-  String? _approveKey;
+  /// One key per request to approve and per kind of proof, so a retried approval is the same approval, and the
+  /// passkey's approval after a refused device key is a new one.
+  final _approveKeys = <Type, String>{};
   String? _approveKeyFor;
 
   Future<void> load() async {
@@ -308,9 +310,20 @@ final class CashOutCubit extends Cubit<CashOutState> {
       }
     }
 
-    final String stamp;
+    if (_approveKeyFor != approval.body) {
+      _approveKeys.clear();
+      _approveKeyFor = approval.body;
+    }
+    final Result<DollarSendState> approved;
     try {
-      stamp = await _stamper.stamp(approval);
+      approved = await _signer.approve(
+        approval,
+        (proof) => _cashOuts.approve(
+          quote.sendId,
+          proof,
+          idempotencyKey: _approveKeys.putIfAbsent(proof.runtimeType, _newKey),
+        ),
+      );
     } on PasskeyCancelled {
       if (!isClosed) emit(state.copyWith(isSending: false));
       return;
@@ -318,13 +331,6 @@ final class CashOutCubit extends Cubit<CashOutState> {
       if (!isClosed) emit(state.copyWith(isSending: false, error: "The payout didn't start. Nothing moved."));
       return;
     }
-    if (isClosed) return;
-
-    if (_approveKeyFor != approval.body) {
-      _approveKey = _newKey();
-      _approveKeyFor = approval.body;
-    }
-    final approved = await _cashOuts.approve(quote.sendId, stamp, idempotencyKey: _approveKey!);
     if (isClosed) return;
     approved.fold(
       (failure) =>

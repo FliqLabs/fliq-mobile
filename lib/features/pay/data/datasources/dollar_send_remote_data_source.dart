@@ -1,5 +1,6 @@
 import '../../../../core/network/api_client.dart';
 import '../../../../core/passkey/approval.dart';
+import '../../../../core/passkey/send_proof.dart';
 import '../../domain/entities/dollar_send.dart';
 import '../../domain/entities/payee.dart';
 
@@ -31,8 +32,8 @@ final class DollarSendRemoteDataSource {
     );
   }
 
-  Future<DollarSendState> approve(String sendId, String stamp) async {
-    final json = await _api.post('/sends/$sendId/approve', body: {'stamp': stamp});
+  Future<DollarSendState> approve(String sendId, SendProof proof) async {
+    final json = await _api.post('/sends/$sendId/approve', body: proof.body);
     return DollarSendState.values.byName(json['state'] as String);
   }
 }

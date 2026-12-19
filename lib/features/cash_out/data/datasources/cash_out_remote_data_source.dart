@@ -1,5 +1,6 @@
 import '../../../../core/network/api_client.dart';
 import '../../../../core/passkey/approval.dart';
+import '../../../../core/passkey/send_proof.dart';
 import '../../../pay/domain/entities/dollar_send.dart';
 import '../../../send/data/models/send_models.dart';
 import '../../../send/domain/entities/institution.dart';
@@ -48,8 +49,8 @@ final class CashOutRemoteDataSource {
   Future<Approval> renew(String sendId) async =>
       approval((await _api.post('/sends/$sendId/renew'))['approval'] as Json);
 
-  Future<DollarSendState> approve(String sendId, String stamp, {required String key}) async {
-    final json = await _api.post('/sends/$sendId/approve', body: {'stamp': stamp}, headers: {'Idempotency-Key': key});
+  Future<DollarSendState> approve(String sendId, SendProof proof, {required String key}) async {
+    final json = await _api.post('/sends/$sendId/approve', body: proof.body, headers: {'Idempotency-Key': key});
     return DollarSendState.values.byName(json['state'] as String);
   }
 

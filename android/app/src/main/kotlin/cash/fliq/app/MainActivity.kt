@@ -23,5 +23,7 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cash.fliq.app/device-send-key")
+            .setMethodCallHandler(DeviceSendKey(this))
     }
 }

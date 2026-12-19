@@ -3,6 +3,8 @@ import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
 import 'package:fliq/core/passkey/approval.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
+import 'package:fliq/core/passkey/send_proof.dart';
+import 'package:fliq/core/passkey/send_signer.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/pay/domain/entities/dollar_send.dart';
@@ -37,6 +39,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(approval);
+    registerFallbackValue(const PasskeyProof('fallback'));
     registerFallbackValue(payee);
   });
 
@@ -47,7 +50,7 @@ void main() {
     when(() => balances.balance()).thenAnswer((_) async => const Ok(DollarBalance(usd: '10.00', onTheWayUsd: '0.00')));
   });
 
-  PayCubit cubit() => PayCubit(payee: payee, sends: sends, balances: balances, stamper: stamper);
+  PayCubit cubit() => PayCubit(payee: payee, sends: sends, balances: balances, signer: PasskeySendSigner(stamper));
 
   blocTest<PayCubit, PayState>(
     'cannot review more than the balance',
@@ -69,7 +72,8 @@ void main() {
     setUp: () {
       when(() => sends.draft(payee, '5.00')).thenAnswer((_) async => const Ok(draft));
       when(() => stamper.stamp(approval)).thenAnswer((_) async => 'stamp');
-      when(() => sends.approve('sos_1', 'stamp')).thenAnswer((_) async => const Ok(DollarSendState.sending));
+      when(() => sends.approve('sos_1', const PasskeyProof('stamp')))
+          .thenAnswer((_) async => const Ok(DollarSendState.sending));
     },
     build: cubit,
     seed: () => const PayState(payee: payee, amount: '5'),
@@ -121,7 +125,7 @@ void main() {
         r'This is over the daily limit you set ($500.00). You have $20.00 left for the next 24 hours. You can change your limit in Settings.';
     when(() => sends.draft(any(), any())).thenAnswer((_) async => const Ok(draft));
     when(() => stamper.stamp(any())).thenAnswer((_) async => 'stamp');
-    when(() => sends.approve('sos_1', 'stamp'))
+    when(() => sends.approve('sos_1', const PasskeyProof('stamp')))
         .thenAnswer((_) async => const Err(ServerFailure(overLimit, status: 422, code: 'daily_limit')));
     final pay = cubit();
     await pay.loadBalance();
@@ -134,4 +138,49 @@ void main() {
     expect(pay.state.outcome, isNull);
     expect(pay.state.error, overLimit);
   });
+
+  test("a send approved by this phone's key goes through without the passkey", () async {
+    when(() => sends.draft(any(), any())).thenAnswer((_) async => const Ok(draft));
+    when(() => sends.approve('sos_1', const DeviceProof('device')))
+        .thenAnswer((_) async => const Ok(DollarSendState.sending));
+    final pay = PayCubit(payee: payee, sends: sends, balances: balances, signer: const _DeviceSigner());
+    await pay.loadBalance();
+    pay.amountChanged('5');
+    await pay.review();
+
+    await pay.approve();
+
+    expect(pay.state.stage, PayStage.finished);
+    verifyNever(() => stamper.stamp(any()));
+  });
+
+  test('cancelling the fingerprint sends nothing and stays on review', () async {
+    when(() => sends.draft(any(), any())).thenAnswer((_) async => const Ok(draft));
+    final pay = PayCubit(payee: payee, sends: sends, balances: balances, signer: const _CancelledSigner());
+    await pay.loadBalance();
+    pay.amountChanged('5');
+    await pay.review();
+
+    await pay.approve();
+
+    expect(pay.state.stage, PayStage.reviewing);
+    expect(pay.state.error, 'Nothing was sent.');
+    verifyNever(() => sends.approve(any(), any()));
+  });
+}
+
+final class _DeviceSigner implements SendSigner {
+  const _DeviceSigner();
+
+  @override
+  Future<Result<T>> approve<T>(Approval approval, Future<Result<T>> Function(SendProof proof) submit) =>
+      submit(const DeviceProof('device'));
+}
+
+final class _CancelledSigner implements SendSigner {
+  const _CancelledSigner();
+
+  @override
+  Future<Result<T>> approve<T>(Approval approval, Future<Result<T>> Function(SendProof proof) submit) =>
+      throw const PasskeyCancelled();
 }
