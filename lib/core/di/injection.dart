@@ -27,6 +27,11 @@ import '../../features/home/data/datasources/balance_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/lock/data/device_biometrics.dart';
+import '../../features/lock/data/lock_store.dart';
+import '../../features/lock/data/recents_privacy.dart';
+import '../../features/lock/domain/services/biometrics.dart';
+import '../../features/lock/presentation/cubit/app_lock_cubit.dart';
 import '../../features/onboarding/data/datasources/names_remote_data_source.dart';
 import '../../features/onboarding/data/repositories/names_repository_impl.dart';
 import '../../features/onboarding/domain/repositories/names_repository.dart';
@@ -67,7 +72,13 @@ import '../passkey/passkey_stamper.dart';
 
 final getIt = GetIt.instance;
 
-void configureDependencies({http.Client? client, SessionStore? sessions, ActivityCache? activityCache}) {
+void configureDependencies({
+  http.Client? client,
+  SessionStore? sessions,
+  ActivityCache? activityCache,
+  LockStore? lockStore,
+  Biometrics? biometrics,
+}) {
   getIt
     ..registerLazySingleton(() => ApiClient(http: client ?? http.Client(), sessions: sessions ?? SecureSessionStore()))
     ..registerLazySingleton(() => AuthRemoteDataSource(getIt()))
@@ -121,5 +132,9 @@ void configureDependencies({http.Client? client, SessionStore? sessions, Activit
     ..registerLazySingleton<RequestRepository>(() => RequestRepositoryImpl(getIt()))
     ..registerFactoryParam<RequestCubit, PaymentRequest?, void>((opened, _) => RequestCubit(getIt(), opened: opened))
     ..registerFactory(() => RequestsCubit(getIt()))
-    ..registerFactory(() => PayLinkCubit(getIt()));
+    ..registerFactory(() => PayLinkCubit(getIt()))
+    ..registerLazySingleton<LockStore>(() => lockStore ?? SecureLockStore())
+    ..registerLazySingleton<Biometrics>(() => biometrics ?? DeviceBiometrics())
+    ..registerLazySingleton<RecentsPrivacy>(ChannelRecentsPrivacy.new)
+    ..registerLazySingleton(() => AppLockCubit(biometrics: getIt(), store: getIt(), privacy: getIt()));
 }
