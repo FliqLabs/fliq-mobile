@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/detail_card.dart';
 import '../../../../core/widgets/fliq_screen.dart';
@@ -14,9 +16,13 @@ import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
-import '../../domain/entities/money_wallet.dart';
 import '../cubit/receive_cubit.dart';
+import '../widgets/arriving_view.dart';
+import '../widgets/chain_logo.dart';
+import '../widgets/network_picker.dart';
 
+/// Money in from another wallet or exchange: pick the network, then copy, share or scan the address. Once the
+/// transfer is seen, Arriving follows it into the balance.
 class ReceiveScreen extends StatefulWidget {
   const ReceiveScreen({super.key});
 
@@ -29,49 +35,108 @@ class ReceiveScreen extends StatefulWidget {
 
 class _ReceiveScreenState extends State<ReceiveScreen> {
   var _copied = false;
+  Timer? _uncopy;
 
   void _copy(String address) {
     unawaited(Clipboard.setData(ClipboardData(text: address)));
+    unawaited(HapticFeedback.lightImpact());
     setState(() => _copied = true);
+    _uncopy?.cancel();
+    _uncopy = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  Future<void> _choose(ReceiveState state) async {
+    final cubit = context.read<ReceiveCubit>();
+    final picked = await NetworkPicker.show(context, networks: state.networks, selected: state.source);
+    if (picked != null) await cubit.pick(picked);
+  }
+
+  @override
+  void dispose() {
+    _uncopy?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ReceiveCubit, ReceiveState>(
+    return BlocConsumer<ReceiveCubit, ReceiveState>(
+      // A new address starts uncopied, so "Copied" never vouches for one the user has not copied.
+      listenWhen: (before, now) => before.address != now.address,
+      listener: (_, _) => setState(() => _copied = false),
       builder: (context, state) {
-        final wallet = state.wallet;
+        final cubit = context.read<ReceiveCubit>();
+        if (state.arriving) {
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) cubit.backToAddress();
+            },
+            child: FliqScreen(
+              title: ArrivingView.title(state.stage),
+              actions: [
+                IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => context.go(Routes.home),
+                ),
+              ],
+              body: ArrivingView(
+                state: state,
+                onDone: () => context.go(Routes.home),
+                onNewAddress: () => unawaited(cubit.newAddress()),
+              ),
+            ),
+          );
+        }
+        final address = state.canCopy ? state.address : null;
         return FliqScreen(
           actions: [
-            if (wallet != null)
+            if (address != null)
               IconButton(
                 tooltip: 'Share address',
                 icon: const Icon(Icons.ios_share_rounded),
-                onPressed: () => unawaited(SharePlus.instance.share(ShareParams(text: wallet.address))),
+                onPressed: () => unawaited(SharePlus.instance.share(ShareParams(text: address))),
               ),
           ],
-          bottom: wallet == null
-              ? null
-              : PrimaryButton(label: _copied ? 'Copied' : 'Copy address', onPressed: () => _copy(wallet.address)),
-          body: switch (state) {
-            ReceiveState(:final wallet?) => _Address(wallet: wallet, copied: _copied, onCopy: _copy),
-            ReceiveState(:final error?) => Center(
+          bottom: switch (state.load) {
+            ReceiveLoad.ready when state.addressClosed => PrimaryButton(
+              label: 'Get a new address',
+              isLoading: state.isReserving,
+              onPressed: () => unawaited(cubit.newAddress()),
+            ),
+            ReceiveLoad.ready => PrimaryButton(
+              label: _copied ? 'Copied' : 'Copy address',
+              onPressed: address == null ? null : () => _copy(address),
+            ),
+            _ => null,
+          },
+          body: switch (state.load) {
+            ReceiveLoad.ready => _Address(
+              state: state,
+              copied: _copied,
+              onCopy: _copy,
+              onChoose: () => unawaited(_choose(state)),
+            ),
+            ReceiveLoad.failed => Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      error,
+                    const Text(
+                      "We couldn't load your address. Try again in a moment.",
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 16),
-                    PrimaryButton(label: 'Try again', filled: false, onPressed: context.read<ReceiveCubit>().load),
+                    PrimaryButton(label: 'Try again', filled: false, onPressed: () => unawaited(cubit.load())),
                   ],
                 ),
               ),
             ),
-            _ => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ReceiveLoad.loading => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
           },
         );
       },
@@ -80,11 +145,12 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
 }
 
 class _Address extends StatelessWidget {
-  const _Address({required this.wallet, required this.copied, required this.onCopy});
+  const _Address({required this.state, required this.copied, required this.onCopy, required this.onChoose});
 
-  final MoneyWallet wallet;
+  final ReceiveState state;
   final bool copied;
   final ValueChanged<String> onCopy;
+  final VoidCallback onChoose;
 
   @override
   Widget build(BuildContext context) {
@@ -93,22 +159,46 @@ class _Address extends StatelessWidget {
       _ => null,
     };
     final name = user?.displayName ?? user?.fliqName;
+    final source = state.source;
+    final address = state.canCopy ? state.address : null;
+    final arrival = state.arrival;
+    final problem = state.problem;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
-        const Text('Receive USDC', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.7)),
+        Text(
+          'Receive ${source.token}',
+          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.7),
+        ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            const Text(
-              'on the',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+        Semantics(
+          button: true,
+          label: 'Network: ${source.chain}. Change network',
+          excludeSemantics: true,
+          child: Pressable(
+            onTap: onChoose,
+            child: Row(
+              children: [
+                const Text(
+                  'on the',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+                ),
+                const SizedBox(width: 6),
+                ChainLogo(source: source),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '${source.chain} network',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.unfold_more_rounded, size: 18, color: AppColors.textSecondary),
+              ],
             ),
-            const SizedBox(width: 6),
-            ClipOval(child: Image.asset('assets/logos/chains/solana.png', width: 22, height: 22)),
-            const SizedBox(width: 6),
-            const Text('Solana network', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
-          ],
+          ),
         ),
         const SizedBox(height: 22),
         Glass(
@@ -140,49 +230,36 @@ class _Address extends StatelessWidget {
                       const Spacer(),
                       const Text('Address', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 4),
-                      Pressable(
-                        onTap: () => onCopy(wallet.address),
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                ReceiveScreen.short(wallet.address),
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontFamily: 'monospace',
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              copied ? Icons.check_rounded : Icons.copy_rounded,
-                              size: 17,
-                              color: AppColors.textSecondary,
-                            ),
-                          ],
-                        ),
-                      ),
+                      _AddressLine(state: state, copied: copied, onCopy: onCopy),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 16),
-              QrImageView(
-                data: wallet.address,
-                size: 132,
-                padding: EdgeInsets.zero,
-                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.white),
-                dataModuleStyle: const QrDataModuleStyle(
-                  dataModuleShape: QrDataModuleShape.square,
-                  color: Colors.white,
-                ),
+              SizedBox.square(
+                dimension: 132,
+                child: switch (address) {
+                  final address? => QrImageView(
+                    data: address,
+                    size: 132,
+                    padding: EdgeInsets.zero,
+                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.white),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: Colors.white,
+                    ),
+                  ),
+                  _ when state.addressClosed => const Icon(Icons.lock_rounded, size: 28, color: AppColors.textMuted),
+                  _ when state.isReserving => const Center(
+                    child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+                  ),
+                  _ => const SizedBox.shrink(),
+                },
               ),
             ],
           ),
         ),
-        if (!wallet.canReceive)
+        if (state.wallet?.canReceive == false)
           const Padding(
             padding: EdgeInsets.only(top: 14),
             child: Text(
@@ -190,26 +267,109 @@ class _Address extends StatelessWidget {
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.warning),
             ),
           ),
-        const Padding(
-          padding: EdgeInsets.only(top: 14),
+        if (state.deposit?.memo case final memo? when address != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(
+              'Memo $memo',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.warning),
+            ),
+          ),
+        const SizedBox(height: 18),
+        DetailCard(
+          rows: [
+            DetailRow(label: 'USD equivalent', value: '1 ${source.token} ≈ \$1.00'),
+            DetailRow(label: 'Minimum amount', value: state.minimum),
+            DetailRow(label: 'Fees', value: state.fee),
+            DetailRow(label: 'Arrives in', value: state.arrivesIn),
+          ],
+        ),
+        if (arrival != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Row(
+              children: [
+                const Icon(Icons.arrow_circle_down_rounded, size: 18, color: AppColors.confirmed),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    arrival,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.confirmed),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (problem != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Text(problem, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 18),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.warning_rounded, size: 16, color: AppColors.warning),
-              SizedBox(width: 6),
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(Icons.warning_rounded, size: 16, color: AppColors.warning),
+              ),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Only USDC on Solana. Anything else sent here cannot be recovered.',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.warning),
+                  state.note,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.warning),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        const DetailRow(label: 'Arrives as', value: 'USDC in your balance'),
-        const DetailRow(label: 'Network', value: 'Solana'),
       ],
+    );
+  }
+}
+
+class _AddressLine extends StatelessWidget {
+  const _AddressLine({required this.state, required this.copied, required this.onCopy});
+
+  final ReceiveState state;
+  final bool copied;
+  final ValueChanged<String> onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    const quiet = TextStyle(fontSize: 15, color: AppColors.textSecondary);
+    final address = state.address;
+    if (address == null) {
+      if (state.addressClosed) {
+        return const Text(
+          'Closed',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+        );
+      }
+      if (state.isReserving) return const Text('Getting your address…', style: quiet);
+      return const Text('Pick a network', style: quiet);
+    }
+    return Pressable(
+      onTap: state.canCopy ? () => onCopy(address) : null,
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              ReceiveScreen.short(address),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 15, fontFamily: 'monospace', color: AppColors.textSecondary),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            copied ? Icons.check_rounded : Icons.copy_rounded,
+            size: 17,
+            color: AppColors.textSecondary,
+            semanticLabel: copied ? 'Address copied' : 'Copy address',
+          ),
+        ],
+      ),
     );
   }
 }
