@@ -49,6 +49,10 @@ import '../../features/receive/data/repositories/wallet_repository_impl.dart';
 import '../../features/receive/domain/repositories/deposit_repository.dart';
 import '../../features/receive/domain/repositories/wallet_repository.dart';
 import '../../features/receive/presentation/cubit/receive_cubit.dart';
+import '../../features/recovery/data/datasources/recovery_remote_data_source.dart';
+import '../../features/recovery/data/repositories/recovery_repository_impl.dart';
+import '../../features/recovery/domain/repositories/recovery_repository.dart';
+import '../../features/recovery/presentation/cubit/backup_cubit.dart';
 import '../../features/request/data/datasources/request_remote_data_source.dart';
 import '../../features/request/data/repositories/request_repository_impl.dart';
 import '../../features/request/domain/entities/payment_request.dart';
@@ -136,5 +140,8 @@ void configureDependencies({
     ..registerLazySingleton<LockStore>(() => lockStore ?? SecureLockStore())
     ..registerLazySingleton<Biometrics>(() => biometrics ?? DeviceBiometrics())
     ..registerLazySingleton<RecentsPrivacy>(ChannelRecentsPrivacy.new)
-    ..registerLazySingleton(() => AppLockCubit(biometrics: getIt(), store: getIt(), privacy: getIt()));
+    ..registerLazySingleton(() => AppLockCubit(biometrics: getIt(), store: getIt(), privacy: getIt()))
+    ..registerLazySingleton(() => RecoveryRemoteDataSource(getIt()))
+    ..registerLazySingleton<RecoveryRepository>(() => RecoveryRepositoryImpl(getIt()))
+    ..registerFactory(() => BackupCubit(getIt()));
 }

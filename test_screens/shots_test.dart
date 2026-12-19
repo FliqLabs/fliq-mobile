@@ -70,6 +70,11 @@ import 'package:fliq/features/receive/domain/repositories/deposit_repository.dar
 import 'package:fliq/features/receive/domain/repositories/wallet_repository.dart';
 import 'package:fliq/features/receive/presentation/cubit/receive_cubit.dart';
 import 'package:fliq/features/receive/presentation/screens/receive_screen.dart';
+import 'package:fliq/features/recovery/domain/entities/passkey.dart';
+import 'package:fliq/features/recovery/domain/repositories/recovery_repository.dart';
+import 'package:fliq/features/recovery/presentation/cubit/backup_cubit.dart';
+import 'package:fliq/features/recovery/presentation/screens/backup_screen.dart';
+import 'package:fliq/features/recovery/presentation/screens/passkeys_screen.dart';
 import 'package:fliq/features/request/domain/entities/pay_link.dart';
 import 'package:fliq/features/request/domain/entities/payment_request.dart';
 import 'package:fliq/features/request/domain/repositories/request_repository.dart';
@@ -247,6 +252,20 @@ class _People implements PeopleRepository {
   Future<Result<List<FliqPerson>>> find(String query) => recent();
   @override
   Future<Result<FliqPerson>> lookup(String handle) async => const Ok(FliqPerson(handle: 'ada'));
+}
+
+class _Recovery implements RecoveryRepository {
+  const _Recovery();
+
+  @override
+  Future<Result<List<Passkey>>> passkeys() async => Ok([
+    Passkey(
+      id: 'pk_1',
+      transports: const ['internal', 'hybrid'],
+      createdAt: DateTime(2026, 12, 3),
+      lastUsedAt: DateTime.now().subtract(const Duration(days: 2)),
+    ),
+  ]);
 }
 
 class _Recipients implements RecipientsRepository {
@@ -960,6 +979,7 @@ void main() {
   testWidgets('settings', (tester) async {
     final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
     final lock = _lock({'asked': 'true', 'biometrics': 'true'});
+    final backup = BackupCubit(const _Recovery());
     await _shot(
       tester,
       'settings',
@@ -967,11 +987,26 @@ void main() {
       providers: [
         BlocProvider<SettingsCubit>.value(value: settings),
         BlocProvider<AppLockCubit>.value(value: lock),
+        BlocProvider<BackupCubit>.value(value: backup),
       ],
       drive: () async {
         await settings.load();
         await lock.load();
+        await backup.load();
       },
+    );
+  });
+
+  testWidgets('backup', (tester) => _shot(tester, 'backup', const BackupScreen()));
+
+  testWidgets('passkeys', (tester) async {
+    final backup = BackupCubit(const _Recovery());
+    await _shot(
+      tester,
+      'passkeys',
+      const PasskeysScreen(),
+      providers: [BlocProvider<BackupCubit>.value(value: backup)],
+      drive: backup.load,
     );
   });
 
