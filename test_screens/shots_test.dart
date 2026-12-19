@@ -24,6 +24,16 @@ import 'package:fliq/features/auth/domain/repositories/auth_repository.dart';
 import 'package:fliq/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:fliq/features/auth/presentation/bloc/welcome_cubit.dart';
 import 'package:fliq/features/auth/presentation/screens/welcome_screen.dart';
+import 'package:fliq/features/cash_out/domain/entities/cash_out.dart';
+import 'package:fliq/features/cash_out/domain/entities/cash_out_quote.dart';
+import 'package:fliq/features/cash_out/domain/entities/cash_out_rate.dart';
+import 'package:fliq/features/cash_out/domain/entities/payout_country.dart';
+import 'package:fliq/features/cash_out/domain/repositories/cash_out_repository.dart';
+import 'package:fliq/features/cash_out/domain/repositories/payout_accounts_repository.dart';
+import 'package:fliq/features/cash_out/presentation/cubit/cash_out_cubit.dart';
+import 'package:fliq/features/cash_out/presentation/cubit/new_account_cubit.dart';
+import 'package:fliq/features/cash_out/presentation/screens/cash_out_screen.dart';
+import 'package:fliq/features/cash_out/presentation/screens/new_account_screen.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
@@ -229,6 +239,56 @@ class _Recipients implements RecipientsRepository {
   Future<Result<void>> markOwn(String recipientId, {required bool own}) async => const Ok(null);
   @override
   Future<Result<void>> remove(String recipientId) async => const Ok(null);
+}
+
+class _CashOuts implements CashOutRepository {
+  _CashOuts({this.stage = CashOutStage.settled});
+
+  final CashOutStage stage;
+
+  @override
+  Future<Result<CashOutRate>> rate(PayoutCountry country) async =>
+      const Ok(CashOutRate(currency: 'NGN', perDollarE4: 14977160));
+  @override
+  Future<Result<CashOutQuote>> draft({
+    required String recipientId,
+    required String usd,
+    required String idempotencyKey,
+  }) async => const Ok(
+    CashOutQuote(
+      sendId: 'sos_1',
+      cashOutId: 'coo_1',
+      toName: 'TUNDE BELLO',
+      usdCents: 2000,
+      feeCents: 10,
+      receiveHundredths: 2995432,
+      currency: 'NGN',
+      approval: Approval(body: '{}', rpId: 'fliq.cash', credentialIds: []),
+    ),
+  );
+  @override
+  Future<Result<Approval>> renew(String sendId) async =>
+      const Ok(Approval(body: '{}', rpId: 'fliq.cash', credentialIds: []));
+  @override
+  Future<Result<DollarSendState>> approve(String sendId, String stamp, {required String idempotencyKey}) async =>
+      const Ok(DollarSendState.sending);
+  @override
+  Future<Result<CashOut>> cashOut(String cashOutId) async =>
+      Ok(CashOut(id: cashOutId, stage: stage, reference: stage == CashOutStage.settled ? '000013261219093512' : null));
+}
+
+class _PayoutAccounts implements PayoutAccountsRepository {
+  @override
+  Future<Result<List<Institution>>> institutions(PayoutCountry country) async =>
+      const Ok([Institution(code: '058', name: 'GTBank', logoKey: 'gtbank')]);
+  @override
+  Future<Result<VerifiedAccount>> verify(
+    PayoutCountry country, {
+    required String bankCode,
+    required String number,
+  }) async => Ok(VerifiedAccount(bankCode: bankCode, number: number, accountName: 'TUNDE BELLO', bankName: 'GTBank'));
+  @override
+  Future<Result<SavedBank>> save(PayoutCountry country, VerifiedAccount account) async => Ok(_banks.last);
 }
 
 const _user = User(id: 'u1', fliqName: 'sample', displayName: 'Sample User');
@@ -617,6 +677,53 @@ void main() {
         pay.amountChanged('20');
         await pay.review();
         await pay.approve();
+      },
+    );
+  });
+
+  for (final (name, steps, stage) in [
+    ('cash-out', 1, CashOutStage.settled),
+    ('cash-out-confirm', 2, CashOutStage.settled),
+    ('cash-out-moving', 3, CashOutStage.payingOut),
+    ('cash-out-paid', 4, CashOutStage.settled),
+    ('cash-out-refunded', 4, CashOutStage.refunded),
+  ]) {
+    testWidgets(name, (tester) async {
+      final cash = CashOutCubit(
+        payee: _bankPayee,
+        cashOuts: _CashOuts(stage: stage),
+        balances: _Balances(),
+        stamper: _Stamper(),
+        tickEvery: const Duration(hours: 1),
+        pollEvery: const Duration(hours: 1),
+      );
+      await _shot(
+        tester,
+        name,
+        const CashOutScreen(),
+        providers: [BlocProvider<CashOutCubit>.value(value: cash)],
+        drive: () async {
+          await cash.load();
+          cash.type('20');
+          if (steps > 1) await cash.quote();
+          if (steps > 2) await cash.send();
+          if (steps > 3) await cash.poll();
+        },
+      );
+      await cash.close();
+    });
+  }
+
+  testWidgets('cash-out-new-account', (tester) async {
+    final entry = NewAccountCubit(_PayoutAccounts(), pause: Duration.zero);
+    await _shot(
+      tester,
+      'cash-out-new-account',
+      const NewAccountScreen(),
+      providers: [BlocProvider<NewAccountCubit>.value(value: entry)],
+      drive: () async {
+        await entry.load();
+        await entry.numberChanged('0123456789');
       },
     );
   });

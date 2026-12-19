@@ -200,6 +200,7 @@ abstract final class SendPayees {
     bankName: bank.bankName,
     last4: bank.last4,
     logoKey: bank.logoKey,
+    country: bank.country,
   );
 
   static PersonPayee person(FliqPerson person) =>

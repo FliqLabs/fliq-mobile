@@ -38,7 +38,8 @@ class _SendScreenState extends State<SendScreen> {
     super.dispose();
   }
 
-  void _pay(Payee payee) => context.push(Routes.pay, extra: payee);
+  /// A bank or mobile money account is a cash-out; a person is a dollar send.
+  void _pay(Payee payee) => context.push(payee is BankPayee ? Routes.cashOut : Routes.pay, extra: payee);
 
   Future<void> _payNewAccount(VerifiedAccount account) async {
     final payee = await context.read<SendCubit>().payeeFor(account);
@@ -146,7 +147,7 @@ class _SendScreenState extends State<SendScreen> {
         ],
       ),
       leading: const RoundMark(child: Icon(Icons.add_rounded, size: 18)),
-      onTap: _focus.requestFocus,
+      onTap: () => context.push(Routes.newAccount),
       showsDivider: false,
     ),
     const SectionHeader('New'),
