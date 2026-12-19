@@ -15,6 +15,12 @@ import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/bloc/session_cubit.dart';
 import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
 import '../../features/auth/presentation/bloc/welcome_cubit.dart';
+import '../../features/cash_out/data/datasources/cash_out_remote_data_source.dart';
+import '../../features/cash_out/data/repositories/cash_out_repository_impl.dart';
+import '../../features/cash_out/domain/repositories/cash_out_repository.dart';
+import '../../features/cash_out/domain/repositories/payout_accounts_repository.dart';
+import '../../features/cash_out/presentation/cubit/cash_out_cubit.dart';
+import '../../features/cash_out/presentation/cubit/new_account_cubit.dart';
 import '../../features/home/data/datasources/balance_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
@@ -91,5 +97,13 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerLazySingleton<PasskeyStamper>(DevicePasskeyStamper.new)
     ..registerFactoryParam<PayCubit, Payee, void>(
       (payee, _) => PayCubit(payee: payee, sends: getIt(), balances: getIt(), stamper: getIt()),
+    )
+    ..registerLazySingleton(() => CashOutRemoteDataSource(getIt()))
+    ..registerLazySingleton(() => CashOutRepositoryImpl(getIt()))
+    ..registerLazySingleton<CashOutRepository>(() => getIt<CashOutRepositoryImpl>())
+    ..registerLazySingleton<PayoutAccountsRepository>(() => getIt<CashOutRepositoryImpl>())
+    ..registerFactory(() => NewAccountCubit(getIt()))
+    ..registerFactoryParam<CashOutCubit, BankPayee, void>(
+      (payee, _) => CashOutCubit(payee: payee, cashOuts: getIt(), balances: getIt(), stamper: getIt()),
     );
 }

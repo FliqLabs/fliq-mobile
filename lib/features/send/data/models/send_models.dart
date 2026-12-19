@@ -15,11 +15,16 @@ abstract final class SendModels {
       logoKey: bank['logo_key'] as String?,
       last4: json['account_last4'] as String,
       isOwn: json['own'] as bool? ?? false,
+      country: json['country'] as String? ?? 'ng',
     );
   }
 
-  static Institution institution(Json json) =>
-      Institution(code: json['code'] as String, name: json['name'] as String, logoKey: json['logo_key'] as String?);
+  static Institution institution(Json json) => Institution(
+    code: json['code'] as String,
+    name: json['name'] as String,
+    logoKey: json['logo_key'] as String?,
+    isMobileMoney: json['type'] == 'mobile_money',
+  );
 
   static VerifiedAccount verifiedAccount(Json json) => VerifiedAccount(
     bankCode: json['bank'] as String,

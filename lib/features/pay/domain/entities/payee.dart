@@ -31,6 +31,7 @@ final class BankPayee extends Payee {
     required this.bankName,
     required this.last4,
     this.logoKey,
+    this.country = 'ng',
   });
 
   final String recipientId;
@@ -39,6 +40,9 @@ final class BankPayee extends Payee {
   final String last4;
   final String? logoKey;
 
+  /// Where the account is, as the API's country code.
+  final String country;
+
   @override
   String get name => accountName;
 
@@ -46,5 +50,5 @@ final class BankPayee extends Payee {
   String get detail => '$bankName · $last4';
 
   @override
-  List<Object?> get props => [recipientId, accountName, bankName, last4, logoKey];
+  List<Object?> get props => [recipientId, accountName, bankName, last4, logoKey, country];
 }

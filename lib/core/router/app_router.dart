@@ -11,6 +11,10 @@ import '../../features/auth/presentation/bloc/sign_in_cubit.dart';
 import '../../features/auth/presentation/bloc/welcome_cubit.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
+import '../../features/cash_out/presentation/cubit/cash_out_cubit.dart';
+import '../../features/cash_out/presentation/cubit/new_account_cubit.dart';
+import '../../features/cash_out/presentation/screens/cash_out_screen.dart';
+import '../../features/cash_out/presentation/screens/new_account_screen.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/onboarding/presentation/cubit/claim_name_cubit.dart';
@@ -106,6 +110,18 @@ GoRouter buildRouter(SessionCubit session) => GoRouter(
           child: const PayScreen(),
         );
       },
+    ),
+    GoRoute(
+      path: Routes.cashOut,
+      redirect: (_, state) => state.extra is BankPayee ? null : Routes.send,
+      builder: (_, state) => BlocProvider(
+        create: (_) => getIt<CashOutCubit>(param1: state.extra! as BankPayee)..load(),
+        child: const CashOutScreen(),
+      ),
+    ),
+    GoRoute(
+      path: Routes.newAccount,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<NewAccountCubit>()..load(), child: const NewAccountScreen()),
     ),
     GoRoute(
       path: Routes.person,
