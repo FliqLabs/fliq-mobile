@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../cubit/home_cubit.dart';
@@ -32,11 +33,7 @@ class BalanceView extends StatelessWidget {
               children: [
                 Text('Balance', style: TextStyle(fontSize: 14, color: context.colors.textSecondary)),
                 const SizedBox(width: 8),
-                Icon(
-                  state.hidesBalance ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  size: 16,
-                  color: context.colors.textSecondary,
-                ),
+                FliqIcon(state.hidesBalance ? 'eye.slash' : 'eye', size: 16, color: context.colors.textSecondary),
               ],
             ),
           ),
@@ -60,10 +57,8 @@ class BalanceView extends StatelessWidget {
                   child: Text(
                     state.hidesBalance ? hidden : amount,
                     maxLines: 1,
-                    style: AppType.hero(context).copyWith(
-                      letterSpacing: -0.8,
-                      color: balance == null ? context.colors.textDisabled : context.colors.textPrimary,
-                    ),
+                    style: AppType.hero(context)
+                        .copyWith(color: balance == null ? context.colors.textDisabled : context.colors.textPrimary),
                   ),
                 ),
               ),

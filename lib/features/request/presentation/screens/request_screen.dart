@@ -11,6 +11,7 @@ import '../../../../core/format/money.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/amount_keypad.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/hero_amount.dart';
@@ -35,7 +36,7 @@ class RequestScreen extends StatelessWidget {
           if (state.stage != RequestStage.link)
             IconButton(
               tooltip: 'Your requests',
-              icon: const Icon(Icons.receipt_long_rounded),
+              icon: const FliqIcon('doc.text'),
               onPressed: () => context.push(Routes.requests),
             ),
         ],
@@ -275,7 +276,7 @@ class _LinkState extends State<_Link> {
               Expanded(
                 child: PrimaryButton(
                   label: _copied ? 'Copied' : 'Copy link',
-                  icon: _copied ? Icons.check_rounded : Icons.copy_rounded,
+                  icon: _copied ? 'checkmark' : 'doc.on.doc',
                   onPressed: () => _copy(request.link),
                 ),
               ),
@@ -288,7 +289,7 @@ class _LinkState extends State<_Link> {
                   onTap: () => _share(request),
                   child: Glass.circle(
                     size: 54,
-                    child: Icon(Icons.ios_share_rounded, size: 22, color: context.colors.textPrimary),
+                    child: FliqIcon('square.and.arrow.up', size: 22, color: context.colors.textPrimary),
                   ),
                 ),
               ),
@@ -323,7 +324,7 @@ class _Card extends StatelessWidget {
             width: 96,
             height: 96,
             decoration: BoxDecoration(color: context.colors.confirmed, shape: BoxShape.circle),
-            child: Icon(Icons.check_rounded, size: 44, color: context.colors.canvas),
+            child: FliqIcon('checkmark', size: 44, color: context.colors.canvas),
           ),
           const SizedBox(height: 16),
           Text(
@@ -345,7 +346,7 @@ class _Card extends StatelessWidget {
     if (request.state == RequestState.cancelled) {
       return Column(
         children: [
-          Icon(Icons.link_off_rounded, size: 40, color: context.colors.textTertiary),
+          FliqIcon('link.slash', size: 40, color: context.colors.textTertiary),
           const SizedBox(height: 14),
           Text(
             'This link no longer takes payments.',
@@ -377,7 +378,7 @@ class _Card extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: context.colors.field, shape: BoxShape.circle),
-                child: Icon(Icons.link_rounded, size: 22, color: context.colors.textPrimary),
+                child: FliqIcon('link', size: 22, color: context.colors.textPrimary),
               ),
             ],
           ),

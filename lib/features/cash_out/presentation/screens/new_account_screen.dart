@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -86,7 +87,7 @@ class _NewAccountScreenState extends State<NewAccountScreen> {
                           style: TextStyle(fontSize: 17, color: context.colors.textPrimary),
                         ),
                       ),
-                      Icon(Icons.keyboard_arrow_down_rounded, color: context.colors.textTertiary),
+                      FliqIcon('chevron.down', color: context.colors.textTertiary),
                     ],
                   ),
                 ),
@@ -167,7 +168,7 @@ class _Confirmation extends StatelessWidget {
     if (verified != null) {
       return Row(
         children: [
-          Icon(Icons.check_circle_outline_rounded, size: 18, color: context.colors.confirmed),
+          FliqIcon('checkmark.circle', size: 18, color: context.colors.confirmed),
           const SizedBox(width: 6),
           Flexible(
             child: Text.rich(
@@ -300,7 +301,7 @@ class _BankSearchSheetState extends State<BankSearchSheet> {
                 onChanged: (text) => setState(() => _query = text.trim()),
                 decoration: InputDecoration(
                   hintText: 'Search banks',
-                  prefixIcon: Icon(Icons.search_rounded, color: context.colors.textTertiary),
+                  prefixIcon: FliqIcon('magnifyingglass', color: context.colors.textTertiary),
                 ),
               ),
             ),
@@ -322,7 +323,7 @@ class _BankSearchSheetState extends State<BankSearchSheet> {
                           leading: InstitutionLogo(name: institution.name, logoKey: institution.logoKey, size: 30),
                           title: Text(institution.name),
                           trailing: institution == widget.selected
-                              ? Icon(Icons.check_rounded, size: 18, color: context.colors.confirmed)
+                              ? FliqIcon('checkmark', size: 18, color: context.colors.confirmed)
                               : null,
                           onTap: () => Navigator.of(context).pop(institution),
                         );

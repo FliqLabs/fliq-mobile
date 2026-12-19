@@ -30,12 +30,12 @@ class SecuritySettings extends StatelessWidget {
         GroupCard(
           children: [
             LinkRow(
-              icon: Icons.key_outlined,
+              icon: 'person.badge.key',
               title: 'Passkeys',
               value: passkeysLabel(state),
               onTap: () => PasskeysScreen.open(context),
             ),
-            LinkRow(icon: Icons.restore_rounded, title: 'Account backup', onTap: () => BackupScreen.open(context)),
+            LinkRow(icon: 'clock.arrow.circlepath', title: 'Account backup', onTap: () => BackupScreen.open(context)),
           ],
         ),
       ],

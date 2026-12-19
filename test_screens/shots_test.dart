@@ -617,6 +617,12 @@ class _Requests implements RequestRepository {
 }
 
 Future<void> _loadFonts() async {
+  // The app's own font, as on a phone.
+  final inter = FontLoader('Inter');
+  for (final weight in ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold']) {
+    inter.addFont(File('assets/fonts/Inter-$weight.ttf').readAsBytes().then(ByteData.sublistView));
+  }
+  await inter.load();
   for (final family in ['Roboto', 'FlutterTest']) {
     final roboto = FontLoader(family);
     for (final weight in ['Light', 'Regular', 'Medium', 'Bold']) {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/nigeria_flag.dart';
 import '../../../../core/widgets/person_avatar.dart';
@@ -144,7 +145,7 @@ class ActivityMark extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
-      child: Icon(Icons.arrow_downward_rounded, size: size * 0.4, color: context.colors.confirmed),
+      child: FliqIcon('arrow.down', size: size * 0.4, color: context.colors.confirmed),
     ),
     PersonBadge(:final name, :final photoUrl, :final incoming) => SizedBox.square(
       dimension: size,
@@ -163,8 +164,8 @@ class ActivityMark extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.colors.surface, width: 2),
               ),
-              child: Icon(
-                incoming ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+              child: FliqIcon(
+                incoming ? 'arrow.down' : 'arrow.up',
                 size: size * 0.22,
                 color: incoming ? context.colors.confirmed : context.colors.textPrimary,
               ),

@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/sheet_row.dart';
 import '../../domain/entities/receipt_document.dart';
 import 'receipt_page.dart';
@@ -24,13 +25,13 @@ abstract final class ReceiptShare {
             mainAxisSize: MainAxisSize.min,
             children: [
               SheetRow(
-                mark: Icon(Icons.image_outlined, size: 24, color: context.colors.textPrimary),
+                mark: FliqIcon('photo', size: 24, color: context.colors.textPrimary),
                 title: 'Share as image',
                 detail: 'The receipt as a picture',
                 onTap: () => Navigator.of(sheet).pop(_Choice.image),
               ),
               SheetRow(
-                mark: Icon(Icons.notes_rounded, size: 24, color: context.colors.textPrimary),
+                mark: FliqIcon('text.alignleft', size: 24, color: context.colors.textPrimary),
                 title: 'Share as text',
                 detail: 'The receipt as a message',
                 onTap: () => Navigator.of(sheet).pop(_Choice.text),

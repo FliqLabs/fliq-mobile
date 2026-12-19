@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -114,7 +115,7 @@ class _Bank extends StatelessWidget {
             ? Row(
                 key: const ValueKey('none'),
                 children: [
-                  Icon(Icons.account_balance_outlined, size: 22, color: context.colors.textTertiary),
+                  FliqIcon('building.columns', size: 22, color: context.colors.textTertiary),
                   const SizedBox(width: 12),
                   Text(
                     'Your bank, found from the number',
@@ -209,7 +210,7 @@ class _Confirmation extends StatelessWidget {
       OwnAccountSearch.found when verified != null => Row(
         key: const ValueKey('found'),
         children: [
-          Icon(Icons.check_circle_outline_rounded, size: 18, color: context.colors.confirmed),
+          FliqIcon('checkmark.circle', size: 18, color: context.colors.confirmed),
           const SizedBox(width: 6),
           Flexible(
             child: Text.rich(

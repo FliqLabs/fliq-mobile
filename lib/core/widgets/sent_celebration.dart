@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 
 /// The moment money lands: the coin with where it went as its badge, a burst of specks, the amount counting up to its
 /// value, then the details sharpening in. Matches the iPhone's SentCelebration.
@@ -158,7 +159,7 @@ class _SentCelebrationState extends State<SentCelebration> with TickerProviderSt
             ),
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
-            child: widget.badge ?? const Icon(Icons.check_rounded, size: 16, color: Colors.black),
+            child: widget.badge ?? const FliqIcon('checkmark', size: 16, color: Colors.black),
           ),
         ),
       ],

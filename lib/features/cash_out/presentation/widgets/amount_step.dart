@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/amount_keypad.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/hero_amount.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -51,7 +52,7 @@ class AmountStep extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.swap_vert_rounded, size: 16, color: context.colors.textSecondary),
+                FliqIcon('arrow.up.arrow.down', size: 16, color: context.colors.textSecondary),
                 const SizedBox(width: 6),
                 Text(
                   dollars ? 'They receive ' : 'You send ',

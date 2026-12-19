@@ -16,7 +16,7 @@ class DevicesRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LinkRow(
-    icon: Icons.smartphone_rounded,
+    icon: 'iphone',
     title: 'Devices and sessions',
     value: label(context.watch<DevicesCubit>().state),
     onTap: () => DevicesScreen.open(context),

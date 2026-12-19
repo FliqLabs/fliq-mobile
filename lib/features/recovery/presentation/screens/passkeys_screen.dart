@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/grouped.dart';
 import '../../../../core/widgets/pill.dart';
@@ -81,7 +82,7 @@ class _PasskeyRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     child: Row(
       children: [
-        const Icon(Icons.key_rounded, size: 22),
+        const FliqIcon('person.badge.key', size: 22),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

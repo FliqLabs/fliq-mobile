@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/fact_rows.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/grouped.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -53,13 +54,13 @@ class DevicesScreen extends StatelessWidget {
               GroupCard(
                 children: [
                   const _Row(
-                    icon: Icons.key_outlined,
+                    icon: 'person.badge.key',
                     title: 'Your passkey',
                     note: 'Approves sends from any phone it is saved on',
                   ),
                   if (state.thisPhone != null)
                     _Row(
-                      icon: Icons.smartphone_rounded,
+                      icon: 'iphone',
                       title: 'This phone',
                       note: thisPhoneNote(state.thisPhone),
                       trailing: switch (state.thisPhone!) {
@@ -169,7 +170,7 @@ class DevicesScreen extends StatelessWidget {
 class _Row extends StatelessWidget {
   const _Row({required this.title, this.icon, this.note, this.trailing});
 
-  final IconData? icon;
+  final String? icon;
   final String title;
   final String? note;
   final Widget? trailing;
@@ -180,7 +181,7 @@ class _Row extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     child: Row(
       children: [
-        if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 12)],
+        if (icon != null) ...[FliqIcon(icon!, size: 22), const SizedBox(width: 12)],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

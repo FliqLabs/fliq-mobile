@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 
 class AmountKeypad extends StatelessWidget {
   const AmountKeypad({super.key, required this.onKey, required this.onDelete, this.onClear, this.allowsDecimal = true});
@@ -30,7 +31,7 @@ class AmountKeypad extends StatelessWidget {
                   '<' => _Key(
                     onTap: onDelete,
                     onLongPress: onClear,
-                    child: Icon(Icons.backspace_outlined, size: 26, color: context.colors.textPrimary),
+                    child: BackspaceGlyph(color: context.colors.textPrimary),
                   ),
                   '.' when !allowsDecimal => const SizedBox(height: 62),
                   _ => _Key(

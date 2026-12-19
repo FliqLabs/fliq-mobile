@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -83,7 +84,7 @@ class EarnScreen extends StatelessWidget {
                                 onTap: () => EarnHowItWorks.show(context),
                                 child: Glass.circle(
                                   size: 44,
-                                  child: Icon(Icons.help_outline_rounded, size: 22, color: c.textSecondary),
+                                  child: FliqIcon('questionmark.circle', size: 22, color: c.textSecondary),
                                 ),
                               ),
                             ),

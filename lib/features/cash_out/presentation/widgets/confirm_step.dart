@@ -5,6 +5,7 @@ import '../../../../core/format/money.dart';
 import '../../../../core/format/names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/detail_card.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/hero_amount.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -95,7 +96,7 @@ class ConfirmStep extends StatelessWidget {
         else
           PrimaryButton(
             label: 'Send $receive',
-            icon: Icons.fingerprint_rounded,
+            icon: 'touchid',
             isLoading: state.isSending,
             onPressed: state.canSend ? cubit.send : null,
           ),
@@ -180,7 +181,7 @@ class MoneyCrossing extends StatelessWidget {
       ),
       Padding(
         padding: const EdgeInsets.only(top: _size / 2 - 10),
-        child: Icon(Icons.arrow_forward_rounded, size: 20, color: context.colors.textTertiary),
+        child: FliqIcon('arrow.right', size: 20, color: context.colors.textTertiary),
       ),
       Expanded(
         child: _End(

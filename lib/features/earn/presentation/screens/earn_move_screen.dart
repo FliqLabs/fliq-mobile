@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/amount_keypad.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -154,7 +155,7 @@ class _Header extends StatelessWidget {
               child: Pressable(
                 scale: 0.9,
                 onTap: enabled ? onClose : null,
-                child: Glass.circle(size: 36, child: Icon(Icons.close_rounded, size: 16, color: c.textSecondary)),
+                child: Glass.circle(size: 36, child: FliqIcon('xmark', size: 16, color: c.textSecondary)),
               ),
             ),
           ),
@@ -467,7 +468,7 @@ class _Failed extends StatelessWidget {
     return Column(
       children: [
         const Spacer(),
-        Icon(Icons.error_outline_rounded, size: 44, color: c.warning),
+        FliqIcon('exclamationmark.circle', size: 44, color: c.warning),
         const SizedBox(height: 14),
         Text(
           "That didn't go through",

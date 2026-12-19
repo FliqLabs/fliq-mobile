@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/coins/coin_scene.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../domain/entities/earn_overview.dart';
 
 const _tabular = [FontFeature.tabularFigures()];
@@ -428,23 +429,23 @@ class EarnHowItWorks extends StatelessWidget {
 
   static const points = [
     (
-      Icons.arrow_circle_down_outlined,
+      'arrow.down.circle',
       'You choose where',
       'Your dollars are lent on Kamino or Jupiter Lend, the largest lending markets on Solana. '
           'Borrowers pay interest, and it comes to you.',
     ),
     (
-      Icons.show_chart_rounded,
+      'chart.line.uptrend.xyaxis',
       'Interest every second',
       'Your Earn balance grows all the time. The rate moves with how much people borrow, so it changes during the day.',
     ),
     (
-      Icons.undo_rounded,
+      'arrow.uturn.backward',
       'Take it out anytime',
       'Withdraw whenever you like. It lands back in your balance in seconds, and the network fees are on fliq.',
     ),
     (
-      Icons.shield_outlined,
+      'checkmark.shield',
       'What to know',
       'Returns are not guaranteed. Lending protocols are audited, but they are software and carry risk. '
           "Only put in what you're happy to lend.",
@@ -469,7 +470,7 @@ class EarnHowItWorks extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 28, child: Icon(icon, size: 22, color: c.textPrimary)),
+                  SizedBox(width: 28, child: FliqIcon(icon, size: 22, color: c.textPrimary)),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

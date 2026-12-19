@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/format/day_title.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../domain/entities/activity_line.dart';
@@ -127,7 +128,7 @@ class _Empty extends StatelessWidget {
         width: 64,
         height: 64,
         decoration: BoxDecoration(color: context.colors.surface, shape: BoxShape.circle),
-        child: Icon(Icons.history_rounded, size: 29, color: context.colors.textTertiary),
+        child: FliqIcon('clock.arrow.circlepath', size: 29, color: context.colors.textTertiary),
       ),
       const SizedBox(height: 14),
       const Text('Nothing yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 
 class CopyRow extends StatefulWidget {
@@ -59,8 +60,8 @@ class _CopyRowState extends State<CopyRow> {
           onTap: _copy,
           child: SizedBox.square(
             dimension: 44,
-            child: Icon(
-              _copied ? Icons.check_rounded : Icons.copy_rounded,
+            child: FliqIcon(
+              _copied ? 'checkmark' : 'doc.on.doc',
               size: 20,
               color: _copied ? context.colors.confirmed : context.colors.textSecondary,
             ),

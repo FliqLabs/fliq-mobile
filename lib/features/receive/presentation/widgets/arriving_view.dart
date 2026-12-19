@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/hero_amount.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -148,13 +149,13 @@ class _ArrivingViewState extends State<ArrivingView> {
                       _step(
                         'Moving to your balance',
                         detail: _bridgeDetail(state),
-                        logo: const _MarkLogo(icon: Icons.swap_horiz_rounded),
+                        logo: const _MarkLogo(icon: 'arrow.left.arrow.right'),
                         reached: DepositStage.bridging,
                       ),
                       _step(
                         'In your balance',
                         detail: _balanceDetail(state),
-                        logo: const _MarkLogo(icon: Icons.account_balance_wallet_rounded),
+                        logo: const _MarkLogo(icon: 'wallet.bifold'),
                         reached: DepositStage.landed,
                         isLast: true,
                       ),
@@ -328,7 +329,7 @@ class _StepIcon extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.colors.surface, width: 2),
               ),
-              child: const Icon(Icons.check_rounded, size: 8, color: Colors.white),
+              child: const FliqIcon('checkmark', size: 8, color: Colors.white),
             ),
           ),
       ],
@@ -339,13 +340,13 @@ class _StepIcon extends StatelessWidget {
 class _MarkLogo extends StatelessWidget {
   const _MarkLogo({required this.icon});
 
-  final IconData icon;
+  final String icon;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 28,
     height: 28,
     decoration: BoxDecoration(color: context.colors.markFill, shape: BoxShape.circle),
-    child: Icon(icon, size: 16, color: context.colors.textPrimary),
+    child: FliqIcon(icon, size: 16, color: context.colors.textPrimary),
   );
 }

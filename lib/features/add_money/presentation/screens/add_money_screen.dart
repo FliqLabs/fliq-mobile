@@ -7,6 +7,7 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
 import '../../../../core/widgets/amount_keypad.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/hero_amount.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -228,8 +229,8 @@ class _Paying extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              received ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
+            FliqIcon(
+              received ? 'checkmark.circle' : 'clock',
               size: 18,
               color: received ? context.colors.confirmed : context.colors.textSecondary,
             ),
@@ -301,8 +302,8 @@ class _Finished extends StatelessWidget {
             color: delivered ? context.colors.confirmed : context.colors.warning,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            delivered ? Icons.check_rounded : Icons.priority_high_rounded,
+          child: FliqIcon(
+            delivered ? 'checkmark' : 'exclamationmark',
             size: 22,
             color: context.colors.canvas,
           ),

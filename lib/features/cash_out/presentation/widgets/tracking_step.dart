@@ -10,6 +10,7 @@ import '../../../../core/format/names.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/detail_card.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/hero_amount.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -58,7 +59,7 @@ class _Moving extends StatelessWidget {
     return Column(
       children: [
         const Spacer(),
-        _Badged(state: state, icon: Icons.schedule_rounded, tint: context.colors.surfaceRaised),
+        _Badged(state: state, icon: 'clock', tint: context.colors.surfaceRaised),
         const SizedBox(height: 14),
         HeroAmount(
           symbol: symbol.trim(),
@@ -108,7 +109,7 @@ class _Paid extends StatelessWidget {
       children: [
         const SizedBox(height: 24),
         Center(
-          child: _Badged(state: state, icon: Icons.check_rounded, tint: context.colors.confirmed),
+          child: _Badged(state: state, icon: 'checkmark', tint: context.colors.confirmed),
         ),
         const SizedBox(height: 14),
         Center(
@@ -228,8 +229,8 @@ class _ReferenceRowState extends State<_ReferenceRow> {
           },
           child: SizedBox.square(
             dimension: 40,
-            child: Icon(
-              _copied ? Icons.check_rounded : Icons.copy_rounded,
+            child: FliqIcon(
+              _copied ? 'checkmark' : 'doc.on.doc',
               size: 18,
               color: context.colors.textPrimary,
               semanticLabel: _copied ? 'Copied' : 'Copy',
@@ -256,7 +257,7 @@ class _Refunded extends StatelessWidget {
           width: 72,
           height: 72,
           decoration: BoxDecoration(color: context.colors.surface, shape: BoxShape.circle),
-          child: Icon(Icons.replay_rounded, size: 34, color: context.colors.textPrimary),
+          child: FliqIcon('arrow.counterclockwise', size: 34, color: context.colors.textPrimary),
         ),
         const SizedBox(height: 16),
         HeroAmount(symbol: '\$', value: Money.dollars(_sent(state)).substring(1)),
@@ -294,7 +295,7 @@ class _Failed extends StatelessWidget {
     return Column(
       children: [
         const Spacer(),
-        _Badged(state: state, icon: Icons.priority_high_rounded, tint: context.colors.warning),
+        _Badged(state: state, icon: 'exclamationmark', tint: context.colors.warning),
         const SizedBox(height: 14),
         HeroAmount(symbol: '\$', value: Money.dollars(_sent(state)).substring(1), color: context.colors.textTertiary),
         const SizedBox(height: 14),
@@ -319,7 +320,7 @@ class _Badged extends StatelessWidget {
   const _Badged({required this.state, required this.icon, required this.tint});
 
   final CashOutState state;
-  final IconData icon;
+  final String icon;
   final Color tint;
 
   @override
@@ -340,7 +341,7 @@ class _Badged extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: context.colors.canvas, width: 3),
             ),
-            child: Icon(icon, size: 14, color: light ? context.colors.canvas : context.colors.textPrimary),
+            child: FliqIcon(icon, size: 14, color: light ? context.colors.canvas : context.colors.textPrimary),
           ),
         ),
       ],

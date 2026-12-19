@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 import 'pressable.dart';
 
 class PrimaryButton extends StatelessWidget {
@@ -18,7 +19,7 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool filled;
   final bool capsule;
-  final IconData? icon;
+  final String? icon;
   final bool isLoading;
 
   @override
@@ -50,7 +51,7 @@ class PrimaryButton extends StatelessWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (icon != null) ...[Icon(icon, size: 18, color: foreground), const SizedBox(width: 8)],
+                  if (icon != null) ...[FliqIcon(icon!, size: 18, color: foreground), const SizedBox(width: 8)],
                   Text(
                     label,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: foreground),

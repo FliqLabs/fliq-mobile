@@ -27,7 +27,7 @@ class LimitsSettings extends StatelessWidget {
         GroupCard(
           children: [
             LinkRow(
-              icon: Icons.pie_chart_outline_rounded,
+              icon: 'chart.pie',
               title: 'Your daily limit',
               value: label(state),
               onTap: () => DailyLimitScreen.open(context),

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 import 'grouped.dart';
 
 /// A "How it works" card: one icon and one sentence per row, as on the iPhone.
 class FactGroup extends StatelessWidget {
   const FactGroup({super.key, required this.facts});
 
-  final List<(IconData, String)> facts;
+  final List<(String, String)> facts;
 
   @override
   Widget build(BuildContext context) => GroupCard(
@@ -18,7 +19,7 @@ class FactGroup extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 20, color: context.colors.textSecondary),
+              FliqIcon(icon, size: 20, color: context.colors.textSecondary),
               const SizedBox(width: 12),
               Expanded(child: Text(text, style: const TextStyle(fontSize: 14, height: 1.35))),
             ],
@@ -32,7 +33,7 @@ class FactGroup extends StatelessWidget {
 class StatusHeader extends StatelessWidget {
   const StatusHeader({super.key, required this.icon, required this.color, required this.title, required this.detail});
 
-  final IconData icon;
+  final String icon;
   final Color color;
   final String title;
   final String detail;
@@ -42,7 +43,7 @@ class StatusHeader extends StatelessWidget {
     padding: const EdgeInsets.only(top: 32),
     child: Column(
       children: [
-        Icon(icon, size: 44, color: color),
+        FliqIcon(icon, size: 44, color: color),
         const SizedBox(height: 12),
         Text(
           title,

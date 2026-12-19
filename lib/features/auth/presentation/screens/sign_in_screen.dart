@@ -86,7 +86,7 @@ class _LinkStep extends StatelessWidget {
         const Spacer(),
         PrimaryButton(
           label: 'Paste link',
-          icon: Icons.content_paste_rounded,
+          icon: 'doc.on.clipboard',
           isLoading: state.isBusy,
           onPressed: () async {
             final pasted = await Clipboard.getData(Clipboard.kTextPlain);

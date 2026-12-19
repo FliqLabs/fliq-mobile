@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_type.dart';
+import 'fliq_icon.dart';
 import 'glass.dart';
 import 'pressable.dart';
 
@@ -59,7 +60,7 @@ class ListRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            trailing ?? Icon(Icons.chevron_right_rounded, size: 20, color: context.colors.textTertiary),
+            trailing ?? FliqIcon('chevron.right', size: 20, color: context.colors.textTertiary),
           ],
         ),
       ),

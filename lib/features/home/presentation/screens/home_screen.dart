@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -51,7 +52,7 @@ class HomeScreen extends StatelessWidget {
                             Expanded(
                               child: PrimaryButton(
                                 label: 'Add money',
-                                icon: Icons.add_rounded,
+                                icon: 'plus',
                                 onPressed: () => _addMoney(context),
                               ),
                             ),
@@ -59,7 +60,7 @@ class HomeScreen extends StatelessWidget {
                             Expanded(
                               child: PrimaryButton(
                                 label: 'Send',
-                                icon: Icons.send_outlined,
+                                icon: 'paperplane',
                                 filled: false,
                                 onPressed: () => _open(context, Routes.send),
                               ),
@@ -162,7 +163,7 @@ class _Header extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
-                    child: Icon(Icons.person_rounded, size: 18, color: context.colors.textSecondary),
+                    child: FliqIcon('person.fill', size: 18, color: context.colors.textSecondary),
                   )
                 : PersonAvatar(name: user!.displayName ?? 'f', photoUrl: user.photoUrl, size: 36),
           ),
@@ -173,7 +174,7 @@ class _Header extends StatelessWidget {
             onTap: () => context.push(Routes.receive),
             child: SizedBox.square(
               dimension: 32,
-              child: Icon(Icons.qr_code_rounded, size: 22, color: context.colors.textSecondary),
+              child: FliqIcon('qrcode', size: 22, color: context.colors.textSecondary),
             ),
           ),
         ],

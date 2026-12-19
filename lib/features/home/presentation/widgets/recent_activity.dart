@@ -9,6 +9,7 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
 import '../../../../core/widgets/coins/coin_scene.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../activity/domain/entities/activity_item.dart';
 import '../../../activity/domain/entities/activity_line.dart';
@@ -45,7 +46,7 @@ class RecentActivity extends StatelessWidget {
                   children: [
                     Text('See all', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
                     const SizedBox(width: 6),
-                    Icon(Icons.north_east_rounded, size: 14, color: context.colors.textSecondary),
+                    FliqIcon('arrow.up.right', size: 14, color: context.colors.textSecondary),
                   ],
                 ),
               ),
@@ -221,7 +222,7 @@ class _InProgressCardState extends State<InProgressCard> {
             ),
           ),
           const SizedBox(width: 8),
-          Icon(Icons.chevron_right_rounded, size: 20, color: context.colors.textTertiary),
+          FliqIcon('chevron.right', size: 20, color: context.colors.textTertiary),
         ],
       ),
     ),

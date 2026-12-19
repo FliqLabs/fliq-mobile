@@ -77,7 +77,7 @@ class DailyLimitEditorScreen extends StatelessWidget {
                 ),
               PrimaryButton(
                 label: 'Save',
-                icon: Icons.fingerprint_rounded,
+                icon: 'touchid',
                 isLoading: state.isWorking,
                 onPressed: state.canSave
                     ? () async {

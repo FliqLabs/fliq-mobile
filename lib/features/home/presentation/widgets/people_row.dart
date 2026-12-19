@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -36,7 +37,7 @@ class PeopleRow extends StatelessWidget {
                   label: 'New',
                   avatar: Glass.circle(
                     size: 56,
-                    child: Icon(Icons.add_rounded, size: 22, color: context.colors.textPrimary),
+                    child: FliqIcon('plus', size: 22, color: context.colors.textPrimary),
                   ),
                   onTap: () => onOpen(Routes.send),
                 ),

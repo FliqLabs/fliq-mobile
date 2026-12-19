@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 
 /// Slide to send, the way the iPhone confirms a payment: the thumb travels to the end, a light tap of haptics says it
 /// caught, and the action starts there. While it works the thumb stays at the end with a spinner. When it stops
@@ -181,8 +182,8 @@ class _SwipeToSendState extends State<SwipeToSend> with SingleTickerProviderStat
                                     dimension: 20,
                                     child: CircularProgressIndicator(strokeWidth: 2, color: c.onInverse),
                                   )
-                                : Icon(
-                                    Icons.arrow_forward_rounded,
+                                : FliqIcon(
+                                    'arrow.right',
                                     size: 22,
                                     color: widget.isEnabled ? c.onInverse : c.textTertiary,
                                   ),

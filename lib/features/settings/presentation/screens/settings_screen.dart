@@ -35,7 +35,7 @@ class SettingsScreen extends StatelessWidget {
               GroupCard(
                 children: [
                   LinkRow(
-                    icon: Icons.account_balance_outlined,
+                    icon: 'building.columns',
                     title: 'Your bank account',
                     value: own == null ? 'Not added' : '${own.bankName} ···${own.last4}',
                     mark: own == null ? null : InstitutionLogo(name: own.bankName, logoKey: own.logoKey, size: 22),
@@ -50,7 +50,7 @@ class SettingsScreen extends StatelessWidget {
               const SectionLabel('Others'),
               GroupCard(
                 children: [
-                  LinkRow(icon: Icons.logout_rounded, title: 'Sign out', onTap: () => _confirmSignOut(context)),
+                  LinkRow(icon: 'rectangle.portrait.and.arrow.right', title: 'Sign out', onTap: () => _confirmSignOut(context)),
                 ],
               ),
             ],

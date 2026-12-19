@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/fact_rows.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/grouped.dart';
 import '../../../../core/widgets/hero_amount.dart';
@@ -60,9 +61,9 @@ class DailyLimitScreen extends StatelessWidget {
                 const SectionLabel('How it works'),
                 const FactGroup(
                   facts: [
-                    (Icons.swap_vert_rounded, 'Covers cash-outs, payments to people and sends to other wallets.'),
-                    (Icons.verified_user_outlined, 'Lowering your limit is instant.'),
-                    (Icons.schedule_rounded, 'Raising it takes 24 hours, and we tell you when it is asked for.'),
+                    ('arrow.up.arrow.down', 'Covers cash-outs, payments to people and sends to other wallets.'),
+                    ('checkmark.shield', 'Lowering your limit is instant.'),
+                    ('clock', 'Raising it takes 24 hours, and we tell you when it is asked for.'),
                   ],
                 ),
               ] else if (!state.loaded)
@@ -89,7 +90,7 @@ class _Summary extends StatelessWidget {
     final limit = limits.limitCents;
     if (limit == null) {
       return StatusHeader(
-        icon: Icons.verified_user_outlined,
+        icon: 'checkmark.shield',
         color: context.colors.textSecondary,
         title: 'No daily limit',
         detail: 'Set the most that can leave your account in a day. If your phone is ever stolen, that is the most anyone could take.',
@@ -145,7 +146,7 @@ class _PendingCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.schedule_rounded, size: 22, color: context.colors.warning),
+              FliqIcon('clock', size: 22, color: context.colors.warning),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

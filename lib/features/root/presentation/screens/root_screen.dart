@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_tab_bar.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../activity/presentation/screens/activity_screen.dart';
@@ -43,9 +44,9 @@ class RootScreen extends StatefulWidget {
     FliqTab(label: 'Activity', icon: _activityIcon),
   ];
 
-  static Widget _homeIcon(Color color) => Icon(Icons.home_outlined, size: 26, color: color);
+  static Widget _homeIcon(Color color) => FliqIcon('house.fill', size: 26, color: color);
   static Widget _earnIcon(Color color) => EarnTabIcon(color: color);
-  static Widget _activityIcon(Color color) => Icon(Icons.history_rounded, size: 26, color: color);
+  static Widget _activityIcon(Color color) => FliqIcon('clock.arrow.circlepath', size: 26, color: color);
 
   @override
   State<RootScreen> createState() => _RootScreenState();
