@@ -173,6 +173,17 @@ class _Activity implements ActivityRepository {
   Future<void> forget() async {}
 }
 
+class _EmptyActivity implements ActivityRepository {
+  @override
+  Future<Result<ActivityPage>> page({String? cursor, int limit = 25}) async => const Ok(ActivityPage(items: []));
+  @override
+  ActivityPage? get last => null;
+  @override
+  Future<ActivityPage?> remembered() async => null;
+  @override
+  Future<void> forget() async {}
+}
+
 class _Sends implements DollarSendRepository {
   @override
   Future<Result<DollarSendDraft>> draft(Payee payee, String usd) async => Ok(
@@ -786,10 +797,11 @@ void main() {
     String name, {
     RootTab tab = RootTab.home,
     EarnOverview? earn,
+    bool empty = false,
     Future<void> Function()? act,
   }) async {
     final home = HomeCubit(_Balances());
-    final activity = _activity();
+    final activity = empty ? ActivityCubit(_EmptyActivity()) : _activity();
     final earnCubit = EarnCubit(
       earn: FakeEarn(overview: earn),
       balances: FakeBalances(),
@@ -811,19 +823,7 @@ void main() {
 
   testWidgets('home', (tester) => root(tester, 'home'));
 
-  testWidgets(
-    'home-earn-card',
-    (tester) => root(
-      tester,
-      'home-earn-card',
-      act: () async {
-        for (var i = 0; i < 3; i++) {
-          await tester.drag(find.byType(PageView), const Offset(-500, 0));
-          await tester.pump(const Duration(milliseconds: 600));
-        }
-      },
-    ),
-  );
+  testWidgets('home-empty', (tester) => root(tester, 'home-empty', empty: true));
 
   testWidgets('earn', (tester) => root(tester, 'earn', tab: RootTab.earn));
 
@@ -895,7 +895,7 @@ void main() {
   );
   testWidgets('earn-done', (tester) => earnMove(tester, 'earn-done', slide: true));
 
-  for (final (index, name) in [(1, 'home-get-paid'), (2, 'home-cash-out')]) {
+  for (final (index, name) in [(1, 'home-get-paid'), (2, 'home-earn-card'), (3, 'home-month')]) {
     testWidgets(name, (tester) async {
       await root(
         tester,
