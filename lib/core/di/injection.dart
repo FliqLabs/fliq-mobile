@@ -29,8 +29,11 @@ import '../../features/pay/data/repositories/dollar_send_repository_impl.dart';
 import '../../features/pay/domain/entities/payee.dart';
 import '../../features/pay/domain/repositories/dollar_send_repository.dart';
 import '../../features/pay/presentation/cubit/pay_cubit.dart';
+import '../../features/receive/data/datasources/deposit_remote_data_source.dart';
 import '../../features/receive/data/datasources/wallet_remote_data_source.dart';
+import '../../features/receive/data/repositories/deposit_repository_impl.dart';
 import '../../features/receive/data/repositories/wallet_repository_impl.dart';
+import '../../features/receive/domain/repositories/deposit_repository.dart';
 import '../../features/receive/domain/repositories/wallet_repository.dart';
 import '../../features/receive/presentation/cubit/receive_cubit.dart';
 import '../../features/send/data/datasources/send_remote_data_source.dart';
@@ -73,7 +76,9 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerFactory(() => AddMoneyCubit(getIt()))
     ..registerLazySingleton(() => WalletRemoteDataSource(getIt()))
     ..registerLazySingleton<WalletRepository>(() => WalletRepositoryImpl(getIt()))
-    ..registerFactory(() => ReceiveCubit(getIt()))
+    ..registerLazySingleton(() => DepositRemoteDataSource(getIt()))
+    ..registerLazySingleton<DepositRepository>(() => DepositRepositoryImpl(getIt()))
+    ..registerFactory(() => ReceiveCubit(getIt(), getIt()))
     ..registerLazySingleton(() => SendRemoteDataSource(getIt()))
     ..registerLazySingleton<RecipientsRepository>(() => RecipientsRepositoryImpl(getIt()))
     ..registerLazySingleton<PeopleRepository>(() => PeopleRepositoryImpl(getIt()))

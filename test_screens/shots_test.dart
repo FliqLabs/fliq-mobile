@@ -41,7 +41,11 @@ import 'package:fliq/features/pay/domain/repositories/dollar_send_repository.dar
 import 'package:fliq/features/pay/presentation/cubit/pay_cubit.dart';
 import 'package:fliq/features/pay/presentation/screens/pay_screen.dart';
 import 'package:fliq/features/person/presentation/screens/person_screen.dart';
+import 'package:fliq/features/receive/domain/entities/deposit_address.dart';
+import 'package:fliq/features/receive/domain/entities/deposit_source.dart';
+import 'package:fliq/features/receive/domain/entities/deposit_status.dart';
 import 'package:fliq/features/receive/domain/entities/money_wallet.dart';
+import 'package:fliq/features/receive/domain/repositories/deposit_repository.dart';
 import 'package:fliq/features/receive/domain/repositories/wallet_repository.dart';
 import 'package:fliq/features/receive/presentation/cubit/receive_cubit.dart';
 import 'package:fliq/features/receive/presentation/screens/receive_screen.dart';
@@ -155,6 +159,51 @@ class _Wallets implements WalletRepository {
   @override
   Future<Result<MoneyWallet>> wallet() async =>
       const Ok(MoneyWallet(address: 'SampLeAddre55ooooooooooooooooooooooooooooo1', balance: '0', canReceive: true));
+}
+
+class _Deposits implements DepositRepository {
+  _Deposits({this.stage = DepositStage.waiting});
+
+  final DepositStage stage;
+
+  static const base = DepositSource(
+    tokenId: 'usdc',
+    chainId: 'base',
+    group: DepositGroup.dollars,
+    minimum: '1',
+    etaSeconds: 35,
+  );
+
+  @override
+  Future<Result<List<DepositSource>>> sources() async => const Ok([
+    base,
+    DepositSource(tokenId: 'usdc', chainId: 'ethereum', group: DepositGroup.dollars, minimum: '1', etaSeconds: 90),
+    DepositSource(tokenId: 'usdt', chainId: 'tron', group: DepositGroup.dollars, minimum: '110', etaSeconds: 60),
+    DepositSource(tokenId: 'usdt', chainId: 'bnb', group: DepositGroup.dollars, minimum: '1', etaSeconds: 40),
+  ]);
+
+  @override
+  Future<Result<DepositAddress>> reserve(DepositSource source) async => Ok(
+    DepositAddress(
+      source: source,
+      depositId: 'dep_1',
+      address: '0x5amp1eAddre55000000000000000000000000001',
+      minimum: source.minimum,
+      fee: '0.12',
+      reservedUntil: DateTime.now().add(const Duration(minutes: 10)),
+      etaSeconds: source.etaSeconds,
+    ),
+  );
+
+  @override
+  Future<Result<DepositStatus>> status(DepositAddress deposit) async => Ok(
+    DepositStatus(
+      stage: stage,
+      received: '25.00',
+      seenAt: DateTime(2026, 12, 19, 14, 2, 11),
+      bridgingAt: stage == DepositStage.bridging ? DateTime(2026, 12, 19, 14, 2, 30) : null,
+    ),
+  );
 }
 
 class _People implements PeopleRepository {
@@ -628,7 +677,7 @@ void main() {
   });
 
   testWidgets('receive', (tester) async {
-    final receive = ReceiveCubit(_Wallets());
+    final receive = ReceiveCubit(_Wallets(), _Deposits(), pollEvery: const Duration(hours: 1));
     await _shot(
       tester,
       'receive',
@@ -636,7 +685,42 @@ void main() {
       providers: [BlocProvider<ReceiveCubit>.value(value: receive)],
       drive: receive.load,
     );
+    await receive.close();
   });
+
+  testWidgets('receive-base', (tester) async {
+    final receive = ReceiveCubit(_Wallets(), _Deposits(), pollEvery: const Duration(hours: 1));
+    await _shot(
+      tester,
+      'receive-base',
+      const ReceiveScreen(),
+      providers: [BlocProvider<ReceiveCubit>.value(value: receive)],
+      drive: () async {
+        await receive.load();
+        await receive.pick(_Deposits.base);
+      },
+    );
+    await receive.close();
+  });
+
+  for (final stage in [DepositStage.bridging, DepositStage.refunded]) {
+    testWidgets('receive-${stage.name}', (tester) async {
+      final receive = ReceiveCubit(_Wallets(), _Deposits(stage: stage), pollEvery: const Duration(hours: 1));
+      await _shot(
+        tester,
+        'receive-${stage.name}',
+        const ReceiveScreen(),
+        providers: [BlocProvider<ReceiveCubit>.value(value: receive)],
+        drive: () async {
+          await receive.load();
+          await receive.pick(_Deposits.base);
+          await receive.tick();
+        },
+      );
+      await tester.pumpWidget(const SizedBox());
+      await receive.close();
+    });
+  }
 
   testWidgets('activity', (tester) async {
     final activity = _activity();

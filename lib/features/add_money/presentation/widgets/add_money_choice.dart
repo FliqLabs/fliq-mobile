@@ -72,7 +72,7 @@ class AddMoneyChoice extends StatelessWidget {
                   const SheetDivider(),
                   SheetRow(
                     title: 'From another app',
-                    detail: 'USDC on Solana from a wallet or exchange',
+                    detail: 'From any wallet or exchange',
                     mark: const Icon(Icons.account_balance_wallet_outlined, size: 24, color: AppColors.textPrimary),
                     onTap: () => pick(Routes.receive),
                   ),
