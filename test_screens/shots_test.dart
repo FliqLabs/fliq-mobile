@@ -11,8 +11,10 @@ import 'package:fliq/core/passkey/passkey_memory.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
 import 'package:fliq/core/passkey/send_proof.dart';
 import 'package:fliq/core/passkey/send_signer.dart';
+import 'package:fliq/core/theme/app_colors.dart';
 import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/core/theme/appearance.dart';
+import 'package:fliq/core/widgets/coins/coin.dart';
 import 'package:fliq/features/activity/domain/entities/activity_item.dart';
 import 'package:fliq/features/activity/domain/entities/activity_line.dart';
 import 'package:fliq/features/activity/domain/entities/receipt_document.dart';
@@ -50,10 +52,13 @@ import 'package:fliq/features/devices/domain/services/device_send_key.dart';
 import 'package:fliq/features/devices/domain/services/device_send_signer.dart';
 import 'package:fliq/features/devices/presentation/cubit/devices_cubit.dart';
 import 'package:fliq/features/devices/presentation/screens/devices_screen.dart';
+import 'package:fliq/features/earn/domain/entities/earn_overview.dart';
+import 'package:fliq/features/earn/presentation/cubit/earn_cubit.dart';
+import 'package:fliq/features/earn/presentation/cubit/earn_move_cubit.dart';
+import 'package:fliq/features/earn/presentation/screens/earn_move_screen.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
-import 'package:fliq/features/home/presentation/screens/home_screen.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
 import 'package:fliq/features/limits/domain/entities/limits.dart';
 import 'package:fliq/features/limits/domain/repositories/limits_repository.dart';
@@ -98,6 +103,7 @@ import 'package:fliq/features/request/presentation/cubit/request_cubit.dart';
 import 'package:fliq/features/request/presentation/cubit/requests_cubit.dart';
 import 'package:fliq/features/request/presentation/screens/request_screen.dart';
 import 'package:fliq/features/request/presentation/screens/requests_screen.dart';
+import 'package:fliq/features/root/presentation/screens/root_screen.dart';
 import 'package:fliq/features/send/domain/entities/fliq_person.dart';
 import 'package:fliq/features/send/domain/entities/institution.dart';
 import 'package:fliq/features/send/domain/entities/saved_bank.dart';
@@ -115,6 +121,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../test/features/earn/earn_fakes.dart';
 
 class _Auth implements AuthRepository {
   @override
@@ -773,34 +781,125 @@ void main() {
     ),
   );
 
-  testWidgets('home', (tester) async {
+  Future<void> root(
+    WidgetTester tester,
+    String name, {
+    RootTab tab = RootTab.home,
+    EarnOverview? earn,
+    Future<void> Function()? act,
+  }) async {
     final home = HomeCubit(_Balances());
     final activity = _activity();
+    final earnCubit = EarnCubit(
+      earn: FakeEarn(overview: earn),
+      balances: FakeBalances(),
+    );
     await _shot(
       tester,
-      'home',
-      const HomeScreen(),
+      name,
+      RootScreen(initial: tab),
       providers: [
         BlocProvider<HomeCubit>.value(value: home),
         BlocProvider<ActivityCubit>.value(value: activity),
+        BlocProvider<EarnCubit>.value(value: earnCubit),
       ],
-      drive: () => Future.wait([home.refresh(), activity.refresh()]),
+      drive: () => Future.wait([home.refresh(), activity.refresh(), earnCubit.load(), CoinImages.ensure()]),
+      act: act ?? () async {},
+      settle: const Duration(milliseconds: 2400),
     );
-  });
+  }
+
+  testWidgets('home', (tester) => root(tester, 'home'));
+
+  testWidgets(
+    'home-earn-card',
+    (tester) => root(
+      tester,
+      'home-earn-card',
+      act: () async {
+        for (var i = 0; i < 3; i++) {
+          await tester.drag(find.byType(PageView), const Offset(-500, 0));
+          await tester.pump(const Duration(milliseconds: 600));
+        }
+      },
+    ),
+  );
+
+  testWidgets('earn', (tester) => root(tester, 'earn', tab: RootTab.earn));
+
+  testWidgets(
+    'earn-empty',
+    (tester) => root(tester, 'earn-empty', tab: RootTab.earn, earn: sampleOverview(empty: true)),
+  );
+
+  testWidgets(
+    'earn-not-open',
+    (tester) => root(tester, 'earn-not-open', tab: RootTab.earn, earn: sampleOverview(enabled: false, empty: true)),
+  );
+
+  Future<void> earnMove(
+    WidgetTester tester,
+    String name, {
+    EarnDirection direction = EarnDirection.into,
+    List<String> keys = const ['5'],
+    bool all = false,
+    bool slide = false,
+  }) async {
+    final move = EarnMoveCubit(
+      product: kamino,
+      direction: direction,
+      choices: direction == EarnDirection.into ? const [kamino, jupiter] : const [kamino],
+      availableCents: 5000,
+      earn: FakeEarn(),
+      balances: FakeBalances(),
+      signer: PasskeySendSigner(_Stamper()),
+      pollInterval: Duration.zero,
+    );
+    await _shot(
+      tester,
+      name,
+      Builder(
+        builder: (context) => ColoredBox(
+          color: Colors.black26,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 60),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+              child: Material(
+                color: context.colors.sheet,
+                child: SafeArea(top: false, child: EarnMoveScreen(onClose: () {})),
+              ),
+            ),
+          ),
+        ),
+      ),
+      providers: [BlocProvider<EarnMoveCubit>.value(value: move)],
+      drive: () async {
+        await CoinImages.ensure();
+        for (final key in keys) {
+          move.type(key);
+        }
+        if (all) move.useAll();
+        if (slide) await move.move();
+      },
+      settle: const Duration(milliseconds: 1600),
+      act: () async {},
+    );
+  }
+
+  testWidgets('earn-move', (tester) => earnMove(tester, 'earn-move', keys: const []));
+  testWidgets('earn-move-amount', (tester) => earnMove(tester, 'earn-move-amount'));
+  testWidgets(
+    'earn-withdraw',
+    (tester) => earnMove(tester, 'earn-withdraw', direction: EarnDirection.out, keys: const [], all: true),
+  );
+  testWidgets('earn-done', (tester) => earnMove(tester, 'earn-done', slide: true));
 
   for (final (index, name) in [(1, 'home-get-paid'), (2, 'home-cash-out')]) {
     testWidgets(name, (tester) async {
-      final home = HomeCubit(_Balances());
-      final activity = _activity();
-      await _shot(
+      await root(
         tester,
         name,
-        const HomeScreen(),
-        providers: [
-          BlocProvider<HomeCubit>.value(value: home),
-          BlocProvider<ActivityCubit>.value(value: activity),
-        ],
-        drive: () => Future.wait([home.refresh(), activity.refresh()]),
         act: () async {
           for (var i = 0; i < index; i++) {
             await tester.drag(find.byType(PageView), const Offset(-500, 0));

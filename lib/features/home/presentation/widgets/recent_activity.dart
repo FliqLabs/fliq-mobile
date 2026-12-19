@@ -14,6 +14,7 @@ import '../../../activity/domain/entities/activity_line.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../activity/presentation/widgets/activity_detail_sheet.dart';
 import '../../../activity/presentation/widgets/activity_row.dart';
+import '../../../root/presentation/screens/root_screen.dart';
 
 /// Home's Recent card: the newest four that finished, with See all opening Activity. It is always there: before the
 /// first one, it says so. Money still on its way sits under it in its own live card.
@@ -38,7 +39,7 @@ class RecentActivity extends StatelessWidget {
               Text('Recent', style: TextStyle(fontSize: 22, color: context.colors.textSecondary)),
               const Spacer(),
               Pressable(
-                onTap: () => context.push(Routes.activity),
+                onTap: () => RootTabs.select(context, RootTab.activity) ? null : context.push(Routes.activity),
                 child: Row(
                   children: [
                     Text('See all', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),

@@ -5,10 +5,12 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/coins/coin_scene.dart';
 import '../../../../core/widgets/logo_stack.dart';
 import '../../../../core/widgets/nigeria_flag.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../activity/domain/entities/activity_item.dart';
+import '../../../earn/domain/entities/earn_overview.dart';
 import '../../domain/entities/month_summary.dart';
 import 'balance_view.dart';
 
@@ -22,6 +24,8 @@ class HomeCards extends StatefulWidget {
     this.fliqName,
     this.nairaPerDollar,
     this.now,
+    this.earn,
+    this.onEarn,
   });
 
   static const height = 184.0;
@@ -34,6 +38,10 @@ class HomeCards extends StatefulWidget {
   final VoidCallback onSend;
   final VoidCallback onGetPaid;
   final DateTime? now;
+
+  /// Shown as a card once Earn is open to the account.
+  final EarnOverview? earn;
+  final VoidCallback? onEarn;
 
   @override
   State<HomeCards> createState() => _HomeCardsState();
@@ -61,6 +69,12 @@ class _HomeCardsState extends State<HomeCards> {
       onTap: widget.onSend,
       child: _CashOutCard(nairaPerDollar: widget.nairaPerDollar),
     ),
+    if (widget.earn case final earn? when earn.enabled)
+      Pressable(
+        scale: 0.98,
+        onTap: widget.onEarn,
+        child: _EarnCard(earn: earn, hidden: widget.hidesBalance),
+      ),
   ];
 
   @override
@@ -179,7 +193,14 @@ class _MonthCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('In this $month', style: TextStyle(fontSize: 15, color: context.colors.textTertiary)),
+              Flexible(
+                child: Text(
+                  'In this $month',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, color: context.colors.textTertiary),
+                ),
+              ),
               const SizedBox(width: 8),
               _chip(context, hidden ? 'Out ${BalanceView.hidden}' : 'Out \$${_dollars.format(summary.moneyOut)}'),
             ],
@@ -396,6 +417,62 @@ class _CashOutCard extends StatelessWidget {
                 ],
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Before anything is in, the best rate on offer. After, what is earning and what it has made.
+class _EarnCard extends StatelessWidget {
+  const _EarnCard({required this.earn, required this.hidden});
+
+  final EarnOverview earn;
+  final bool hidden;
+
+  static String titleOf(EarnOverview earn, {required bool hidden}) => !earn.hasMoney
+      ? 'Earn on your dollars'
+      : hidden
+      ? 'Earning'
+      : '\$${Money.fromCents(earn.balanceCents)} earning';
+
+  static String detailOf(EarnOverview earn, {required bool hidden}) => !earn.hasMoney
+      ? 'Up to ${EarnRate.percent(earn.bestApy ?? '0')} a year'
+      : hidden
+      ? '${EarnRate.percent(earn.apy)} a year'
+      : '+\$${Money.fromCents(earn.earnedCents)} at ${EarnRate.percent(earn.apy)} a year';
+
+  @override
+  Widget build(BuildContext context) {
+    return _CardStyle(
+      tint: context.colors.confirmed,
+      strength: 0.3,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  titleOf(earn, hidden: hidden),
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  detailOf(earn, hidden: hidden),
+                  style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 140,
+            child: CoinScene(
+              still: 4,
+              draw: (canvas, size, t) => paintCoins(canvas, CoinStacks(size: size, radius: 19).coins(t)),
+            ),
           ),
         ],
       ),

@@ -12,6 +12,8 @@ import '../../../../core/widgets/wordmark.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../add_money/presentation/widgets/add_money_choice.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
+import '../../../earn/presentation/cubit/earn_cubit.dart';
+import '../../../root/presentation/screens/root_screen.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/arrival_banner.dart';
 import '../widgets/balance_view.dart';
@@ -122,6 +124,8 @@ class _Cards extends StatelessWidget {
       nairaPerDollar: state.balance?.nairaPerDollar,
       onSend: () => _open(context, Routes.send),
       onGetPaid: () => _open(context, Routes.receive),
+      earn: context.watch<EarnCubit>().state.overview,
+      onEarn: () => RootTabs.select(context, RootTab.earn),
     );
   }
 }

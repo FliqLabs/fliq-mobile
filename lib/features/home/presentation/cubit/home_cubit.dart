@@ -39,6 +39,10 @@ final class HomeCubit extends Cubit<HomeState> {
   final BalanceRepository _balances;
   final Duration bannerTime;
   Timer? _banner;
+  var _ownMoney = false;
+
+  /// The next rise in the balance is the person's own money coming back (from Earn), not money arriving.
+  void expectOwnMoney() => _ownMoney = true;
 
   Future<void> refresh() async {
     emit(state.copyWith(isLoading: true));
@@ -46,7 +50,8 @@ final class HomeCubit extends Cubit<HomeState> {
     result.fold((failure) => emit(state.copyWith(isLoading: false, error: failure.message)), (balance) {
       final before = double.tryParse(state.balance?.usd ?? '');
       final gained = (double.tryParse(balance.usd) ?? 0) - (before ?? 0);
-      final arrived = before != null && gained >= 0.01;
+      final arrived = before != null && gained >= 0.01 && !_ownMoney;
+      if (before != null && gained >= 0.01) _ownMoney = false;
       emit(state.copyWith(isLoading: false, balance: balance, arrivedUsd: arrived ? () => gained : null));
       if (arrived) {
         _banner?.cancel();

@@ -24,6 +24,18 @@ abstract final class Money {
     return text.startsWith('-') ? -cents : cents;
   }
 
+  /// Whole cents from the API's decimal text, rounded down: a fraction of a cent can't be moved on its own.
+  static int wholeCents(String decimal) {
+    final match = _decimal.firstMatch(decimal.trim());
+    if (match == null || decimal.trim().startsWith('-')) return 0;
+    final fraction = (match.group(2) ?? '').padRight(2, '0').substring(0, 2);
+    return int.parse(match.group(1)!) * 100 + int.parse(fraction);
+  }
+
+  /// "1,234.50" from whole cents.
+  static String fromCents(int cents) =>
+      '${_whole.format(cents.abs() ~/ 100)}.${(cents.abs() % 100).toString().padLeft(2, '0')}';
+
   /// Whole units with thousands separators: 68816 is "68,816".
   static String grouped(int whole) => _whole.format(whole);
 
