@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'fliq_icon.dart';
+import 'glass_surface.dart';
 import 'pressable.dart';
 
 class PrimaryButton extends StatelessWidget {
@@ -35,17 +36,10 @@ class PrimaryButton extends StatelessWidget {
       (false, false) => BorderSide(color: context.colors.outlineStroke),
       (true, false) => BorderSide.none,
     };
-    return Pressable(
-      scale: 0.97,
-      onTap: enabled ? onPressed : null,
-      child: Container(
-        height: 54,
-        width: double.infinity,
-        alignment: Alignment.center,
-        decoration: ShapeDecoration(
-          color: dim ? Colors.transparent : (filled ? context.colors.inverse : context.colors.glassFill),
-          shape: RoundedRectangleBorder(borderRadius: radius, side: side),
-        ),
+    final content = SizedBox(
+      height: 54,
+      width: double.infinity,
+      child: Center(
         child: isLoading
             ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: foreground))
             : Row(
@@ -59,6 +53,27 @@ class PrimaryButton extends StatelessWidget {
                 ],
               ),
       ),
+    );
+    final c = context.colors;
+    return Pressable(
+      scale: 0.97,
+      onTap: enabled ? onPressed : null,
+      // Glass as on the iPhone: tinted for the main action (dark in light mode, bright in dark), clear with an outline
+      // for the other. A button that can't be pressed is just its outline.
+      child: dim
+          ? DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: RoundedRectangleBorder(borderRadius: radius, side: side),
+              ),
+              child: content,
+            )
+          : GlassSurface(
+              borderRadius: radius,
+              tint: filled ? c.primaryGlass : c.clearGlass,
+              outline: filled ? null : c.wash(0.35),
+              highlight: filled ? (c.isDark ? 0.35 : 0.22) : 0.3,
+              child: content,
+            ),
     );
   }
 }
