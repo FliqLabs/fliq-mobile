@@ -34,13 +34,13 @@ class AmountStep extends StatelessWidget {
         const Spacer(),
         Text(
           dollars ? 'You send' : 'They receive',
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 10),
         HeroAmount(
           symbol: dollars ? '\$' : country.symbol,
           value: state.amount.isEmpty ? '0' : _grouped(state.amount),
-          color: state.amount.isEmpty ? AppColors.textDisabled : AppColors.textPrimary,
+          color: state.amount.isEmpty ? context.colors.textDisabled : context.colors.textPrimary,
         ),
         const SizedBox(height: 10),
         Pressable(
@@ -51,15 +51,15 @@ class AmountStep extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.swap_vert_rounded, size: 16, color: AppColors.textSecondary),
+                Icon(Icons.swap_vert_rounded, size: 16, color: context.colors.textSecondary),
                 const SizedBox(width: 6),
                 Text(
                   dollars ? 'They receive ' : 'You send ',
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
                 ),
                 Text(
                   other,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
                 ),
               ],
             ),
@@ -70,7 +70,7 @@ class AmountStep extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Text(
               '\$1 = ${LocalMoney.rate(country.symbol, rate.perDollarE4)}',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
             ),
           ),
         const SizedBox(height: 8),
@@ -84,7 +84,10 @@ class AmountStep extends StatelessWidget {
                     : state.isOverBalance
                     ? 'More than the ${Money.dollars(DollarAmount.decimal(available))} in your balance'
                     : 'In your balance ${Money.dollars(DollarAmount.decimal(available))}',
-                style: TextStyle(fontSize: 14, color: state.isOverBalance ? AppColors.warning : AppColors.textTertiary),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: state.isOverBalance ? context.colors.warning : context.colors.textTertiary,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -97,12 +100,12 @@ class AmountStep extends StatelessWidget {
                   height: 28,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
-                  decoration: const ShapeDecoration(
-                    shape: StadiumBorder(side: BorderSide(color: AppColors.hairline)),
+                  decoration: ShapeDecoration(
+                    shape: StadiumBorder(side: BorderSide(color: context.colors.hairline)),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Max',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
                   ),
                 ),
               ),
@@ -123,7 +126,7 @@ class AmountStep extends StatelessWidget {
             child: Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
         PrimaryButton(

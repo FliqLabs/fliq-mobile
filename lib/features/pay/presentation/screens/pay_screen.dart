@@ -73,18 +73,21 @@ class _Amount extends StatelessWidget {
         const Spacer(),
         Text(
           '${_firstName(state.payee)} receives',
-          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 12),
         HeroAmount(
           symbol: '\$',
           value: value,
-          color: state.amount.isEmpty ? AppColors.textDisabled : AppColors.textPrimary,
+          color: state.amount.isEmpty ? context.colors.textDisabled : context.colors.textPrimary,
         ),
         const SizedBox(height: 12),
         Text(
           available == null ? ' ' : 'You have ${Money.dollars(DollarAmount.decimal(available))}',
-          style: TextStyle(fontSize: 14, color: state.isOverBalance ? AppColors.warning : AppColors.textTertiary),
+          style: TextStyle(
+            fontSize: 14,
+            color: state.isOverBalance ? context.colors.warning : context.colors.textTertiary,
+          ),
         ),
         const SizedBox(height: 16),
         Row(
@@ -100,7 +103,7 @@ class _Amount extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Text(
                       Money.dollars(DollarAmount.decimal(cents)).replaceFirst('.00', ''),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
                     ),
                   ),
                 ),
@@ -120,7 +123,7 @@ class _Amount extends StatelessWidget {
             child: Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
         PrimaryButton(
@@ -159,7 +162,7 @@ class _Review extends StatelessWidget {
                 '${Names.titleCase(draft.toName)} receives',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
               ),
             ),
           ],
@@ -172,7 +175,7 @@ class _Review extends StatelessWidget {
         Text(
           isBank ? 'usually in minutes · can take up to an hour' : 'instant · no fee',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 16, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 32),
         ReviewCard(draft: draft),
@@ -183,7 +186,7 @@ class _Review extends StatelessWidget {
             child: Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
         PrimaryButton(
@@ -224,14 +227,16 @@ class _Finished extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: failed ? AppColors.warning : (done ? AppColors.confirmed : AppColors.surfaceRaised),
+                  color: failed
+                      ? context.colors.warning
+                      : (done ? context.colors.confirmed : context.colors.surfaceRaised),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.black, width: 3),
+                  border: Border.all(color: context.colors.canvas, width: 3),
                 ),
                 child: Icon(
                   failed ? Icons.priority_high_rounded : (done ? Icons.check_rounded : Icons.schedule_rounded),
                   size: 14,
-                  color: done || failed ? Colors.black : AppColors.textPrimary,
+                  color: done || failed ? context.colors.canvas : context.colors.textPrimary,
                 ),
               ),
             ),
@@ -241,17 +246,17 @@ class _Finished extends StatelessWidget {
         HeroAmount(
           symbol: '\$',
           value: Money.dollars(draft.usd).substring(1),
-          color: failed ? AppColors.textTertiary : null,
+          color: failed ? context.colors.textTertiary : null,
         ),
         const SizedBox(height: 14),
         Text(
           failed ? "This send didn't go through" : (done ? 'Paid to $name' : 'On its way to $name'),
-          style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 16, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 4),
         Text(
           failed ? 'Nothing left your balance.' : state.payee.detail.split(' · ').first,
-          style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+          style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
         ),
         const Spacer(),
         PrimaryButton(label: 'Done', onPressed: () => context.go(Routes.home)),

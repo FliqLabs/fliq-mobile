@@ -22,9 +22,9 @@ class PeopleRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            child: Text('People', style: TextStyle(fontSize: 22, color: AppColors.textSecondary)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text('People', style: TextStyle(fontSize: 22, color: context.colors.textSecondary)),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -34,9 +34,9 @@ class PeopleRow extends StatelessWidget {
               children: [
                 _Person(
                   label: 'New',
-                  avatar: const Glass.circle(
+                  avatar: Glass.circle(
                     size: 56,
-                    child: Icon(Icons.add_rounded, size: 22, color: AppColors.textPrimary),
+                    child: Icon(Icons.add_rounded, size: 22, color: context.colors.textPrimary),
                   ),
                   onTap: () => onOpen(Routes.send),
                 ),
@@ -75,7 +75,7 @@ class _Person extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
           ),
         ],
       ),

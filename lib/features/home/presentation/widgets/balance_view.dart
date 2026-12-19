@@ -30,12 +30,12 @@ class BalanceView extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Balance', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                Text('Balance', style: TextStyle(fontSize: 14, color: context.colors.textSecondary)),
                 const SizedBox(width: 8),
                 Icon(
                   state.hidesBalance ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                   size: 16,
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ],
             ),
@@ -49,9 +49,9 @@ class BalanceView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              const Text(
+              Text(
                 '\$',
-                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w300, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w300, color: context.colors.textSecondary),
               ),
               const SizedBox(width: 2),
               Flexible(
@@ -60,9 +60,9 @@ class BalanceView extends StatelessWidget {
                   child: Text(
                     state.hidesBalance ? hidden : amount,
                     maxLines: 1,
-                    style: AppType.hero().copyWith(
+                    style: AppType.hero(context).copyWith(
                       letterSpacing: -0.8,
-                      color: balance == null ? AppColors.textDisabled : AppColors.textPrimary,
+                      color: balance == null ? context.colors.textDisabled : context.colors.textPrimary,
                     ),
                   ),
                 ),
@@ -75,7 +75,7 @@ class BalanceView extends StatelessWidget {
           Container(
             width: 200,
             height: 36,
-            decoration: const ShapeDecoration(color: AppColors.surface, shape: StadiumBorder()),
+            decoration: ShapeDecoration(color: context.colors.surface, shape: const StadiumBorder()),
           )
         else
           Glass(
@@ -83,14 +83,14 @@ class BalanceView extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text.rich(
               TextSpan(
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
                 children: [
                   if (balance!.hasMoneyOnTheWay && !state.hidesBalance) ...[
-                    TextSpan(text: Money.dollars(balance.onTheWayUsd), style: _value),
+                    TextSpan(text: Money.dollars(balance.onTheWayUsd), style: _value(context)),
                     const TextSpan(text: ' on the way · '),
                   ],
                   const TextSpan(text: '\$1 = '),
-                  TextSpan(text: Money.naira(rate), style: _value),
+                  TextSpan(text: Money.naira(rate), style: _value(context)),
                 ],
               ),
             ),
@@ -99,5 +99,6 @@ class BalanceView extends StatelessWidget {
     );
   }
 
-  static const _value = TextStyle(fontWeight: FontWeight.w500, color: AppColors.textPrimary);
+  static TextStyle _value(BuildContext context) =>
+      TextStyle(fontWeight: FontWeight.w500, color: context.colors.textPrimary);
 }

@@ -114,7 +114,7 @@ class _PersonScreenState extends State<PersonScreen> {
       children: [
         PersonAvatar(name: _name, photoUrl: _person.photoUrl, size: 56),
         const SizedBox(height: 8),
-        Text('@${_person.handle}', style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+        Text('@${_person.handle}', style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
         if (isEmpty && state.hasLoaded) ...[
           const SizedBox(height: 24),
           const Text('No payments yet', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -122,7 +122,7 @@ class _PersonScreenState extends State<PersonScreen> {
           Text(
             'Send $_name dollars like a message. It lands in seconds, with no fee.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
           ),
         ],
       ],
@@ -133,11 +133,11 @@ class _PersonScreenState extends State<PersonScreen> {
     final canSend = DollarAmount.cents(_amount.text) > 0;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.center,
-          colors: [Color(0x00000000), Color(0xD9000000)],
+          colors: [context.colors.canvas.withAlpha(0x00), context.colors.canvas.withAlpha(0xD9)],
         ),
       ),
       child: Column(
@@ -163,9 +163,13 @@ class _PersonScreenState extends State<PersonScreen> {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      const Text(
+                      Text(
                         '\$',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: context.colors.textSecondary,
+                        ),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -173,14 +177,14 @@ class _PersonScreenState extends State<PersonScreen> {
                           controller: _amount,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           onChanged: (_) => setState(() {}),
-                          cursorColor: AppColors.textPrimary,
+                          cursorColor: context.colors.textPrimary,
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: '0',
                             hintStyle: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textTertiary,
+                              color: context.colors.textTertiary,
                             ),
                             filled: false,
                             isCollapsed: true,
@@ -202,14 +206,14 @@ class _PersonScreenState extends State<PersonScreen> {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: canSend ? Colors.white : AppColors.glassFill,
+                    color: canSend ? context.colors.inverse : context.colors.glassFill,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.glassStroke),
+                    border: Border.all(color: context.colors.glassStroke),
                   ),
                   child: Icon(
                     Icons.arrow_upward_rounded,
                     size: 20,
-                    color: canSend ? Colors.black : AppColors.textTertiary,
+                    color: canSend ? context.colors.onInverse : context.colors.textTertiary,
                   ),
                 ),
               ),
@@ -229,7 +233,7 @@ class _PersonScreenState extends State<PersonScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
         ),
       ),
     ),

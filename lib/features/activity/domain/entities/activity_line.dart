@@ -238,7 +238,11 @@ final class ActivityLine extends Equatable {
           return line(
             steps: [
               sent,
-              const ActivityStep('Sent back to you', 'Your money is safe. Add it back to your balance from Home.', done: true),
+              const ActivityStep(
+                'Sent back to you',
+                'Your money is safe. Add it back to your balance from Home.',
+                done: true,
+              ),
             ],
             facts: [
               ('Status', 'Refunded to you'),
@@ -251,7 +255,12 @@ final class ActivityLine extends Equatable {
         if (missing) {
           return line(
             steps: [sent, const ActivityStep(notReceived, contactUs, done: false)],
-            facts: [('Status', statusText), ('You sent', sentToken ?? ''), ('Network', chain), ('Reference', item.refId)],
+            facts: [
+              ('Status', statusText),
+              ('You sent', sentToken ?? ''),
+              ('Network', chain),
+              ('Reference', item.refId),
+            ],
           );
         }
         return line(
@@ -419,7 +428,10 @@ final class ActivityLine extends Equatable {
     final left = ActivityStep('Left your balance', time(date), done: true);
     final landed = time(date.add(Duration(seconds: seconds ?? 0)));
     return switch (outcome) {
-      ActivityOutcome.done => [left, ActivityStep('Paid into ${bank ?? 'the account'} by $provider', landed, done: true)],
+      ActivityOutcome.done => [
+        left,
+        ActivityStep('Paid into ${bank ?? 'the account'} by $provider', landed, done: true),
+      ],
       ActivityOutcome.refunded => [
         left,
         ActivityStep(

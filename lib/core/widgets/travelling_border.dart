@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class TravellingBorder extends StatefulWidget {
   const TravellingBorder({super.key, required this.tint});
 
@@ -40,7 +42,7 @@ class _TravellingBorderState extends State<TravellingBorder> with SingleTickerPr
         child: AnimatedBuilder(
           animation: _lap,
           builder: (context, _) => CustomPaint(
-            painter: _Border(tint: widget.tint, turn: _lap.value, comet: !still),
+            painter: _Border(tint: widget.tint, head: context.colors.textPrimary, turn: _lap.value, comet: !still),
           ),
         ),
       ),
@@ -49,9 +51,10 @@ class _TravellingBorderState extends State<TravellingBorder> with SingleTickerPr
 }
 
 class _Border extends CustomPainter {
-  const _Border({required this.tint, required this.turn, required this.comet});
+  const _Border({required this.tint, required this.head, required this.turn, required this.comet});
 
   final Color tint;
+  final Color head;
   final double turn;
   final bool comet;
 
@@ -68,7 +71,7 @@ class _Border extends CustomPainter {
     );
     if (!comet) return;
     final shader = SweepGradient(
-      colors: [Colors.transparent, Colors.transparent, tint.withValues(alpha: 0.9), Colors.white, Colors.transparent],
+      colors: [Colors.transparent, Colors.transparent, tint.withValues(alpha: 0.9), head, Colors.transparent],
       stops: const [0, 0.62, 0.86, 0.97, 1],
       transform: GradientRotation(turn * 2 * pi),
     ).createShader(rect);
@@ -83,5 +86,5 @@ class _Border extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Border old) => old.turn != turn || old.tint != tint || old.comet != comet;
+  bool shouldRepaint(_Border old) => old.turn != turn || old.tint != tint || old.head != head || old.comet != comet;
 }

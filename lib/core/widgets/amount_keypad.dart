@@ -30,14 +30,14 @@ class AmountKeypad extends StatelessWidget {
                   '<' => _Key(
                     onTap: onDelete,
                     onLongPress: onClear,
-                    child: const Icon(Icons.backspace_outlined, size: 26, color: AppColors.textPrimary),
+                    child: Icon(Icons.backspace_outlined, size: 26, color: context.colors.textPrimary),
                   ),
                   '.' when !allowsDecimal => const SizedBox(height: 62),
                   _ => _Key(
                     onTap: () => onKey(key),
                     child: Text(
                       key,
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w300, color: AppColors.textPrimary),
+                      style: TextStyle(fontSize: 32, fontWeight: FontWeight.w300, color: context.colors.textPrimary),
                     ),
                   ),
                 },
@@ -83,7 +83,7 @@ class _KeyState extends State<_Key> {
             child: Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(color: AppColors.pressHalo, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: context.colors.pressHalo, shape: BoxShape.circle),
             ),
           ),
           AnimatedScale(scale: _down ? 0.94 : 1, duration: const Duration(milliseconds: 100), child: widget.child),

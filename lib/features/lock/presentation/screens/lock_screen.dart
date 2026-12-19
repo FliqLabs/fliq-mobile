@@ -94,9 +94,9 @@ class _LockScreenState extends State<LockScreen> {
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Sign back in with your passkey. Your money and your name stay yours.',
-                style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
               ),
               const SizedBox(height: 20),
               PrimaryButton(
@@ -123,7 +123,7 @@ class _LockScreenState extends State<LockScreen> {
     final stuck = state.usesBiometrics && !state.hasPasscode && !state.canAuthenticate;
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppColors.onboardingGround),
+        decoration: BoxDecoration(gradient: context.colors.onboardingGround),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -132,9 +132,9 @@ class _LockScreenState extends State<LockScreen> {
                 const Spacer(),
                 const Wordmark(size: 40),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'fliq is locked',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
                 ),
                 if (state.hasPasscode) ...[
                   const SizedBox(height: 40),
@@ -142,7 +142,7 @@ class _LockScreenState extends State<LockScreen> {
                   const SizedBox(height: 14),
                   SizedBox(
                     height: 20,
-                    child: Text(_status(), style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+                    child: Text(_status(), style: TextStyle(fontSize: 14, color: context.colors.warning)),
                   ),
                 ],
                 const Spacer(),
@@ -158,7 +158,7 @@ class _LockScreenState extends State<LockScreen> {
                     onPressed: _confirmForgot,
                     child: Text(
                       state.hasPasscode ? 'Forgot passcode?' : "Can't unlock?",
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
                     ),
                   ),
                 ],
@@ -176,8 +176,8 @@ class PrivacyCover extends StatelessWidget {
   const PrivacyCover({super.key});
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(gradient: AppColors.onboardingGround),
-    child: Center(child: Wordmark(size: 40)),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(gradient: context.colors.onboardingGround),
+    child: const Center(child: Wordmark(size: 40)),
   );
 }

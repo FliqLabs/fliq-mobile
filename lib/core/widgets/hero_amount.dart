@@ -20,13 +20,13 @@ class HeroAmount extends StatelessWidget {
     children: [
       Text(
         symbol,
-        style: TextStyle(fontSize: size * 0.47, fontWeight: FontWeight.w300, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: size * 0.47, fontWeight: FontWeight.w300, color: context.colors.textSecondary),
       ),
       const SizedBox(width: 4),
       Flexible(
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(value, maxLines: 1, style: AppType.hero(size).copyWith(color: color)),
+          child: Text(value, maxLines: 1, style: AppType.hero(context, size).copyWith(color: color)),
         ),
       ),
       ?trailing,

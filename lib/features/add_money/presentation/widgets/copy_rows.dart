@@ -46,11 +46,11 @@ class _CopyRowState extends State<CopyRow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.label, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+              Text(widget.label, style: TextStyle(fontSize: 14, color: context.colors.textSecondary)),
               const SizedBox(height: 4),
               Text(
                 widget.value,
-                style: const TextStyle(fontSize: 17, color: AppColors.textPrimary, fontFeatures: AppType.tabular),
+                style: TextStyle(fontSize: 17, color: context.colors.textPrimary, fontFeatures: AppType.tabular),
               ),
             ],
           ),
@@ -62,7 +62,7 @@ class _CopyRowState extends State<CopyRow> {
             child: Icon(
               _copied ? Icons.check_rounded : Icons.copy_rounded,
               size: 20,
-              color: _copied ? AppColors.confirmed : AppColors.textSecondary,
+              color: _copied ? context.colors.confirmed : context.colors.textSecondary,
             ),
           ),
         ),
@@ -82,11 +82,11 @@ class SummaryRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
     child: Row(
       children: [
-        Text(label, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
         const Spacer(),
         Text(
           value,
-          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, fontFeatures: AppType.tabular),
+          style: TextStyle(fontSize: 15, color: context.colors.textPrimary, fontFeatures: AppType.tabular),
         ),
       ],
     ),

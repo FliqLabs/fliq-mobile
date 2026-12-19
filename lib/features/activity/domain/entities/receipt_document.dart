@@ -121,7 +121,10 @@ final class ReceiptDocument extends Equatable {
           ? ExplorerProof(Uri.parse('https://nearblocks.io/txns/$hash'), network: 'NEAR')
           : line.bankReference == null
           ? null
-          : BankProof(line.bankReference!, label: value('Bank reference') == null ? 'NIP session ID' : 'Bank reference'),
+          : BankProof(
+              line.bankReference!,
+              label: value('Bank reference') == null ? 'NIP session ID' : 'Bank reference',
+            ),
     );
   }
 

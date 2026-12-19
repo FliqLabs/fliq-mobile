@@ -30,8 +30,8 @@ class ActivityScreen extends StatelessWidget {
     return FliqScreen(
       body: BlocBuilder<ActivityCubit, ActivityState>(
         builder: (context, state) => RefreshIndicator(
-          color: Colors.white,
-          backgroundColor: AppColors.surface,
+          color: context.colors.textPrimary,
+          backgroundColor: context.colors.surface,
           onRefresh: cubit.refresh,
           child: NotificationListener<ScrollNotification>(
             onNotification: (scroll) {
@@ -68,7 +68,7 @@ class ActivityScreen extends StatelessWidget {
                         for (final (title, lines) in days(state.lines)) ...[
                           Padding(
                             padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
-                            child: Text(title, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                            child: Text(title, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
                           ),
                           for (final line in lines)
                             Padding(
@@ -84,7 +84,7 @@ class ActivityScreen extends StatelessWidget {
                         if (state.error case final error?)
                           Padding(
                             padding: const EdgeInsets.only(top: 16),
-                            child: Text(error, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+                            child: Text(error, style: TextStyle(fontSize: 14, color: context.colors.warning)),
                           ),
                       ],
                     ),
@@ -108,7 +108,7 @@ class _Loading extends StatelessWidget {
         Container(
           height: 68,
           margin: const EdgeInsets.only(bottom: 8),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(18)),
         ),
     ],
   );
@@ -126,16 +126,16 @@ class _Empty extends StatelessWidget {
       Container(
         width: 64,
         height: 64,
-        decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-        child: const Icon(Icons.history_rounded, size: 29, color: AppColors.textTertiary),
+        decoration: BoxDecoration(color: context.colors.surface, shape: BoxShape.circle),
+        child: Icon(Icons.history_rounded, size: 29, color: context.colors.textTertiary),
       ),
       const SizedBox(height: 14),
       const Text('Nothing yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
       const SizedBox(height: 14),
-      const Text(
+      Text(
         'Your first receipt lands here.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
       ),
       const Spacer(),
       PrimaryButton(label: 'Receive', onPressed: onReceive),

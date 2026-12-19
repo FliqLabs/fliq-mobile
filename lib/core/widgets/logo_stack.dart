@@ -22,7 +22,7 @@ class LogoStack extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.surfaceRaised),
+                  border: Border.all(color: context.colors.surfaceRaised),
                 ),
                 child: ClipOval(
                   child: Image.asset(asset, width: size, height: size, fit: BoxFit.cover),

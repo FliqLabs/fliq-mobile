@@ -49,7 +49,7 @@ class _NewPasscodeScreenState extends State<NewPasscodeScreen> {
         const SizedBox(height: 8),
         Text(
           _mismatch ? "Those didn't match. Start again." : 'Six digits to open fliq.',
-          style: TextStyle(fontSize: 15, color: _mismatch ? AppColors.warning : AppColors.textSecondary),
+          style: TextStyle(fontSize: 15, color: _mismatch ? context.colors.warning : context.colors.textSecondary),
         ),
         const SizedBox(height: 40),
         PasscodeField(onComplete: _typed),

@@ -65,7 +65,7 @@ class DevicesScreen extends StatelessWidget {
                       trailing: switch (state.thisPhone!) {
                         ThisPhone.active => _TextAction(
                           'Turn off',
-                          color: AppColors.danger,
+                          color: context.colors.danger,
                           onTap: state.isWorking ? null : () => _confirmTurnOff(context, cubit),
                         ),
                         ThisPhone.notSetUp => _TextAction('Set up', onTap: state.isWorking ? null : cubit.setUp),
@@ -92,17 +92,17 @@ class DevicesScreen extends StatelessWidget {
                             ? const _Dot()
                             : _TextAction(
                                 'Sign out',
-                                color: AppColors.danger,
+                                color: context.colors.danger,
                                 onTap: state.isWorking ? null : () => _confirmSignOut(context, cubit, session),
                               ),
                       ),
                 ],
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                 child: Text(
                   "Sign out a phone you no longer have. It can't open fliq or start a send after that.",
-                  style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                  style: TextStyle(fontSize: 12, color: context.colors.textTertiary),
                 ),
               ),
               if (state.message case final message?) WarningText(message),
@@ -147,7 +147,7 @@ class DevicesScreen extends StatelessWidget {
             children: [
               Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              Text(detail, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+              Text(detail, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
               const SizedBox(height: 20),
               PrimaryButton(
                 label: action,
@@ -187,11 +187,14 @@ class _Row extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(fontSize: 15, color: note == null && icon == null ? AppColors.textSecondary : null),
+                style: TextStyle(
+                  fontSize: 15,
+                  color: note == null && icon == null ? context.colors.textSecondary : null,
+                ),
               ),
               if (note != null) ...[
                 const SizedBox(height: 2),
-                Text(note!, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                Text(note!, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
               ],
             ],
           ),
@@ -203,11 +206,11 @@ class _Row extends StatelessWidget {
 }
 
 class _TextAction extends StatelessWidget {
-  const _TextAction(this.label, {required this.onTap, this.color = AppColors.textPrimary});
+  const _TextAction(this.label, {required this.onTap, this.color});
 
   final String label;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => TextButton(
@@ -215,7 +218,7 @@ class _TextAction extends StatelessWidget {
     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(0, 36)),
     child: Text(
       label,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: color),
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: color ?? context.colors.textPrimary),
     ),
   );
 }
@@ -228,6 +231,6 @@ class _Dot extends StatelessWidget {
     width: 6,
     height: 6,
     margin: const EdgeInsets.symmetric(horizontal: 10),
-    decoration: const BoxDecoration(color: AppColors.confirmed, shape: BoxShape.circle),
+    decoration: BoxDecoration(color: context.colors.confirmed, shape: BoxShape.circle),
   );
 }

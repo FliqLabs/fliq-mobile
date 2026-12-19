@@ -35,16 +35,16 @@ class SheetRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
                 ),
                 const SizedBox(height: 3),
-                Text(detail, maxLines: 2, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                Text(detail, maxLines: 2, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
               ],
             ),
           ),
           const SizedBox(width: 8),
           ?trailing,
-          const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textTertiary),
+          Icon(Icons.chevron_right_rounded, size: 22, color: context.colors.textTertiary),
         ],
       ),
     ),
@@ -56,5 +56,5 @@ class SheetDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Container(height: 1, margin: const EdgeInsets.only(left: 76), color: AppColors.listDivider);
+      Container(height: 1, margin: const EdgeInsets.only(left: 76), color: context.colors.listDivider);
 }

@@ -37,7 +37,7 @@ class _PayByCountdownState extends State<PayByCountdown> {
     return Text(
       text,
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 14, color: left.isNegative ? AppColors.warning : AppColors.textSecondary),
+      style: TextStyle(fontSize: 14, color: left.isNegative ? context.colors.warning : context.colors.textSecondary),
     );
   }
 }

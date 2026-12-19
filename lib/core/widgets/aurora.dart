@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class Aurora extends StatefulWidget {
   const Aurora({super.key, this.accent, this.strength = 1});
 
@@ -36,7 +38,8 @@ class _AuroraState extends State<Aurora> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final strength = widget.strength;
+    // On a white ground the glow is softer, so text over it keeps its contrast.
+    final strength = context.colors.isDark ? widget.strength : widget.strength * 0.5;
     return IgnorePointer(
       child: ExcludeSemantics(
         child: Transform.translate(

@@ -22,10 +22,10 @@ class ChainLogo extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
       child: Text(
         source.chain.substring(0, 1),
-        style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+        style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
       ),
     );
   }

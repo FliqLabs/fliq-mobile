@@ -25,11 +25,13 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
     final dim = !enabled && !isLoading;
-    final foreground = dim ? AppColors.textDisabled : (filled ? Colors.black : AppColors.textPrimary);
+    final foreground = dim
+        ? context.colors.textDisabled
+        : (filled ? context.colors.onInverse : context.colors.textPrimary);
     final radius = BorderRadius.circular(capsule ? 27 : 14);
     final side = switch ((filled, dim)) {
-      (_, true) => const BorderSide(color: AppColors.strokeDisabled),
-      (false, false) => const BorderSide(color: AppColors.outlineStroke),
+      (_, true) => BorderSide(color: context.colors.strokeDisabled),
+      (false, false) => BorderSide(color: context.colors.outlineStroke),
       (true, false) => BorderSide.none,
     };
     return Pressable(
@@ -40,7 +42,7 @@ class PrimaryButton extends StatelessWidget {
         width: double.infinity,
         alignment: Alignment.center,
         decoration: ShapeDecoration(
-          color: dim ? Colors.transparent : (filled ? Colors.white : AppColors.glassFill),
+          color: dim ? Colors.transparent : (filled ? context.colors.inverse : context.colors.glassFill),
           shape: RoundedRectangleBorder(borderRadius: radius, side: side),
         ),
         child: isLoading

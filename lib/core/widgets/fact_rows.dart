@@ -18,7 +18,7 @@ class FactGroup extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 20, color: AppColors.textSecondary),
+              Icon(icon, size: 20, color: context.colors.textSecondary),
               const SizedBox(width: 12),
               Expanded(child: Text(text, style: const TextStyle(fontSize: 14, height: 1.35))),
             ],
@@ -55,7 +55,7 @@ class StatusHeader extends StatelessWidget {
           child: Text(
             detail,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, height: 1.4, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 15, height: 1.4, color: context.colors.textSecondary),
           ),
         ),
       ],
@@ -75,7 +75,7 @@ class WarningText extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 13, color: AppColors.warning),
+      style: TextStyle(fontSize: 13, color: context.colors.warning),
     ),
   );
 }

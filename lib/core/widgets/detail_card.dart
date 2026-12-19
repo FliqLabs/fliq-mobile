@@ -12,13 +12,13 @@ class DetailCard extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(16),
     child: ColoredBox(
-      color: AppColors.surface,
+      color: context.colors.surface,
       child: Column(
         children: [
           for (final (index, row) in rows.indexed)
             DecoratedBox(
               decoration: BoxDecoration(
-                border: index == rows.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.rowDivider)),
+                border: index == rows.length - 1 ? null : Border(bottom: BorderSide(color: context.colors.rowDivider)),
               ),
               child: row,
             ),
@@ -40,7 +40,7 @@ class DetailRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
     child: Row(
       children: [
-        Text(label, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -51,7 +51,7 @@ class DetailRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
-              color: valueColor ?? AppColors.textPrimary,
+              color: valueColor ?? context.colors.textPrimary,
               fontFeatures: AppType.tabular,
             ),
           ),

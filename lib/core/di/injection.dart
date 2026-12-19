@@ -87,6 +87,7 @@ import '../passkey/passkey_ceremony.dart';
 import '../passkey/passkey_memory.dart';
 import '../passkey/passkey_stamper.dart';
 import '../passkey/send_signer.dart';
+import '../theme/appearance.dart';
 
 final getIt = GetIt.instance;
 
@@ -95,6 +96,7 @@ void configureDependencies({
   SessionStore? sessions,
   ActivityCache? activityCache,
   LockStore? lockStore,
+  AppearanceStore? appearanceStore,
   Biometrics? biometrics,
   DeviceSendKey? deviceSendKey,
   DeviceKeyMemory? deviceKeyMemory,
@@ -169,6 +171,8 @@ void configureDependencies({
     ..registerFactoryParam<RequestCubit, PaymentRequest?, void>((opened, _) => RequestCubit(getIt(), opened: opened))
     ..registerFactory(() => RequestsCubit(getIt()))
     ..registerFactory(() => PayLinkCubit(getIt()))
+    ..registerLazySingleton<AppearanceStore>(() => appearanceStore ?? SecureAppearanceStore())
+    ..registerLazySingleton(() => AppearanceCubit(getIt()))
     ..registerLazySingleton<LockStore>(() => lockStore ?? SecureLockStore())
     ..registerLazySingleton<Biometrics>(() => biometrics ?? DeviceBiometrics())
     ..registerLazySingleton<RecentsPrivacy>(ChannelRecentsPrivacy.new)

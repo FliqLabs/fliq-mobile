@@ -13,7 +13,7 @@ class Wordmark extends StatelessWidget {
       fontSize: size,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.02 * size,
-      color: AppColors.textPrimary,
+      color: context.colors.textPrimary,
       height: 1,
     );
     final dot = size * 0.27;

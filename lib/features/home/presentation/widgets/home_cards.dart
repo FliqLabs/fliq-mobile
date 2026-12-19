@@ -114,7 +114,7 @@ class _HomeCardsState extends State<HomeCards> {
                 width: index == _page ? 16 : 6,
                 height: 6,
                 decoration: ShapeDecoration(
-                  color: index == _page ? AppColors.textPrimary : AppColors.textTertiary,
+                  color: index == _page ? context.colors.textPrimary : context.colors.textTertiary,
                   shape: const StadiumBorder(),
                 ),
               ),
@@ -138,20 +138,20 @@ class _CardStyle extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: const Color(0x0FFFFFFF)),
+        border: Border.all(color: context.colors.ink(0x0F)),
         gradient: RadialGradient(
           center: Alignment.topRight,
           radius: 1.3,
           colors: [
             tint.withValues(alpha: strength),
-            AppColors.surface.withValues(alpha: 0),
+            context.colors.surface.withValues(alpha: 0),
           ],
         ),
       ),
       child: DefaultTextStyle.merge(
-        style: const TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: context.colors.textPrimary),
         child: child,
       ),
     );
@@ -179,9 +179,9 @@ class _MonthCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('In this $month', style: const TextStyle(fontSize: 15, color: AppColors.textTertiary)),
+              Text('In this $month', style: TextStyle(fontSize: 15, color: context.colors.textTertiary)),
               const SizedBox(width: 8),
-              _chip(hidden ? 'Out ${BalanceView.hidden}' : 'Out \$${_dollars.format(summary.moneyOut)}'),
+              _chip(context, hidden ? 'Out ${BalanceView.hidden}' : 'Out \$${_dollars.format(summary.moneyOut)}'),
             ],
           ),
           const SizedBox(height: 4),
@@ -201,7 +201,7 @@ class _MonthCard extends StatelessWidget {
                             children: [
                               TextSpan(
                                 text: moneyIn.substring(dot),
-                                style: const TextStyle(color: AppColors.textTertiary),
+                                style: TextStyle(color: context.colors.textTertiary),
                               ),
                             ],
                           ),
@@ -215,12 +215,12 @@ class _MonthCard extends StatelessWidget {
                 children: [
                   Text(
                     hidden ? BalanceView.hidden : Money.naira(summary.cashedOutNaira.toDouble()),
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     summary.cashOuts == 1 ? 'cashed out · 1 time' : 'cashed out · ${summary.cashOuts} times',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                    style: TextStyle(fontSize: 12, color: context.colors.textTertiary),
                   ),
                 ],
               ),
@@ -236,18 +236,18 @@ class _MonthCard extends StatelessWidget {
     );
   }
 
-  Widget _chip(String title) => Container(
+  Widget _chip(BuildContext context, String title) => Container(
     height: 22,
     padding: const EdgeInsets.symmetric(horizontal: 8),
-    decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(7)),
+    decoration: BoxDecoration(color: context.colors.ink(0x14), borderRadius: BorderRadius.circular(7)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.north_east_rounded, size: 10, color: AppColors.textSecondary),
+        Icon(Icons.north_east_rounded, size: 10, color: context.colors.textSecondary),
         const SizedBox(width: 4),
         Text(
           title,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
         ),
       ],
     ),
@@ -278,17 +278,18 @@ class _MonthBars extends StatelessWidget {
                 barWidth,
                 box.maxHeight,
               ),
-              decoration: ShapeDecoration(color: _color(index, levels.length), shape: const StadiumBorder()),
+              decoration: ShapeDecoration(color: _color(context, index, levels.length), shape: const StadiumBorder()),
             ),
         ],
       ),
     );
   }
 
-  Color _color(int index, int today) {
-    if (index >= today) return const Color(0x12FFFFFF);
-    if (muted) return const Color(0x29FFFFFF);
-    return index == today - 1 ? AppColors.textPrimary : const Color(0x42FFFFFF);
+  Color _color(BuildContext context, int index, int today) {
+    final c = context.colors;
+    if (index >= today) return c.ink(0x12);
+    if (muted) return c.ink(0x29);
+    return index == today - 1 ? c.textPrimary : c.ink(0x42);
   }
 }
 
@@ -309,7 +310,7 @@ class _GetPaidCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text('Get paid by name', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                Text('Get paid by name', style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
                 const SizedBox(height: 6),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -320,10 +321,10 @@ class _GetPaidCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Anyone on fliq pays you in seconds, no fee.',
                   maxLines: 2,
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
                 ),
               ],
             ),
@@ -333,11 +334,11 @@ class _GetPaidCard extends StatelessWidget {
             width: 96,
             height: 96,
             decoration: BoxDecoration(
-              color: AppColors.glassFill,
+              color: context.colors.glassFill,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.glassStroke),
+              border: Border.all(color: context.colors.glassStroke),
             ),
-            child: const Icon(Icons.qr_code_2_rounded, size: 44, color: AppColors.textPrimary),
+            child: Icon(Icons.qr_code_2_rounded, size: 44, color: context.colors.textPrimary),
           ),
         ],
       ),
@@ -354,7 +355,7 @@ class _CashOutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final rate = nairaPerDollar;
     return _CardStyle(
-      tint: AppColors.confirmed,
+      tint: context.colors.confirmed,
       strength: 0.4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,7 +368,7 @@ class _CashOutCard extends StatelessWidget {
                 height: 30,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 alignment: Alignment.center,
-                decoration: const ShapeDecoration(color: Color(0x40000000), shape: StadiumBorder()),
+                decoration: ShapeDecoration(color: context.colors.frostChip, shape: const StadiumBorder()),
                 child: Text(
                   rate == null ? 'Live naira rate' : '\$1 = ${Money.naira(rate)}',
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -378,15 +379,15 @@ class _CashOutCard extends StatelessWidget {
           const Spacer(),
           const Text('Send to any Nigerian bank', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Text(
                   'Just paste the account number.',
-                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
                 ),
               ),
-              LogoStack(
+              const LogoStack(
                 size: 22,
                 assets: [
                   'assets/logos/banks/opay.png',

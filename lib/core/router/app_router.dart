@@ -88,10 +88,7 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
   refreshListenable: BlocListenable(session),
   redirect: _redirect(session, pending ?? PendingLink()),
   routes: [
-    GoRoute(
-      path: Routes.loading,
-      builder: (_, _) => const Scaffold(backgroundColor: Colors.black),
-    ),
+    GoRoute(path: Routes.loading, builder: (_, _) => const Scaffold()),
     GoRoute(
       path: Routes.signIn,
       builder: (_, _) => BlocProvider(create: (_) => getIt<WelcomeCubit>(), child: const WelcomeScreen()),

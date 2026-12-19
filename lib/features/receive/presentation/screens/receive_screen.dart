@@ -132,10 +132,10 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       "We couldn't load your address. Try again in a moment.",
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.colors.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     PrimaryButton(label: 'Try again', filled: false, onPressed: () => unawaited(cubit.load())),
@@ -186,9 +186,9 @@ class _Address extends StatelessWidget {
             onTap: onChoose,
             child: Row(
               children: [
-                const Text(
+                Text(
                   'on the',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
                 ),
                 const SizedBox(width: 6),
                 ChainLogo(source: source),
@@ -202,7 +202,7 @@ class _Address extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.unfold_more_rounded, size: 18, color: AppColors.textSecondary),
+                Icon(Icons.unfold_more_rounded, size: 18, color: context.colors.textSecondary),
               ],
             ),
           ),
@@ -250,13 +250,13 @@ class _Address extends StatelessWidget {
                     data: address,
                     size: 132,
                     padding: EdgeInsets.zero,
-                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.white),
-                    dataModuleStyle: const QrDataModuleStyle(
+                    eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: context.colors.textPrimary),
+                    dataModuleStyle: QrDataModuleStyle(
                       dataModuleShape: QrDataModuleShape.square,
-                      color: Colors.white,
+                      color: context.colors.textPrimary,
                     ),
                   ),
-                  _ when state.addressClosed => const Icon(Icons.lock_rounded, size: 28, color: AppColors.textMuted),
+                  _ when state.addressClosed => Icon(Icons.lock_rounded, size: 28, color: context.colors.textMuted),
                   _ when state.isReserving => const Center(
                     child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                   ),
@@ -267,11 +267,11 @@ class _Address extends StatelessWidget {
           ),
         ),
         if (state.wallet?.canReceive == false)
-          const Padding(
-            padding: EdgeInsets.only(top: 14),
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
             child: Text(
               'Your account is still being set up. Try again in a minute.',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.warning),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.warning),
             ),
           ),
         if (state.deposit?.memo case final memo? when address != null)
@@ -279,7 +279,7 @@ class _Address extends StatelessWidget {
             padding: const EdgeInsets.only(top: 14),
             child: Text(
               'Memo $memo',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.warning),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.warning),
             ),
           ),
         const SizedBox(height: 18),
@@ -296,12 +296,12 @@ class _Address extends StatelessWidget {
             padding: const EdgeInsets.only(top: 18),
             child: Row(
               children: [
-                const Icon(Icons.arrow_circle_down_rounded, size: 18, color: AppColors.confirmed),
+                Icon(Icons.arrow_circle_down_rounded, size: 18, color: context.colors.confirmed),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     arrival,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.confirmed),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.confirmed),
                   ),
                 ),
               ],
@@ -310,22 +310,22 @@ class _Address extends StatelessWidget {
         if (problem != null)
           Padding(
             padding: const EdgeInsets.only(top: 18),
-            child: Text(problem, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+            child: Text(problem, style: TextStyle(fontSize: 14, color: context.colors.warning)),
           ),
         Padding(
           padding: const EdgeInsets.only(top: 18),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1),
-                child: Icon(Icons.warning_rounded, size: 16, color: AppColors.warning),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(Icons.warning_rounded, size: 16, color: context.colors.warning),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   state.note,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.warning),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.warning),
                 ),
               ),
             ],
@@ -345,17 +345,17 @@ class _AddressLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const quiet = TextStyle(fontSize: 15, color: AppColors.textSecondary);
+    final quiet = TextStyle(fontSize: 15, color: context.colors.textSecondary);
     final address = state.address;
     if (address == null) {
       if (state.addressClosed) {
-        return const Text(
+        return Text(
           'Closed',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
         );
       }
-      if (state.isReserving) return const Text('Getting your address…', style: quiet);
-      return const Text('Pick a network', style: quiet);
+      if (state.isReserving) return Text('Getting your address…', style: quiet);
+      return Text('Pick a network', style: quiet);
     }
     return Pressable(
       onTap: state.canCopy ? () => onCopy(address) : null,
@@ -365,14 +365,14 @@ class _AddressLine extends StatelessWidget {
             child: Text(
               ReceiveScreen.short(address),
               maxLines: 1,
-              style: const TextStyle(fontSize: 15, fontFamily: 'monospace', color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 15, fontFamily: 'monospace', color: context.colors.textSecondary),
             ),
           ),
           const SizedBox(width: 8),
           Icon(
             copied ? Icons.check_rounded : Icons.copy_rounded,
             size: 17,
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
             semanticLabel: copied ? 'Address copied' : 'Copy address',
           ),
         ],

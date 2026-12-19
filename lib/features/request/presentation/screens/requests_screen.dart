@@ -39,8 +39,8 @@ class RequestsScreen extends StatelessWidget {
             ? PrimaryButton(label: 'Request an amount', onPressed: () => context.pushReplacement(Routes.request))
             : null,
         body: RefreshIndicator(
-          color: Colors.white,
-          backgroundColor: AppColors.surface,
+          color: context.colors.textPrimary,
+          backgroundColor: context.colors.surface,
           onRefresh: cubit.load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -53,15 +53,15 @@ class RequestsScreen extends StatelessWidget {
                     Container(
                       height: 58,
                       margin: const EdgeInsets.only(top: 12),
-                      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+                      decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(18)),
                     ),
                 ],
                 RequestsLoad.failed => [
                   const SizedBox(height: 40),
-                  const Text(
+                  Text(
                     "We couldn't load your requests. Try again in a moment.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.colors.textSecondary),
                   ),
                   const SizedBox(height: 16),
                   PrimaryButton(label: 'Try again', filled: false, onPressed: () => unawaited(cubit.load())),
@@ -74,10 +74,10 @@ class RequestsScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Ask for an amount and share the link. Anyone can pay it from any chain.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
                   ),
                 ],
                 RequestsLoad.ready => [
@@ -109,9 +109,9 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final when = DayTitle.of(request.createdAt);
     final color = switch (request.state) {
-      RequestState.open => AppColors.textSecondary,
-      RequestState.paid => AppColors.confirmed,
-      RequestState.cancelled => AppColors.textTertiary,
+      RequestState.open => context.colors.textSecondary,
+      RequestState.paid => context.colors.confirmed,
+      RequestState.cancelled => context.colors.textTertiary,
     };
     return ListRow(
       title: Money.dollars(request.amount),

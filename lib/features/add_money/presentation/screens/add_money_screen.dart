@@ -72,14 +72,14 @@ class _Heading extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const SizedBox(height: 8),
-      const Text('Add money · Nigeria', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+      Text('Add money · Nigeria', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
       const SizedBox(height: 6),
-      const FittedBox(
+      FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
           'Add money by bank transfer',
           maxLines: 1,
-          style: TextStyle(fontSize: 32, letterSpacing: -0.8, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 32, letterSpacing: -0.8, color: context.colors.textPrimary),
         ),
       ),
       const SizedBox(height: 24),
@@ -125,17 +125,17 @@ class _Amount extends StatelessWidget {
               _Heading(reached: AddMoneyScreen.reached(state)),
               SoftCard(
                 children: [
-                  const Text('Amount in naira', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                  Text('Amount in naira', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
                   const SizedBox(height: 12),
                   HeroAmount(
                     symbol: '₦',
                     value: naira == null ? '0' : Money.naira(naira.toDouble()).substring(1),
                     size: 52,
-                    color: naira == null ? AppColors.textDisabled : null,
+                    color: naira == null ? context.colors.textDisabled : null,
                   ),
                   if (note != null) ...[
                     const SizedBox(height: 8),
-                    Text(note, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+                    Text(note, style: TextStyle(fontSize: 14, color: context.colors.warning)),
                   ],
                   const SizedBox(height: 22),
                   Row(
@@ -159,10 +159,10 @@ class _Amount extends StatelessWidget {
                     onPressed: state.canContinue ? cubit.start : null,
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Next you get a bank account for this deposit. Pay into it from any Nigerian bank app. '
                     'Up to ₦50,000 at a time.',
-                    style: AppType.body,
+                    style: AppType.body(context),
                   ),
                 ],
               ),
@@ -198,14 +198,17 @@ class _PresetChip extends StatelessWidget {
       duration: const Duration(milliseconds: 250),
       height: 44,
       alignment: Alignment.center,
-      decoration: ShapeDecoration(color: picked ? Colors.white : SoftCardColors.inset, shape: const StadiumBorder()),
+      decoration: ShapeDecoration(
+        color: picked ? context.colors.inverse : context.colors.softInset,
+        shape: const StadiumBorder(),
+      ),
       child: Text(
         title,
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           fontFeatures: AppType.tabular,
-          color: picked ? Colors.black : AppColors.textPrimary,
+          color: picked ? context.colors.onInverse : context.colors.textPrimary,
         ),
       ),
     ),
@@ -228,17 +231,17 @@ class _Paying extends StatelessWidget {
             Icon(
               received ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
               size: 18,
-              color: received ? AppColors.confirmed : AppColors.textSecondary,
+              color: received ? context.colors.confirmed : context.colors.textSecondary,
             ),
             const SizedBox(width: 10),
             Text(
               received ? 'Payment received' : 'Waiting for your transfer',
-              style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
             ),
           ],
         ),
         const SizedBox(height: 18),
-        const Text('Transfer exactly', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        Text('Transfer exactly', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
         const SizedBox(height: 2),
         Text(naira, style: const TextStyle(fontSize: 46, letterSpacing: -1.2, fontFeatures: AppType.tabular)),
         const SizedBox(height: 18),
@@ -253,12 +256,12 @@ class _Paying extends StatelessWidget {
         const SizedBox(height: 18),
         Text(
           'You get about ${Money.dollars(topUp.usd)} in your balance.',
-          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, fontFeatures: AppType.tabular),
+          style: TextStyle(fontSize: 15, color: context.colors.textPrimary, fontFeatures: AppType.tabular),
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Send from your own bank app, for exactly this amount. These details are for this deposit only.',
-          style: AppType.body,
+          style: AppType.body(context),
         ),
         if (!received) ...[const SizedBox(height: 10), PayByCountdown(payBy: topUp.payBy)],
         const SizedBox(height: 22),
@@ -268,7 +271,7 @@ class _Paying extends StatelessWidget {
           received
               ? 'Your dollars are on the way. You can leave this screen.'
               : 'Tap once your bank app shows the transfer as sent. We add it as soon as it lands.',
-          style: AppType.body,
+          style: AppType.body(context),
         ),
       ],
     );
@@ -294,17 +297,24 @@ class _Finished extends StatelessWidget {
         Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: delivered ? AppColors.confirmed : AppColors.warning, shape: BoxShape.circle),
-          child: Icon(delivered ? Icons.check_rounded : Icons.priority_high_rounded, size: 22, color: Colors.black),
+          decoration: BoxDecoration(
+            color: delivered ? context.colors.confirmed : context.colors.warning,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            delivered ? Icons.check_rounded : Icons.priority_high_rounded,
+            size: 22,
+            color: context.colors.canvas,
+          ),
         ),
         const SizedBox(height: 18),
-        Text(title, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        Text(title, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
         const SizedBox(height: 2),
         Text(
           delivered ? Money.dollars(topUp.usd) : Money.naira(double.tryParse(topUp.naira) ?? 0),
           style: const TextStyle(fontSize: 46, letterSpacing: -1.2, fontFeatures: AppType.tabular),
         ),
-        if (detail != null) ...[const SizedBox(height: 10), Text(detail, style: AppType.body)],
+        if (detail != null) ...[const SizedBox(height: 10), Text(detail, style: AppType.body(context))],
         const SizedBox(height: 18),
         InsetGroup(
           children: [

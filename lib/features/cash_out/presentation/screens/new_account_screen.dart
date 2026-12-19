@@ -40,7 +40,7 @@ class _NewAccountScreenState extends State<NewAccountScreen> {
     final picked = await showModalBottomSheet<Institution>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.sheet,
+      backgroundColor: context.colors.sheet,
       builder: (_) => BankSearchSheet(institutions: state.institutions, selected: state.institution),
     );
     if (picked == null || !mounted) return;
@@ -71,7 +71,7 @@ class _NewAccountScreenState extends State<NewAccountScreen> {
                 child: Container(
                   height: 64,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: context.colors.field, borderRadius: BorderRadius.circular(14)),
                   child: Row(
                     children: [
                       if (institution != null) ...[
@@ -83,10 +83,10 @@ class _NewAccountScreenState extends State<NewAccountScreen> {
                           institution?.name ?? (state.isLoadingBanks ? 'Loading banks' : 'Pick a bank'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 17, color: AppColors.textPrimary),
+                          style: TextStyle(fontSize: 17, color: context.colors.textPrimary),
                         ),
                       ),
-                      const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textTertiary),
+                      Icon(Icons.keyboard_arrow_down_rounded, color: context.colors.textTertiary),
                     ],
                   ),
                 ),
@@ -97,9 +97,9 @@ class _NewAccountScreenState extends State<NewAccountScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.field,
+                  color: context.colors.field,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: state.verified == null ? Colors.transparent : AppColors.confirmed),
+                  border: Border.all(color: state.verified == null ? Colors.transparent : context.colors.confirmed),
                 ),
                 child: Row(
                   children: [
@@ -122,7 +122,7 @@ class _NewAccountScreenState extends State<NewAccountScreen> {
                         ),
                         decoration: InputDecoration(
                           hintText: (institution?.isMobileMoney ?? false) ? 'Phone number' : 'Account number',
-                          hintStyle: const TextStyle(letterSpacing: 0, color: AppColors.textTertiary),
+                          hintStyle: TextStyle(letterSpacing: 0, color: context.colors.textTertiary),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
@@ -133,7 +133,7 @@ class _NewAccountScreenState extends State<NewAccountScreen> {
                     ),
                     Text(
                       '${state.number.length}/${state.country.maxDigits}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+                      style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
                     ),
                   ],
                 ),
@@ -167,7 +167,7 @@ class _Confirmation extends StatelessWidget {
     if (verified != null) {
       return Row(
         children: [
-          const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.confirmed),
+          Icon(Icons.check_circle_outline_rounded, size: 18, color: context.colors.confirmed),
           const SizedBox(width: 6),
           Flexible(
             child: Text.rich(
@@ -175,11 +175,11 @@ class _Confirmation extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: verified.accountName,
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.confirmed),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: context.colors.confirmed),
                   ),
                   TextSpan(
                     text: ' · confirmed by ${verified.bankName}',
-                    style: const TextStyle(color: AppColors.textTertiary),
+                    style: TextStyle(color: context.colors.textTertiary),
                   ),
                 ],
               ),
@@ -192,20 +192,20 @@ class _Confirmation extends StatelessWidget {
     if (state.isVerifying) {
       return Row(
         children: [
-          const SizedBox.square(
+          SizedBox.square(
             dimension: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.textSecondary),
+            child: CircularProgressIndicator(strokeWidth: 1.5, color: context.colors.textSecondary),
           ),
           const SizedBox(width: 8),
           Text(
             'Checking with ${state.institution?.name ?? 'the bank'}',
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
           ),
         ],
       );
     }
     if (state.error case final error?) {
-      return Text(error, style: const TextStyle(fontSize: 13, color: AppColors.warning));
+      return Text(error, style: TextStyle(fontSize: 13, color: context.colors.warning));
     }
     return const SizedBox(height: 18);
   }
@@ -235,8 +235,8 @@ class CountryChips extends StatelessWidget {
             padding: const EdgeInsets.only(left: 10, right: 16),
             alignment: Alignment.center,
             decoration: ShapeDecoration(
-              color: isSelected ? Colors.white : AppColors.glassFill,
-              shape: const StadiumBorder(side: BorderSide(color: AppColors.glassStroke)),
+              color: isSelected ? context.colors.inverse : context.colors.glassFill,
+              shape: StadiumBorder(side: BorderSide(color: context.colors.glassStroke)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -248,7 +248,7 @@ class CountryChips extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: isSelected ? Colors.black : AppColors.textPrimary,
+                    color: isSelected ? context.colors.onInverse : context.colors.textPrimary,
                   ),
                 ),
               ],
@@ -298,9 +298,9 @@ class _BankSearchSheetState extends State<BankSearchSheet> {
               child: TextField(
                 autofocus: true,
                 onChanged: (text) => setState(() => _query = text.trim()),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Search banks',
-                  prefixIcon: Icon(Icons.search_rounded, color: AppColors.textTertiary),
+                  prefixIcon: Icon(Icons.search_rounded, color: context.colors.textTertiary),
                 ),
               ),
             ),
@@ -311,7 +311,7 @@ class _BankSearchSheetState extends State<BankSearchSheet> {
                       child: Text(
                         'No bank called "$_query". Check the spelling.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
                       ),
                     )
                   : ListView.builder(
@@ -322,7 +322,7 @@ class _BankSearchSheetState extends State<BankSearchSheet> {
                           leading: InstitutionLogo(name: institution.name, logoKey: institution.logoKey, size: 30),
                           title: Text(institution.name),
                           trailing: institution == widget.selected
-                              ? const Icon(Icons.check_rounded, size: 18, color: AppColors.confirmed)
+                              ? Icon(Icons.check_rounded, size: 18, color: context.colors.confirmed)
                               : null,
                           onTap: () => Navigator.of(context).pop(institution),
                         );

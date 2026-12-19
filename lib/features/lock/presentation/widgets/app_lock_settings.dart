@@ -28,7 +28,7 @@ class AppLockSettings extends StatelessWidget {
               title: 'Lock with $name',
               trailing: Switch(
                 value: state.usesBiometrics,
-                activeTrackColor: AppColors.confirmed,
+                activeTrackColor: context.colors.confirmed,
                 activeThumbColor: Colors.white,
                 onChanged: state.biometricsAvailable || state.usesBiometrics ? lock.useBiometrics : null,
               ),
@@ -41,7 +41,7 @@ class AppLockSettings extends StatelessWidget {
                 children: state.hasPasscode
                     ? [
                         _TextAction('Change', onTap: () => _setPasscode(context, lock)),
-                        _TextAction('Remove', color: AppColors.danger, onTap: lock.removePasscode),
+                        _TextAction('Remove', color: context.colors.danger, onTap: lock.removePasscode),
                       ]
                     : [_TextAction('Set', onTap: () => _setPasscode(context, lock))],
               ),
@@ -53,7 +53,7 @@ class AppLockSettings extends StatelessWidget {
                 key: const ValueKey('lock-delay'),
                 enabled: state.isEnabled,
                 initialValue: state.delay,
-                color: AppColors.surfaceRaised,
+                color: context.colors.surfaceRaised,
                 onSelected: lock.setDelay,
                 itemBuilder: (_) => [
                   for (final delay in LockDelay.values) PopupMenuItem(value: delay, child: Text(delay.title)),
@@ -67,14 +67,14 @@ class AppLockSettings extends StatelessWidget {
                         state.delay.title,
                         style: TextStyle(
                           fontSize: 15,
-                          color: state.isEnabled ? AppColors.textSecondary : AppColors.textDisabled,
+                          color: state.isEnabled ? context.colors.textSecondary : context.colors.textDisabled,
                         ),
                       ),
                       const SizedBox(width: 4),
                       Icon(
                         Icons.unfold_more_rounded,
                         size: 18,
-                        color: state.isEnabled ? AppColors.textSecondary : AppColors.textDisabled,
+                        color: state.isEnabled ? context.colors.textSecondary : context.colors.textDisabled,
                       ),
                     ],
                   ),
@@ -90,7 +90,7 @@ class AppLockSettings extends StatelessWidget {
           children: [
             _Row(
               title: '${name[0].toUpperCase()}${name.substring(1)} to send',
-              trailing: const Text('Always on', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+              trailing: Text('Always on', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
             ),
           ],
         ),
@@ -124,7 +124,7 @@ class _Row extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
     child: Row(
       children: [
-        if (icon != null) ...[Icon(icon, size: 22, color: AppColors.textPrimary), const SizedBox(width: 12)],
+        if (icon != null) ...[Icon(icon, size: 22, color: context.colors.textPrimary), const SizedBox(width: 12)],
         Expanded(child: Text(title, style: const TextStyle(fontSize: 15))),
         trailing,
       ],
@@ -133,11 +133,11 @@ class _Row extends StatelessWidget {
 }
 
 class _TextAction extends StatelessWidget {
-  const _TextAction(this.label, {required this.onTap, this.color = AppColors.textPrimary});
+  const _TextAction(this.label, {required this.onTap, this.color});
 
   final String label;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => TextButton(
@@ -145,7 +145,7 @@ class _TextAction extends StatelessWidget {
     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(0, 40)),
     child: Text(
       label,
-      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color),
+      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color ?? context.colors.textPrimary),
     ),
   );
 }
@@ -158,6 +158,6 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-    child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+    child: Text(text, style: TextStyle(fontSize: 12, color: context.colors.textTertiary)),
   );
 }

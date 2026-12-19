@@ -27,7 +27,7 @@ class PayLinkScreen extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.sheet,
+        backgroundColor: context.colors.sheet,
         title: const Text('Payment request'),
         content: Text(message),
         actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],

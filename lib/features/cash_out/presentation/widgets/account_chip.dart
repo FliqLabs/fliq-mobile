@@ -26,7 +26,7 @@ class AccountChip extends StatelessWidget {
             Names.titleCase(payee.accountName),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
           ),
         ),
       ],

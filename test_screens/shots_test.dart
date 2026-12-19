@@ -12,6 +12,7 @@ import 'package:fliq/core/passkey/passkey_stamper.dart';
 import 'package:fliq/core/passkey/send_proof.dart';
 import 'package:fliq/core/passkey/send_signer.dart';
 import 'package:fliq/core/theme/app_theme.dart';
+import 'package:fliq/core/theme/appearance.dart';
 import 'package:fliq/features/activity/domain/entities/activity_item.dart';
 import 'package:fliq/features/activity/domain/entities/activity_line.dart';
 import 'package:fliq/features/activity/domain/entities/receipt_document.dart';
@@ -467,6 +468,16 @@ AppLockCubit _lock(Map<String, String> saved) => AppLockCubit(
 
 final _out = Platform.environment['SHOTS_DIR'] ?? '/private/tmp/claude-501/s/256165601475/scratchpad/flutter-shots';
 final _step = Platform.environment['SHOTS_STEP'] ?? 'shot';
+
+/// SHOTS_THEME=light renders the light appearance; anything else renders dark.
+final _light = Platform.environment['SHOTS_THEME'] == 'light';
+
+AppearanceCubit _appearance() {
+  final cubit = AppearanceCubit(MemoryAppearanceStore());
+  unawaited(cubit.choose(_light ? Appearance.light : Appearance.dark));
+  return cubit;
+}
+
 final _fonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
 
 final _now = DateTime(2026, 12, 12, 10, 30);
@@ -622,9 +633,14 @@ Future<void> _shot(
       child: MultiBlocProvider(
         providers: [
           BlocProvider<SessionCubit>.value(value: session),
+          BlocProvider<AppearanceCubit>.value(value: _appearance()),
           ...providers,
         ],
-        child: MaterialApp(debugShowCheckedModeBanner: false, theme: AppTheme.dark, home: screen),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: _light ? AppTheme.light : AppTheme.dark,
+          home: screen,
+        ),
       ),
     ),
   );
@@ -937,9 +953,9 @@ void main() {
     await _shot(
       tester,
       'add-money-choice',
-      const Scaffold(
-        backgroundColor: Colors.black,
-        body: Align(alignment: Alignment.bottomCenter, child: AddMoneyChoice()),
+      Scaffold(
+        backgroundColor: _light ? Colors.black26 : Colors.black,
+        body: const Align(alignment: Alignment.bottomCenter, child: AddMoneyChoice()),
       ),
     );
   });
@@ -1063,32 +1079,35 @@ void main() {
     );
   });
 
-  testWidgets('settings', (tester) async {
-    final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
-    final lock = _lock({'asked': 'true', 'biometrics': 'true'});
-    final backup = BackupCubit(const _Recovery());
-    final limit = DailyLimitCubit(limits: const _Limits(), biometrics: _Biometrics());
-    final devices = _devices();
-    await _shot(
-      tester,
-      'settings',
-      const SettingsScreen(),
-      providers: [
-        BlocProvider<SettingsCubit>.value(value: settings),
-        BlocProvider<AppLockCubit>.value(value: lock),
-        BlocProvider<BackupCubit>.value(value: backup),
-        BlocProvider<DailyLimitCubit>.value(value: limit),
-        BlocProvider<DevicesCubit>.value(value: devices),
-      ],
-      drive: () async {
-        await devices.load();
-        await settings.load();
-        await lock.load();
-        await backup.load();
-        await limit.load();
-      },
-    );
-  });
+  for (final (name, scrolled) in [('settings', false), ('settings-appearance', true)]) {
+    testWidgets(name, (tester) async {
+      final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
+      final lock = _lock({'asked': 'true', 'biometrics': 'true'});
+      final backup = BackupCubit(const _Recovery());
+      final limit = DailyLimitCubit(limits: const _Limits(), biometrics: _Biometrics());
+      final devices = _devices();
+      await _shot(
+        tester,
+        name,
+        const SettingsScreen(),
+        providers: [
+          BlocProvider<SettingsCubit>.value(value: settings),
+          BlocProvider<AppLockCubit>.value(value: lock),
+          BlocProvider<BackupCubit>.value(value: backup),
+          BlocProvider<DailyLimitCubit>.value(value: limit),
+          BlocProvider<DevicesCubit>.value(value: devices),
+        ],
+        drive: () async {
+          await devices.load();
+          await settings.load();
+          await lock.load();
+          await backup.load();
+          await limit.load();
+        },
+        act: scrolled ? () => tester.drag(find.byType(ListView), const Offset(0, -2000)) : null,
+      );
+    });
+  }
 
   testWidgets('devices', (tester) async {
     final devices = _devices();

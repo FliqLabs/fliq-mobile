@@ -11,11 +11,11 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../receive/presentation/widgets/chain_logo.dart';
 import '../../domain/entities/activity_line.dart';
 
-Color toneColor(StatusTone tone) => switch (tone) {
-  StatusTone.good => AppColors.confirmed,
-  StatusTone.quiet => AppColors.textSecondary,
-  StatusTone.warning => AppColors.warning,
-  StatusTone.danger => AppColors.danger,
+Color toneColor(BuildContext context, StatusTone tone) => switch (tone) {
+  StatusTone.good => context.colors.confirmed,
+  StatusTone.quiet => context.colors.textSecondary,
+  StatusTone.warning => context.colors.warning,
+  StatusTone.danger => context.colors.danger,
 };
 
 /// One row: mark, who and when on the left, the amount over "$50.00 · Paid" on the right.
@@ -39,7 +39,9 @@ class ActivityRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 74),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: boxed ? BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)) : null,
+        decoration: boxed
+            ? BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(20))
+            : null,
         child: Row(
           children: [
             ActivityMark(badge: line.badge, moving: line.isMoving),
@@ -52,10 +54,10 @@ class ActivityRow extends StatelessWidget {
                     line.title,
                     maxLines: lines,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
                   ),
                   const SizedBox(height: 4),
-                  Text(line.subtitle, maxLines: lines, overflow: TextOverflow.ellipsis, style: AppType.detail),
+                  Text(line.subtitle, maxLines: lines, overflow: TextOverflow.ellipsis, style: AppType.detail(context)),
                 ],
               ),
             ),
@@ -69,9 +71,9 @@ class ActivityRow extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                     fontFeatures: AppType.tabular,
-                    color: refused ? AppColors.textTertiary : AppColors.textPrimary,
+                    color: refused ? context.colors.textTertiary : context.colors.textPrimary,
                     decoration: refused ? TextDecoration.lineThrough : null,
-                    decorationColor: AppColors.textTertiary,
+                    decorationColor: context.colors.textTertiary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -81,11 +83,11 @@ class ActivityRow extends StatelessWidget {
                       if (line.dollars case final dollars?)
                         TextSpan(
                           text: '$dollars · ',
-                          style: const TextStyle(color: AppColors.textTertiary),
+                          style: TextStyle(color: context.colors.textTertiary),
                         ),
                       TextSpan(
                         text: line.statusText,
-                        style: TextStyle(color: toneColor(line.tone)),
+                        style: TextStyle(color: toneColor(context, line.tone)),
                       ),
                     ],
                   ),
@@ -111,34 +113,38 @@ class ActivityMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!moving) return _mark(size);
+    if (!moving) return _mark(context, size);
     return SizedBox.square(
       dimension: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          _mark(size - 8),
+          _mark(context, size - 8),
           Positioned.fill(child: _SpinningRing(size: size)),
         ],
       ),
     );
   }
 
-  Widget _mark(double size) => switch (badge) {
+  Widget _mark(BuildContext context, double size) => switch (badge) {
     BankBadge(:final name, :final logoKey) => SizedBox.square(
       dimension: size,
-      child: Center(child: InstitutionLogo(name: name, logoKey: logoKey, size: size * 0.82)),
+      child: Center(
+        child: InstitutionLogo(name: name, logoKey: logoKey, size: size * 0.82),
+      ),
     ),
     SourceBadge(:final source) => SizedBox.square(
       dimension: size,
-      child: Center(child: ChainLogo(source: source, size: size * 0.9)),
+      child: Center(
+        child: ChainLogo(source: source, size: size * 0.9),
+      ),
     ),
     NigerianBankBadge() => NigeriaFlag(size: size),
     IncomingBadge() => Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
-      child: Icon(Icons.arrow_downward_rounded, size: size * 0.4, color: AppColors.confirmed),
+      decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+      child: Icon(Icons.arrow_downward_rounded, size: size * 0.4, color: context.colors.confirmed),
     ),
     PersonBadge(:final name, :final photoUrl, :final incoming) => SizedBox.square(
       dimension: size,
@@ -153,14 +159,14 @@ class ActivityMark extends StatelessWidget {
               width: size * 0.4,
               height: size * 0.4,
               decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
+                color: context.colors.surfaceRaised,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surface, width: 2),
+                border: Border.all(color: context.colors.surface, width: 2),
               ),
               child: Icon(
                 incoming ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
                 size: size * 0.22,
-                color: incoming ? AppColors.confirmed : AppColors.textPrimary,
+                color: incoming ? context.colors.confirmed : context.colors.textPrimary,
               ),
             ),
           ),
@@ -194,16 +200,20 @@ class _SpinningRingState extends State<_SpinningRing> with SingleTickerProviderS
     label: 'On its way',
     child: RotationTransition(
       turns: _turn,
-      child: CustomPaint(painter: _ArcPainter()),
+      child: CustomPaint(painter: _ArcPainter(context.colors.textPrimary)),
     ),
   );
 }
 
 class _ArcPainter extends CustomPainter {
+  _ArcPainter(this.color);
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
@@ -211,5 +221,5 @@ class _ArcPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArcPainter oldDelegate) => false;
+  bool shouldRepaint(_ArcPainter oldDelegate) => oldDelegate.color != color;
 }

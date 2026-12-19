@@ -54,11 +54,14 @@ class NoteRow extends StatelessWidget {
     child: Row(
       children: [
         if (isBusy) ...[
-          const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+          SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.textPrimary),
+          ),
           const SizedBox(width: 12),
         ],
         Expanded(
-          child: Text(text, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+          child: Text(text, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
         ),
       ],
     ),
