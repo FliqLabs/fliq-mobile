@@ -26,7 +26,7 @@ class AddMoneyChoice extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        decoration: BoxDecoration(color: AppColors.sheet, borderRadius: BorderRadius.circular(36)),
+        decoration: BoxDecoration(color: context.colors.sheet, borderRadius: BorderRadius.circular(36)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -37,18 +37,18 @@ class AddMoneyChoice extends StatelessWidget {
                 child: Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
-                  child: const Icon(Icons.close_rounded, size: 18, color: AppColors.textPrimary),
+                  decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+                  child: Icon(Icons.close_rounded, size: 18, color: context.colors.textPrimary),
                 ),
               ),
             ),
-            const Glass.circle(size: 64, child: Icon(Icons.add_rounded, size: 30, color: AppColors.textSecondary)),
+            Glass.circle(size: 64, child: Icon(Icons.add_rounded, size: 30, color: context.colors.textSecondary)),
             const SizedBox(height: 16),
             const Text('Add money', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'It lands in your balance as dollars.',
-              style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
             ),
             const SizedBox(height: 24),
             Glass(
@@ -73,7 +73,7 @@ class AddMoneyChoice extends StatelessWidget {
                   SheetRow(
                     title: 'From another app',
                     detail: 'From any wallet or exchange',
-                    mark: const Icon(Icons.account_balance_wallet_outlined, size: 24, color: AppColors.textPrimary),
+                    mark: Icon(Icons.account_balance_wallet_outlined, size: 24, color: context.colors.textPrimary),
                     onTap: () => pick(Routes.receive),
                   ),
                 ],

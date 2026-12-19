@@ -67,7 +67,7 @@ class _IdentityFormState extends State<IdentityForm> {
         const SizedBox(height: 8),
         const Text('Confirm who you are', style: TextStyle(fontSize: 28, letterSpacing: -0.6)),
         const SizedBox(height: 6),
-        Text(widget.reason, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        Text(widget.reason, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
         const SizedBox(height: 24),
         TextField(
           controller: _name,
@@ -98,7 +98,7 @@ class _IdentityFormState extends State<IdentityForm> {
                     height: 44,
                     alignment: Alignment.center,
                     decoration: ShapeDecoration(
-                      color: _document == document ? Colors.white : AppColors.fieldFill,
+                      color: _document == document ? context.colors.inverse : context.colors.fieldFill,
                       shape: const StadiumBorder(),
                     ),
                     child: Text(
@@ -106,7 +106,7 @@ class _IdentityFormState extends State<IdentityForm> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: _document == document ? Colors.black : AppColors.textPrimary,
+                        color: _document == document ? context.colors.onInverse : context.colors.textPrimary,
                       ),
                     ),
                   ),
@@ -129,7 +129,7 @@ class _IdentityFormState extends State<IdentityForm> {
         if (widget.error case final error?)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(error, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+            child: Text(error, style: TextStyle(fontSize: 14, color: context.colors.warning)),
           ),
         const SizedBox(height: 24),
         PrimaryButton(

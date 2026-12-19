@@ -30,7 +30,7 @@ class ClaimNameScreen extends StatelessWidget {
         resizeToAvoidBottomInset: true,
         body: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: state.step == ClaimStep.ownAccount ? AppColors.ground : AppColors.onboardingGround,
+            gradient: state.step == ClaimStep.ownAccount ? context.colors.ground : context.colors.onboardingGround,
           ),
           child: Stack(
             children: [
@@ -41,7 +41,7 @@ class ClaimNameScreen extends StatelessWidget {
                 child: AnimatedOpacity(
                   opacity: state.step == ClaimStep.ownAccount ? 0 : 1,
                   duration: push,
-                  child: Aurora(accent: _accent(state)),
+                  child: Aurora(accent: _accent(context, state)),
                 ),
               ),
               SafeArea(
@@ -68,12 +68,12 @@ class ClaimNameScreen extends StatelessWidget {
     );
   }
 
-  static Color? _accent(ClaimNameState state) => switch (state.step) {
-    ClaimStep.profile => AppColors.confirmed,
+  static Color? _accent(BuildContext context, ClaimNameState state) => switch (state.step) {
+    ClaimStep.profile => context.colors.confirmed,
     ClaimStep.ownAccount => null,
     ClaimStep.name => switch (state.status) {
-      NameStatus.available => AppColors.confirmed,
-      NameStatus.taken || NameStatus.invalid => AppColors.danger,
+      NameStatus.available => context.colors.confirmed,
+      NameStatus.taken || NameStatus.invalid => context.colors.danger,
       _ => null,
     },
   };

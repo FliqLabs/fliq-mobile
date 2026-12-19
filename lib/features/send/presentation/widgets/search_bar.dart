@@ -31,7 +31,7 @@ class SendSearchBar extends StatelessWidget {
       padding: const EdgeInsets.only(left: 16, right: 8),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, size: 18, color: AppColors.textSecondary),
+          Icon(Icons.search_rounded, size: 18, color: context.colors.textSecondary),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -39,11 +39,11 @@ class SendSearchBar extends StatelessWidget {
               focusNode: focusNode,
               onChanged: onChanged,
               autocorrect: false,
-              cursorColor: AppColors.textPrimary,
-              style: const TextStyle(fontSize: 15, color: AppColors.textPrimary),
-              decoration: const InputDecoration(
+              cursorColor: context.colors.textPrimary,
+              style: TextStyle(fontSize: 15, color: context.colors.textPrimary),
+              decoration: InputDecoration(
                 hintText: 'Name, @username or account',
-                hintStyle: TextStyle(fontSize: 15, color: AppColors.textTertiary),
+                hintStyle: TextStyle(fontSize: 15, color: context.colors.textTertiary),
                 filled: false,
                 isCollapsed: true,
                 contentPadding: EdgeInsets.zero,
@@ -62,18 +62,18 @@ class SendSearchBar extends StatelessWidget {
                       height: 30,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       alignment: Alignment.center,
-                      decoration: const ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
-                      child: const Text(
+                      decoration: ShapeDecoration(color: context.colors.inverse, shape: const StadiumBorder()),
+                      child: Text(
                         'Paste',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.onInverse),
                       ),
                     ),
                   )
                 : Pressable(
                     onTap: _clear,
-                    child: const Padding(
-                      padding: EdgeInsets.all(6),
-                      child: Icon(Icons.cancel_rounded, size: 18, color: AppColors.textTertiary),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(Icons.cancel_rounded, size: 18, color: context.colors.textTertiary),
                     ),
                   ),
           ),

@@ -35,7 +35,7 @@ class ListRow extends StatelessWidget {
       onLongPress: onLongPress,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
-        foregroundDecoration: showsDivider ? const _InsetDivider() : null,
+        foregroundDecoration: showsDivider ? _InsetDivider(context.colors.listDivider) : null,
         child: Row(
           children: [
             SizedBox.square(dimension: 40, child: leading),
@@ -44,12 +44,12 @@ class ListRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.title),
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.title(context)),
                   if (subtitle != null || detail != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: DefaultTextStyle.merge(
-                        style: AppType.detail,
+                        style: AppType.detail(context),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         child: detail ?? Text(subtitle!),
@@ -59,7 +59,7 @@ class ListRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            trailing ?? const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textTertiary),
+            trailing ?? Icon(Icons.chevron_right_rounded, size: 20, color: context.colors.textTertiary),
           ],
         ),
       ),
@@ -68,19 +68,25 @@ class ListRow extends StatelessWidget {
 }
 
 class _InsetDivider extends Decoration {
-  const _InsetDivider();
+  const _InsetDivider(this.color);
+
+  final Color color;
 
   @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _InsetDividerPainter();
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _InsetDividerPainter(color);
 }
 
 class _InsetDividerPainter extends BoxPainter {
+  _InsetDividerPainter(this.color);
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
     final size = configuration.size!;
     canvas.drawRect(
       Rect.fromLTWH(offset.dx + 52, offset.dy + size.height - 1, size.width - 52, 1),
-      Paint()..color = AppColors.listDivider,
+      Paint()..color = color,
     );
   }
 }
@@ -92,10 +98,10 @@ class RoundMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
+    decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
     alignment: Alignment.center,
     child: IconTheme(
-      data: const IconThemeData(size: 18, color: AppColors.textPrimary),
+      data: IconThemeData(size: 18, color: context.colors.textPrimary),
       child: child,
     ),
   );
@@ -112,7 +118,7 @@ class SectionHeader extends StatelessWidget {
     padding: const EdgeInsets.only(top: 20, bottom: 2),
     child: Row(
       children: [
-        Text(title, style: AppType.header),
+        Text(title, style: AppType.header(context)),
         const Spacer(),
         ?trailing,
       ],
@@ -134,7 +140,7 @@ class GlassPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
       ),
     ),
   );

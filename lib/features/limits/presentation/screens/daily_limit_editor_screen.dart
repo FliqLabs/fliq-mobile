@@ -41,7 +41,7 @@ class DailyLimitEditorScreen extends StatelessWidget {
           child: Column(
             children: [
               const Spacer(),
-              const Text('A day', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+              Text('A day', style: TextStyle(fontSize: 14, color: context.colors.textSecondary)),
               const SizedBox(height: 10),
               HeroAmount(symbol: r'$', value: state.amount.isEmpty ? '0' : state.amount),
               const SizedBox(height: 10),
@@ -52,7 +52,7 @@ class DailyLimitEditorScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: state.typedIsRaise ? AppColors.warning : AppColors.textSecondary,
+                    color: state.typedIsRaise ? context.colors.warning : context.colors.textSecondary,
                   ),
                 ),
               ),
@@ -72,7 +72,7 @@ class DailyLimitEditorScreen extends StatelessWidget {
                   child: Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, color: AppColors.warning),
+                    style: TextStyle(fontSize: 13, color: context.colors.warning),
                   ),
                 ),
               PrimaryButton(

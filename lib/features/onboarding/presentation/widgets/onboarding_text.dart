@@ -21,7 +21,7 @@ class OnboardingTitle extends StatelessWidget {
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
         ),
       ],
     );

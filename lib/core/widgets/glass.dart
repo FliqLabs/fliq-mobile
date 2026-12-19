@@ -24,12 +24,12 @@ class Glass extends StatelessWidget {
     width: width,
     padding: padding,
     decoration: ShapeDecoration(
-      color: tint?.withValues(alpha: 0.25) ?? AppColors.glassFill,
+      color: tint?.withValues(alpha: 0.25) ?? context.colors.glassFill,
       shape: radius == null
-          ? const StadiumBorder(side: BorderSide(color: AppColors.glassStroke))
+          ? StadiumBorder(side: BorderSide(color: context.colors.glassStroke))
           : RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(radius!),
-              side: const BorderSide(color: AppColors.glassStroke),
+              side: BorderSide(color: context.colors.glassStroke),
             ),
     ),
     child: height == null ? child : Center(widthFactor: 1, child: child),

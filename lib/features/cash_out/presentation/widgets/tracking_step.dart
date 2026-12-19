@@ -58,7 +58,7 @@ class _Moving extends StatelessWidget {
     return Column(
       children: [
         const Spacer(),
-        _Badged(state: state, icon: Icons.schedule_rounded, tint: AppColors.surfaceRaised),
+        _Badged(state: state, icon: Icons.schedule_rounded, tint: context.colors.surfaceRaised),
         const SizedBox(height: 14),
         HeroAmount(
           symbol: symbol.trim(),
@@ -68,7 +68,7 @@ class _Moving extends StatelessWidget {
         Text(
           returning ? 'Coming back to your balance' : 'On its way to ${_name(state)}',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 16, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 4),
         Text(
@@ -76,13 +76,13 @@ class _Moving extends StatelessWidget {
               ? "${_bank(state)} couldn't take it. Nothing reached ${_name(state)}."
               : '${_bank(state)} · usually in minutes, can take up to an hour',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+          style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
         ),
         const Spacer(),
-        const Text(
+        Text(
           "You can leave this screen. It's in Activity.",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: AppColors.textTertiary),
+          style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
         ),
         const SizedBox(height: 12),
         PrimaryButton(label: 'Done', onPressed: () => _home(context)),
@@ -108,7 +108,7 @@ class _Paid extends StatelessWidget {
       children: [
         const SizedBox(height: 24),
         Center(
-          child: _Badged(state: state, icon: Icons.check_rounded, tint: AppColors.confirmed),
+          child: _Badged(state: state, icon: Icons.check_rounded, tint: context.colors.confirmed),
         ),
         const SizedBox(height: 14),
         Center(
@@ -121,7 +121,7 @@ class _Paid extends StatelessWidget {
         Text(
           "landed in ${_name(state)}'s ${_bank(state)} account",
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 24),
         DetailCard(
@@ -135,10 +135,10 @@ class _Paid extends StatelessWidget {
         Center(
           child: Pressable(
             onTap: () => _notReceived(context),
-            child: const SizedBox(
+            child: SizedBox(
               height: 40,
               child: Center(
-                child: Text('Not received yet?', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                child: Text('Not received yet?', style: TextStyle(fontSize: 14, color: context.colors.textSecondary)),
               ),
             ),
           ),
@@ -154,7 +154,7 @@ class _Paid extends StatelessWidget {
     unawaited(
       showModalBottomSheet<void>(
         context: context,
-        backgroundColor: AppColors.sheet,
+        backgroundColor: context.colors.sheet,
         builder: (sheet) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
@@ -172,7 +172,7 @@ class _Paid extends StatelessWidget {
                   '${_bank(state)} confirmed this payout.\nLate credits usually land within the hour and cannot be '
                   'sent twice.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
+                  style: TextStyle(fontSize: 14, color: context.colors.textSecondary, height: 1.4),
                 ),
                 if (reference != null) ...[
                   const SizedBox(height: 16),
@@ -208,14 +208,14 @@ class _ReferenceRowState extends State<_ReferenceRow> {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+    decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(16)),
     child: Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.label, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+              Text(widget.label, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
               const SizedBox(height: 3),
               Text(widget.reference, style: const TextStyle(fontSize: 15, fontFamily: 'monospace')),
             ],
@@ -231,7 +231,7 @@ class _ReferenceRowState extends State<_ReferenceRow> {
             child: Icon(
               _copied ? Icons.check_rounded : Icons.copy_rounded,
               size: 18,
-              color: AppColors.textPrimary,
+              color: context.colors.textPrimary,
               semanticLabel: _copied ? 'Copied' : 'Copy',
             ),
           ),
@@ -255,8 +255,8 @@ class _Refunded extends StatelessWidget {
         Container(
           width: 72,
           height: 72,
-          decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-          child: const Icon(Icons.replay_rounded, size: 34, color: AppColors.textPrimary),
+          decoration: BoxDecoration(color: context.colors.surface, shape: BoxShape.circle),
+          child: Icon(Icons.replay_rounded, size: 34, color: context.colors.textPrimary),
         ),
         const SizedBox(height: 16),
         HeroAmount(symbol: '\$', value: Money.dollars(_sent(state)).substring(1)),
@@ -264,17 +264,17 @@ class _Refunded extends StatelessWidget {
         Text(
           'is back in your balance.\nWe could not reach ${_bank(state)}. Nothing reached ${_name(state)}.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.4),
+          style: TextStyle(fontSize: 15, color: context.colors.textSecondary, height: 1.4),
         ),
         const Spacer(),
         PrimaryButton(label: 'Get a new quote', onPressed: cubit.tryAgain),
         const SizedBox(height: 6),
         Pressable(
           onTap: () => _home(context),
-          child: const SizedBox(
+          child: SizedBox(
             height: 44,
             child: Center(
-              child: Text('Keep it in my balance', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+              child: Text('Keep it in my balance', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
             ),
           ),
         ),
@@ -294,16 +294,16 @@ class _Failed extends StatelessWidget {
     return Column(
       children: [
         const Spacer(),
-        _Badged(state: state, icon: Icons.priority_high_rounded, tint: AppColors.warning),
+        _Badged(state: state, icon: Icons.priority_high_rounded, tint: context.colors.warning),
         const SizedBox(height: 14),
-        HeroAmount(symbol: '\$', value: Money.dollars(_sent(state)).substring(1), color: AppColors.textTertiary),
+        HeroAmount(symbol: '\$', value: Money.dollars(_sent(state)).substring(1), color: context.colors.textTertiary),
         const SizedBox(height: 14),
-        const Text("This cash-out didn't go through", style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+        Text("This cash-out didn't go through", style: TextStyle(fontSize: 16, color: context.colors.textSecondary)),
         const SizedBox(height: 4),
         Text(
           'Nothing reached ${_name(state)}. Any dollars that left your balance come back to it.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+          style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
         ),
         const Spacer(),
         PrimaryButton(label: 'Try again', onPressed: cubit.tryAgain),
@@ -324,7 +324,7 @@ class _Badged extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = tint != AppColors.surfaceRaised;
+    final light = tint != context.colors.surfaceRaised;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -338,9 +338,9 @@ class _Badged extends StatelessWidget {
             decoration: BoxDecoration(
               color: tint,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.black, width: 3),
+              border: Border.all(color: context.colors.canvas, width: 3),
             ),
-            child: Icon(icon, size: 14, color: light ? Colors.black : AppColors.textPrimary),
+            child: Icon(icon, size: 14, color: light ? context.colors.canvas : context.colors.textPrimary),
           ),
         ),
       ],

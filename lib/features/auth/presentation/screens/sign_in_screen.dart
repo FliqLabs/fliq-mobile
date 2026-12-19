@@ -118,7 +118,7 @@ class _Subtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 8),
-    child: Text(text, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+    child: Text(text, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
   );
 }
 
@@ -132,6 +132,6 @@ class _Error extends StatelessWidget {
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Text(message!, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+          child: Text(message!, style: TextStyle(fontSize: 14, color: context.colors.warning)),
         );
 }

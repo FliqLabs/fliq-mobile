@@ -3,23 +3,24 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 class ChipLabel extends StatelessWidget {
-  const ChipLabel({super.key, required this.text, this.icon, this.color = AppColors.textPrimary, this.working = false});
+  const ChipLabel({super.key, required this.text, this.icon, this.color, this.working = false});
 
   final String text;
   final IconData? icon;
-  final Color color;
+  final Color? color;
   final bool working;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? context.colors.textPrimary;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeInOut,
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: const ShapeDecoration(
-        color: AppColors.glassFill,
-        shape: StadiumBorder(side: BorderSide(color: AppColors.glassStroke)),
+      decoration: ShapeDecoration(
+        color: context.colors.glassFill,
+        shape: StadiumBorder(side: BorderSide(color: context.colors.glassStroke)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -90,7 +90,7 @@ class _AskingState extends State<_Asking> {
     return Column(
       children: [
         const Spacer(),
-        const Text('You ask for', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        Text('You ask for', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
         const SizedBox(height: 12),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -98,7 +98,7 @@ class _AskingState extends State<_Asking> {
           child: HeroAmount(
             symbol: '\$',
             value: state.amount.isEmpty ? '0' : state.amount,
-            color: state.amount.isEmpty ? AppColors.textDisabled : AppColors.textPrimary,
+            color: state.amount.isEmpty ? context.colors.textDisabled : context.colors.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -115,10 +115,10 @@ class _AskingState extends State<_Asking> {
               maxLength: RequestFlowState.maxNote,
               textAlign: TextAlign.center,
               textInputAction: TextInputAction.done,
-              style: const TextStyle(fontSize: 16, color: AppColors.textPrimary),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 16, color: context.colors.textPrimary),
+              decoration: InputDecoration(
                 hintText: "What's it for?",
-                hintStyle: TextStyle(color: AppColors.textTertiary),
+                hintStyle: TextStyle(color: context.colors.textTertiary),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -145,7 +145,7 @@ class _AskingState extends State<_Asking> {
             child: Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
         PrimaryButton(
@@ -197,14 +197,14 @@ class _LinkState extends State<_Link> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.sheet,
+        backgroundColor: context.colors.sheet,
         title: const Text('Cancel this request?'),
         content: const Text('The link stops taking payments. Anyone who opens it is told it was cancelled.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Keep it')),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Cancel request', style: TextStyle(color: AppColors.danger)),
+            child: Text('Cancel request', style: TextStyle(color: context.colors.danger)),
           ),
         ],
       ),
@@ -225,9 +225,9 @@ class _LinkState extends State<_Link> {
     final cubit = context.read<RequestCubit>();
     final request = widget.request;
     final (status, statusColor) = switch (request.state) {
-      RequestState.open => ('Waiting for payment', AppColors.textSecondary),
-      RequestState.paid => ('Paid', AppColors.confirmed),
-      RequestState.cancelled => ('Cancelled', AppColors.textTertiary),
+      RequestState.open => ('Waiting for payment', context.colors.textSecondary),
+      RequestState.paid => ('Paid', context.colors.confirmed),
+      RequestState.cancelled => ('Cancelled', context.colors.textTertiary),
     };
     return Column(
       children: [
@@ -240,14 +240,14 @@ class _LinkState extends State<_Link> {
         HeroAmount(
           symbol: '\$',
           value: Money.amount(request.amount),
-          color: request.state == RequestState.cancelled ? AppColors.textTertiary : null,
+          color: request.state == RequestState.cancelled ? context.colors.textTertiary : null,
         ),
         if (request.note.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
             request.note,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
           ),
         ],
         const SizedBox(height: 24),
@@ -266,7 +266,7 @@ class _LinkState extends State<_Link> {
             child: Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
         if (request.isOpen) ...[
@@ -286,9 +286,9 @@ class _LinkState extends State<_Link> {
                 excludeSemantics: true,
                 child: Pressable(
                   onTap: () => _share(request),
-                  child: const Glass.circle(
+                  child: Glass.circle(
                     size: 54,
-                    child: Icon(Icons.ios_share_rounded, size: 22, color: AppColors.textPrimary),
+                    child: Icon(Icons.ios_share_rounded, size: 22, color: context.colors.textPrimary),
                   ),
                 ),
               ),
@@ -299,7 +299,7 @@ class _LinkState extends State<_Link> {
             onPressed: widget.state.isCancelling ? null : () => unawaited(_cancel(cubit)),
             child: Text(
               widget.state.isCancelling ? 'Cancelling…' : 'Cancel request',
-              style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
             ),
           ),
         ] else
@@ -322,8 +322,8 @@ class _Card extends StatelessWidget {
           Container(
             width: 96,
             height: 96,
-            decoration: const BoxDecoration(color: AppColors.confirmed, shape: BoxShape.circle),
-            child: const Icon(Icons.check_rounded, size: 44, color: Colors.black),
+            decoration: BoxDecoration(color: context.colors.confirmed, shape: BoxShape.circle),
+            child: Icon(Icons.check_rounded, size: 44, color: context.colors.canvas),
           ),
           const SizedBox(height: 16),
           Text(
@@ -337,20 +337,20 @@ class _Card extends StatelessWidget {
                 ? '${paid.token} on ${paid.chain}'
                 : 'from ${paid.payer} · ${paid.token} on ${paid.chain}',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
           ),
         ],
       );
     }
     if (request.state == RequestState.cancelled) {
-      return const Column(
+      return Column(
         children: [
-          Icon(Icons.link_off_rounded, size: 40, color: AppColors.textTertiary),
-          SizedBox(height: 14),
+          Icon(Icons.link_off_rounded, size: 40, color: context.colors.textTertiary),
+          const SizedBox(height: 14),
           Text(
             'This link no longer takes payments.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
           ),
         ],
       );
@@ -367,17 +367,17 @@ class _Card extends StatelessWidget {
                 size: 200,
                 padding: EdgeInsets.zero,
                 errorCorrectionLevel: QrErrorCorrectLevel.H,
-                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.white),
-                dataModuleStyle: const QrDataModuleStyle(
+                eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: context.colors.textPrimary),
+                dataModuleStyle: QrDataModuleStyle(
                   dataModuleShape: QrDataModuleShape.square,
-                  color: Colors.white,
+                  color: context.colors.textPrimary,
                 ),
               ),
               Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(color: AppColors.field, shape: BoxShape.circle),
-                child: const Icon(Icons.link_rounded, size: 22, color: Colors.white),
+                decoration: BoxDecoration(color: context.colors.field, shape: BoxShape.circle),
+                child: Icon(Icons.link_rounded, size: 22, color: context.colors.textPrimary),
               ),
             ],
           ),
@@ -388,14 +388,14 @@ class _Card extends StatelessWidget {
           child: Text(
             request.shortLink,
             maxLines: 1,
-            style: const TextStyle(fontSize: 14, fontFamily: 'monospace', color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, fontFamily: 'monospace', color: context.colors.textSecondary),
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Anyone can pay it from any chain. It lands in your balance as dollars.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: AppColors.textTertiary),
+          style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
         ),
       ],
     );

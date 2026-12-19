@@ -19,15 +19,15 @@ class BackupScreen extends StatelessWidget {
     title: 'Account backup',
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: const [
+      children: [
         StatusHeader(
           icon: Icons.key_outlined,
-          color: AppColors.textPrimary,
+          color: context.colors.textPrimary,
           title: 'Your passkey is your backup',
           detail: "fliq's passkey is saved in Google Password Manager. It follows you to a new phone only if sync is on for your Google account.",
         ),
-        SectionLabel('Check it is backed up'),
-        FactGroup(
+        const SectionLabel('Check it is backed up'),
+        const FactGroup(
           facts: [
             (Icons.settings_outlined, 'Open Settings > Google > Password Manager on this phone.'),
             (
@@ -37,8 +37,8 @@ class BackupScreen extends StatelessWidget {
             (Icons.sync_rounded, 'Make sure sync is on for the Google account it is saved to.'),
           ],
         ),
-        SectionLabel('If you lose this phone'),
-        FactGroup(
+        const SectionLabel('If you lose this phone'),
+        const FactGroup(
           facts: [
             (
               Icons.smartphone_rounded,
@@ -51,8 +51,8 @@ class BackupScreen extends StatelessWidget {
             ),
           ],
         ),
-        SectionLabel('Keep it safe'),
-        FactGroup(
+        const SectionLabel('Keep it safe'),
+        const FactGroup(
           facts: [
             (
               Icons.lock_outline_rounded,

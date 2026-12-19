@@ -55,11 +55,11 @@ class PasskeysScreen extends StatelessWidget {
                     for (final passkey in passkeys) _PasskeyRow(passkey: passkey, now: now?.call()),
                 ],
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                 child: Text(
                   'Your passkey signs you in and approves every send. fliq never sees it.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                  style: TextStyle(fontSize: 12, color: context.colors.textTertiary),
                 ),
               ),
             ],
@@ -91,7 +91,7 @@ class _PasskeyRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 PasskeysScreen.detail(passkey, now: now),
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
               ),
             ],
           ),
@@ -112,6 +112,6 @@ class _Placeholder extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 52),
     alignment: Alignment.centerLeft,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    child: Text(text, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+    child: Text(text, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
   );
 }

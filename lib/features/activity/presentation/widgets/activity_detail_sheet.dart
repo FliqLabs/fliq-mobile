@@ -29,7 +29,7 @@ class ActivityDetailSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.sheet,
+      backgroundColor: context.colors.sheet,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (_) => MultiBlocProvider(
         providers: [
@@ -70,8 +70,8 @@ class ActivityDetailView extends StatelessWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(color: AppColors.glassFill, shape: BoxShape.circle),
-                child: const Icon(Icons.close_rounded, size: 20, color: AppColors.textPrimary, semanticLabel: 'Close'),
+                decoration: BoxDecoration(color: context.colors.glassFill, shape: BoxShape.circle),
+                child: Icon(Icons.close_rounded, size: 20, color: context.colors.textPrimary, semanticLabel: 'Close'),
               ),
             ),
           ),
@@ -99,17 +99,14 @@ class ActivityDetailView extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       letterSpacing: -1,
                       fontFeatures: AppType.tabular,
-                      color: refused ? AppColors.textTertiary : AppColors.textPrimary,
+                      color: refused ? context.colors.textTertiary : context.colors.textPrimary,
                       decoration: refused ? TextDecoration.lineThrough : null,
-                      decorationColor: AppColors.textTertiary,
+                      decorationColor: context.colors.textTertiary,
                     ),
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  ActivityLine.time(line.date),
-                  style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
-                ),
+                Text(ActivityLine.time(line.date), style: TextStyle(fontSize: 16, color: context.colors.textSecondary)),
                 const SizedBox(height: 24),
                 _Timeline(line: line),
                 const SizedBox(height: 20),
@@ -147,18 +144,15 @@ class _Timeline extends StatelessWidget {
     ActivityOutcome.failed => "Didn't go through",
   };
 
-  Widget get _mark => switch (line.outcome) {
-    ActivityOutcome.done => const Icon(Icons.check_circle_rounded, size: 22, color: AppColors.confirmed),
-    ActivityOutcome.moving => const SizedBox.square(
+  Widget _mark(BuildContext context) => switch (line.outcome) {
+    ActivityOutcome.done => Icon(Icons.check_circle_rounded, size: 22, color: context.colors.confirmed),
+    ActivityOutcome.moving => SizedBox.square(
       dimension: 18,
-      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textSecondary),
+      child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.textSecondary),
     ),
-    ActivityOutcome.refunded => const Icon(Icons.replay_rounded, size: 20, color: AppColors.textSecondary),
-    ActivityOutcome.refused || ActivityOutcome.failed => const Icon(
-      Icons.error_outline_rounded,
-      size: 22,
-      color: AppColors.warning,
-    ),
+    ActivityOutcome.refunded => Icon(Icons.replay_rounded, size: 20, color: context.colors.textSecondary),
+    ActivityOutcome.refused ||
+    ActivityOutcome.failed => Icon(Icons.error_outline_rounded, size: 22, color: context.colors.warning),
   };
 
   @override
@@ -168,9 +162,9 @@ class _Timeline extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.glassFill,
+        color: context.colors.glassFill,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: AppColors.glassStroke),
+        border: Border.all(color: context.colors.glassStroke),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,9 +172,9 @@ class _Timeline extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(_header, style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+                child: Text(_header, style: TextStyle(fontSize: 16, color: context.colors.textSecondary)),
               ),
-              _mark,
+              _mark(context),
             ],
           ),
           const SizedBox(height: 18),
@@ -200,10 +194,10 @@ class _Timeline extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: step.done
-                                ? AppColors.confirmed
+                                ? context.colors.confirmed
                                 : line.isMoving
-                                ? AppColors.textTertiary
-                                : AppColors.warning,
+                                ? context.colors.textTertiary
+                                : context.colors.warning,
                           ),
                         ),
                         if (index < steps.length - 1)
@@ -211,7 +205,7 @@ class _Timeline extends StatelessWidget {
                             child: Container(
                               width: 2,
                               margin: const EdgeInsets.only(top: 4),
-                              color: step.done ? AppColors.confirmed : AppColors.hairline,
+                              color: step.done ? context.colors.confirmed : context.colors.hairline,
                             ),
                           ),
                       ],
@@ -226,7 +220,7 @@ class _Timeline extends StatelessWidget {
                         children: [
                           Text(step.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 3),
-                          Text(step.detail, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                          Text(step.detail, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
                         ],
                       ),
                     ),
@@ -255,11 +249,13 @@ class _Facts extends StatelessWidget {
             _FactRow(
               label: label,
               value: value,
-              color: label == 'Status' ? toneColor(line.tone) : AppColors.textPrimary,
+              color: label == 'Status' ? toneColor(context, line.tone) : context.colors.textPrimary,
             ),
           DecoratedBox(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.hairline))),
-            child: _FactRow(label: 'Category', value: line.category, color: AppColors.textPrimary),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: context.colors.hairline)),
+            ),
+            child: _FactRow(label: 'Category', value: line.category, color: context.colors.textPrimary),
           ),
         ],
       ),
@@ -281,7 +277,7 @@ class _FactRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Text(label, style: const TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(fontSize: 16, color: context.colors.textSecondary)),
         const SizedBox(width: 16),
         Expanded(
           child: Text(

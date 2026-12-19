@@ -26,10 +26,10 @@ class ArrivalBanner extends StatelessWidget {
               key: ValueKey(amount),
               height: 44,
               padding: const EdgeInsets.only(left: 10, right: 16),
-              decoration: const ShapeDecoration(
-                color: AppColors.surfaceRaised,
-                shape: StadiumBorder(side: BorderSide(color: AppColors.glassStroke)),
-                shadows: [BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 6))],
+              decoration: ShapeDecoration(
+                color: context.colors.surfaceRaised,
+                shape: StadiumBorder(side: BorderSide(color: context.colors.glassStroke)),
+                shadows: [const BoxShadow(color: Color(0x66000000), blurRadius: 20, offset: Offset(0, 6))],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -37,13 +37,13 @@ class ArrivalBanner extends StatelessWidget {
                   Container(
                     width: 24,
                     height: 24,
-                    decoration: const BoxDecoration(color: AppColors.confirmed, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, size: 14, color: Colors.black),
+                    decoration: BoxDecoration(color: context.colors.confirmed, shape: BoxShape.circle),
+                    child: Icon(Icons.check_rounded, size: 14, color: context.colors.canvas),
                   ),
                   const SizedBox(width: 10),
                   Text(
                     '${Money.dollars(amount.toStringAsFixed(2))} arrived',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
                   ),
                 ],
               ),

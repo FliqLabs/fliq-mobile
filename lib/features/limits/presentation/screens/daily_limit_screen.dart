@@ -66,9 +66,9 @@ class DailyLimitScreen extends StatelessWidget {
                   ],
                 ),
               ] else if (!state.loaded)
-                const Padding(
-                  padding: EdgeInsets.only(top: 80),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textSecondary)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 80),
+                  child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.textSecondary)),
                 ),
               if (state.message case final message?) WarningText(message),
             ],
@@ -88,9 +88,9 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final limit = limits.limitCents;
     if (limit == null) {
-      return const StatusHeader(
+      return StatusHeader(
         icon: Icons.verified_user_outlined,
-        color: AppColors.textSecondary,
+        color: context.colors.textSecondary,
         title: 'No daily limit',
         detail: 'Set the most that can leave your account in a day. If your phone is ever stolen, that is the most anyone could take.',
       );
@@ -100,7 +100,7 @@ class _Summary extends StatelessWidget {
       padding: const EdgeInsets.only(top: 28),
       child: Column(
         children: [
-          const Text('Most that can leave in a day', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+          Text('Most that can leave in a day', style: TextStyle(fontSize: 14, color: context.colors.textSecondary)),
           const SizedBox(height: 10),
           HeroAmount(symbol: r'$', value: Money.amount(DollarAmount.decimal(limit))),
           const SizedBox(height: 16),
@@ -111,15 +111,15 @@ class _Summary extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: limits.usedFraction,
                 minHeight: 6,
-                backgroundColor: AppColors.surfaceRaised,
-                color: full ? AppColors.warning : AppColors.confirmed,
+                backgroundColor: context.colors.surfaceRaised,
+                color: full ? context.colors.warning : context.colors.confirmed,
               ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
             '${DailyLimitScreen.dollars(limits.remainingCents ?? 0)} left for the next 24 hours',
-            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
           ),
         ],
       ),
@@ -138,14 +138,14 @@ class _PendingCard extends StatelessWidget {
     padding: const EdgeInsets.only(top: 24),
     child: Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.schedule_rounded, size: 22, color: AppColors.warning),
+              Icon(Icons.schedule_rounded, size: 22, color: context.colors.warning),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -158,7 +158,7 @@ class _PendingCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       DailyLimitScreen.pendingDetail(pending),
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
                     ),
                   ],
                 ),
@@ -169,9 +169,9 @@ class _PendingCard extends StatelessWidget {
           TextButton(
             onPressed: isWorking ? null : context.read<DailyLimitCubit>().cancelPending,
             style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
-            child: const Text(
+            child: Text(
               'Cancel this change',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.danger),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.danger),
             ),
           ),
         ],
@@ -200,9 +200,9 @@ class _Actions extends StatelessWidget {
       if (canRemove)
         TextButton(
           onPressed: isWorking ? null : () => _confirmRemoval(context),
-          child: const Text(
+          child: Text(
             'Remove limit',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
           ),
         ),
     ],
@@ -221,9 +221,9 @@ class _Actions extends StatelessWidget {
             children: [
               const Text('Remove your daily limit?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'It stays in place for 24 hours, then there is no limit. You can cancel any time before that.',
-                style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
               ),
               const SizedBox(height: 20),
               PrimaryButton(

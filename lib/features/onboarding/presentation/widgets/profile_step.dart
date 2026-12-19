@@ -82,7 +82,7 @@ class ProfileStep extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontFamily: 'monospace',
-                            color: account == null ? AppColors.textTertiary : AppColors.textPrimary,
+                            color: account == null ? context.colors.textTertiary : context.colors.textPrimary,
                           ),
                         ),
                       ),
@@ -96,21 +96,24 @@ class ProfileStep extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12, bottom: 14),
             child: Row(
               children: [
-                const Flexible(
+                Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: ChipLabel(text: 'Photo stays on your device until you save', color: AppColors.textSecondary),
+                    child: ChipLabel(
+                      text: 'Photo stays on your device until you save',
+                      color: context.colors.textSecondary,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Pressable(
                   scale: 0.96,
                   onTap: cubit.toOwnAccount,
-                  child: const ChipLabel(
+                  child: ChipLabel(
                     text: 'Continue',
                     icon: Icons.chevron_right_rounded,
-                    color: AppColors.confirmed,
+                    color: context.colors.confirmed,
                   ),
                 ),
               ],
@@ -137,20 +140,23 @@ class _Yours extends StatelessWidget {
       child: Container(
         height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: ShapeDecoration(color: AppColors.confirmed.withValues(alpha: 0.14), shape: const StadiumBorder()),
+        decoration: ShapeDecoration(
+          color: context.colors.confirmed.withValues(alpha: 0.14),
+          shape: const StadiumBorder(),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 15,
               height: 15,
-              decoration: const BoxDecoration(color: AppColors.confirmed, shape: BoxShape.circle),
-              child: const Icon(Icons.check_rounded, size: 11, color: Colors.black),
+              decoration: BoxDecoration(color: context.colors.confirmed, shape: BoxShape.circle),
+              child: Icon(Icons.check_rounded, size: 11, color: context.colors.canvas),
             ),
             const SizedBox(width: 6),
             Text(
               '@$handle is yours',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.confirmed),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.colors.confirmed),
             ),
           ],
         ),
@@ -179,19 +185,22 @@ class _Avatar extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: DecoratedBox(
-                  decoration: BoxDecoration(color: AppColors.confirmed.withValues(alpha: 0.18), shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: context.colors.confirmed.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ),
           ),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+              color: context.colors.surfaceRaised,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14), width: 2),
+              border: Border.all(color: context.colors.textPrimary.withValues(alpha: 0.14), width: 2),
             ),
             alignment: Alignment.center,
-            child: const Icon(Icons.person_rounded, size: 70, color: AppColors.textTertiary),
+            child: Icon(Icons.person_rounded, size: 70, color: context.colors.textTertiary),
           ),
           Positioned(
             right: 0,
@@ -200,11 +209,11 @@ class _Avatar extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.colors.inverse,
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFF0A0A0A), width: 3),
+                border: Border.all(color: context.colors.groundRing, width: 3),
               ),
-              child: const Icon(Icons.photo_camera_outlined, size: 17, color: Colors.black),
+              child: Icon(Icons.photo_camera_outlined, size: 17, color: context.colors.onInverse),
             ),
           ),
         ],
@@ -222,14 +231,14 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: context.colors.textPrimary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: context.colors.textPrimary.withValues(alpha: 0.08)),
       ),
       child: Column(
         children: [
           for (final (index, row) in rows.indexed) ...[
-            if (index > 0) Divider(height: 1, thickness: 1, color: Colors.white.withValues(alpha: 0.08)),
+            if (index > 0) Divider(height: 1, thickness: 1, color: context.colors.textPrimary.withValues(alpha: 0.08)),
             row,
           ],
         ],
@@ -252,7 +261,7 @@ class _Row extends StatelessWidget {
         children: [
           SizedBox(
             width: 90,
-            child: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            child: Text(label, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
           ),
           const SizedBox(width: 12),
           Expanded(child: child),
@@ -284,11 +293,11 @@ class _Field extends StatelessWidget {
       initialValue: initial,
       onChanged: onChanged,
       textCapitalization: capitalization,
-      cursorColor: AppColors.textPrimary,
-      style: TextStyle(fontSize: 15, fontWeight: weight, color: AppColors.textPrimary),
+      cursorColor: context.colors.textPrimary,
+      style: TextStyle(fontSize: 15, fontWeight: weight, color: context.colors.textPrimary),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(fontSize: 15, fontWeight: weight, color: AppColors.textTertiary),
+        hintStyle: TextStyle(fontSize: 15, fontWeight: weight, color: context.colors.textTertiary),
         filled: false,
         isCollapsed: true,
         contentPadding: EdgeInsets.zero,

@@ -50,7 +50,7 @@ class _SendScreenState extends State<SendScreen> {
     if (state.ownBank case final own?) return _pay(SendPayees.bank(own));
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.sheet,
+      backgroundColor: context.colors.sheet,
       builder: (sheet) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -64,7 +64,7 @@ class _SendScreenState extends State<SendScreen> {
                 state.otherBanks.isEmpty
                     ? 'Paste your account number below. Then hold it and pick This is my account.'
                     : 'Hold one of your saved accounts and pick This is my account. Or paste a new one below.',
-                style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
               ),
               const SizedBox(height: 16),
               PrimaryButton(
@@ -85,7 +85,7 @@ class _SendScreenState extends State<SendScreen> {
     final cubit = context.read<SendCubit>();
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.sheet,
+      backgroundColor: context.colors.sheet,
       builder: (sheet) => SafeArea(
         child: ListTile(
           leading: const Icon(Icons.person_rounded),
@@ -154,10 +154,10 @@ class _SendScreenState extends State<SendScreen> {
     ListRow(
       title: 'Username',
       subtitle: 'Instantly on fliq, no fee',
-      leading: const RoundMark(
+      leading: RoundMark(
         child: Text(
           '@',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
         ),
       ),
       onTap: _focus.requestFocus,
@@ -212,7 +212,7 @@ class _SendScreenState extends State<SendScreen> {
         onTap: isSaving ? null : () => _payNewAccount(account),
         showsDivider: false,
       ),
-      if (isSaving) const LinearProgressIndicator(minHeight: 1, color: AppColors.textSecondary),
+      if (isSaving) LinearProgressIndicator(minHeight: 1, color: context.colors.textSecondary),
     ],
   );
 }

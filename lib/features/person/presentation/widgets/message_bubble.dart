@@ -31,8 +31,8 @@ class MessageBubble extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
-                color: mine ? Colors.white : AppColors.glassFill,
-                border: mine ? null : Border.all(color: AppColors.glassStroke),
+                color: mine ? context.colors.inverse : context.colors.glassFill,
+                border: mine ? null : Border.all(color: context.colors.glassStroke),
                 borderRadius: BorderRadius.only(
                   topLeft: big,
                   topRight: big,
@@ -46,7 +46,7 @@ class MessageBubble extends StatelessWidget {
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   fontFeatures: AppType.tabular,
-                  color: mine ? Colors.black : AppColors.textPrimary,
+                  color: mine ? context.colors.onInverse : context.colors.textPrimary,
                   decoration: item.isStopped ? TextDecoration.lineThrough : null,
                 ),
               ),
@@ -59,7 +59,10 @@ class MessageBubble extends StatelessWidget {
                 item.isStopped
                     ? '${Conversation.status(item)} · nothing moved'
                     : '${Conversation.status(item)} · ${_time.format(item.at.toLocal())}',
-                style: TextStyle(fontSize: 11, color: item.isStopped ? AppColors.warning : AppColors.textTertiary),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: item.isStopped ? context.colors.warning : context.colors.textTertiary,
+                ),
               ),
             ),
         ],
@@ -79,7 +82,7 @@ class DayLabel extends StatelessWidget {
     child: Center(
       child: Text(
         DayTitle.of(day),
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textTertiary),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: context.colors.textTertiary),
       ),
     ),
   );

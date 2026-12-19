@@ -85,8 +85,8 @@ class _PasscodeFieldState extends State<PasscodeField> {
                       height: 16,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: index < _controller.text.length ? AppColors.textPrimary : Colors.transparent,
-                        border: Border.all(color: AppColors.textSecondary, width: 1.5),
+                        color: index < _controller.text.length ? context.colors.textPrimary : Colors.transparent,
+                        border: Border.all(color: context.colors.textSecondary, width: 1.5),
                       ),
                     ),
                   ),

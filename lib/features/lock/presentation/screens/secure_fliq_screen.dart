@@ -18,7 +18,7 @@ class SecureFliqScreen extends StatelessWidget {
     final biometrics = state.biometricsAvailable;
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppColors.onboardingGround),
+        decoration: BoxDecoration(gradient: context.colors.onboardingGround),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -37,7 +37,7 @@ class SecureFliqScreen extends StatelessWidget {
                   child: Text(
                     'Lock the app so only you can open it. Sending money always asks for your ${state.kind.name} too.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 16, color: context.colors.textSecondary),
                   ),
                 ),
                 const Spacer(),
@@ -57,9 +57,9 @@ class SecureFliqScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 TextButton(
                   onPressed: lock.skip,
-                  child: const Text(
+                  child: Text(
                     'Not now',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
                   ),
                 ),
               ],

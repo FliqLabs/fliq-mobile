@@ -89,10 +89,7 @@ class ReceiptPage extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: const ShapeDecoration(color: _card, shape: StadiumBorder()),
-        child: Text(
-          document.kind,
-          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1),
-        ),
+        child: Text(document.kind, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1)),
       ),
       const SizedBox(width: 8),
       Container(
@@ -100,7 +97,11 @@ class ReceiptPage extends StatelessWidget {
         decoration: ShapeDecoration(color: _tone.withValues(alpha: 0.1), shape: const StadiumBorder()),
         child: Row(
           children: [
-            Container(width: 5, height: 5, decoration: BoxDecoration(color: _tone, shape: BoxShape.circle)),
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(color: _tone, shape: BoxShape.circle),
+            ),
             const SizedBox(width: 5),
             Text(
               document.status.toUpperCase(),
@@ -211,7 +212,10 @@ class ReceiptPage extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(width: 150, child: Text(item.label, style: const TextStyle(fontSize: 11, color: _muted))),
+              SizedBox(
+                width: 150,
+                child: Text(item.label, style: const TextStyle(fontSize: 11, color: _muted)),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Text(

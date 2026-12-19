@@ -47,7 +47,7 @@ class AccountsScreen extends StatelessWidget {
                 if (state.error case final error?)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Text(error, style: const TextStyle(fontSize: 14, color: AppColors.warning)),
+                    child: Text(error, style: TextStyle(fontSize: 14, color: context.colors.warning)),
                   ),
               ],
             ),
@@ -59,19 +59,19 @@ class AccountsScreen extends StatelessWidget {
                 child: Container(
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: const ShapeDecoration(
-                    color: Colors.white,
-                    shape: StadiumBorder(),
-                    shadows: [BoxShadow(color: Color(0x80000000), blurRadius: 30, offset: Offset(0, 10))],
+                  decoration: ShapeDecoration(
+                    color: context.colors.inverse,
+                    shape: const StadiumBorder(),
+                    shadows: [BoxShadow(color: context.colors.shadow, blurRadius: 30, offset: const Offset(0, 10))],
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_rounded, size: 18, color: Colors.black),
-                      SizedBox(width: 6),
+                      Icon(Icons.add_rounded, size: 18, color: context.colors.onInverse),
+                      const SizedBox(width: 6),
                       Text(
                         'Add account',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.black),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: context.colors.onInverse),
                       ),
                     ],
                   ),
@@ -102,9 +102,9 @@ class AccountsScreen extends StatelessWidget {
               children: [
                 const Text('Add a bank account', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Type the account number. We find the bank.',
-                  style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
                 ),
                 const SizedBox(height: 10),
                 AddAccountField(state: state),
@@ -140,7 +140,7 @@ class AccountsScreen extends StatelessWidget {
                         ),
                         Text(
                           '${bank.bankName} ···${bank.last4}',
-                          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
                         ),
                       ],
                     ),
@@ -156,7 +156,7 @@ class AccountsScreen extends StatelessWidget {
                       SheetRow(
                         title: 'This is my account',
                         detail: 'Shown first, and used for refunds',
-                        mark: const Icon(Icons.person_outline_rounded, size: 24, color: AppColors.textPrimary),
+                        mark: Icon(Icons.person_outline_rounded, size: 24, color: context.colors.textPrimary),
                         onTap: () {
                           Navigator.of(sheet).pop();
                           cubit.makeOwn(bank);
@@ -167,7 +167,7 @@ class AccountsScreen extends StatelessWidget {
                     SheetRow(
                       title: 'Remove',
                       detail: 'You can add it again any time',
-                      mark: const Icon(Icons.delete_outline_rounded, size: 24, color: AppColors.danger),
+                      mark: Icon(Icons.delete_outline_rounded, size: 24, color: context.colors.danger),
                       onTap: () {
                         Navigator.of(sheet).pop();
                         cubit.remove(bank);
@@ -193,7 +193,7 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     margin: const EdgeInsets.only(bottom: 8),
-    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
-    child: Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+    decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(14)),
+    child: Text(text, style: TextStyle(fontSize: 14, color: context.colors.textSecondary)),
   );
 }

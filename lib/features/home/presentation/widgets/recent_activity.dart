@@ -35,15 +35,15 @@ class RecentActivity extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              const Text('Recent', style: TextStyle(fontSize: 22, color: AppColors.textSecondary)),
+              Text('Recent', style: TextStyle(fontSize: 22, color: context.colors.textSecondary)),
               const Spacer(),
               Pressable(
                 onTap: () => context.push(Routes.activity),
-                child: const Row(
+                child: Row(
                   children: [
-                    Text('See all', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
-                    SizedBox(width: 6),
-                    Icon(Icons.north_east_rounded, size: 14, color: AppColors.textSecondary),
+                    Text('See all', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
+                    const SizedBox(width: 6),
+                    Icon(Icons.north_east_rounded, size: 14, color: context.colors.textSecondary),
                   ],
                 ),
               ),
@@ -54,7 +54,7 @@ class RecentActivity extends StatelessWidget {
         if (recent.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(26)),
+            decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(26)),
             child: Column(
               children: [
                 for (final line in recent)
@@ -74,7 +74,7 @@ class RecentActivity extends StatelessWidget {
             label: 'Loading activity',
             child: Container(
               height: emptyHeight,
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(26)),
+              decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(26)),
             ),
           ),
         for (final line in moving) ...[
@@ -96,9 +96,9 @@ class _NoTransactionsYet extends StatelessWidget {
     height: RecentActivity.emptyHeight,
     width: double.infinity,
     decoration: BoxDecoration(
-      color: AppColors.glassFill,
+      color: context.colors.glassFill,
       borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: AppColors.glassStroke),
+      border: Border.all(color: context.colors.glassStroke),
     ),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -106,18 +106,18 @@ class _NoTransactionsYet extends StatelessWidget {
         Container(
           width: 40,
           height: 40,
-          decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
-          child: const Icon(Icons.attach_money_rounded, size: 22, color: AppColors.textSecondary),
+          decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+          child: Icon(Icons.attach_money_rounded, size: 22, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 12),
         Text(
           isStarting ? 'Your first one is on its way' : 'No transactions yet',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
         ),
         const SizedBox(height: 3),
         Text(
           isStarting ? 'It shows up here when it lands.' : 'Add or send money and it shows up here.',
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
         ),
       ],
     ),
@@ -181,9 +181,9 @@ class _InProgressCardState extends State<InProgressCard> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.glassFill,
+        color: context.colors.glassFill,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.glassStroke),
+        border: Border.all(color: context.colors.glassStroke),
       ),
       child: Row(
         children: [
@@ -197,18 +197,18 @@ class _InProgressCardState extends State<InProgressCard> {
                   InProgressCard.headline(widget.line),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   InProgressCard.detail(widget.line, DateTime.now()),
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, fontFeatures: AppType.tabular),
+                  style: TextStyle(fontSize: 13, color: context.colors.textSecondary, fontFeatures: AppType.tabular),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textTertiary),
+          Icon(Icons.chevron_right_rounded, size: 20, color: context.colors.textTertiary),
         ],
       ),
     ),

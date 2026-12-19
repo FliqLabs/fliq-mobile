@@ -14,6 +14,7 @@ import '../../../limits/presentation/widgets/limits_settings.dart';
 import '../../../lock/presentation/widgets/app_lock_settings.dart';
 import '../../../recovery/presentation/widgets/security_settings.dart';
 import '../cubit/settings_cubit.dart';
+import '../widgets/appearance_settings.dart';
 import 'accounts_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -45,6 +46,7 @@ class SettingsScreen extends StatelessWidget {
               const LimitsSettings(),
               const SecuritySettings(more: [DevicesRow()]),
               const AppLockSettings(),
+              const AppearanceSettings(),
               const SectionLabel('Others'),
               GroupCard(
                 children: [
@@ -74,9 +76,9 @@ class SettingsScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Your money stays in your account. You can sign back in with your passkey.',
-                style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
               ),
               const SizedBox(height: 20),
               PrimaryButton(
@@ -108,7 +110,7 @@ class _Profile extends StatelessWidget {
     final name = user?.displayName ?? user?.fliqName;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(18)),
       child: Row(
         children: [
           PersonAvatar(name: name ?? 'f', photoUrl: user?.photoUrl, size: 64),
@@ -126,7 +128,7 @@ class _Profile extends StatelessWidget {
                   user?.fliqName == null ? 'No fliq name yet' : '@${user!.fliqName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, fontFamily: 'monospace', color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 13, fontFamily: 'monospace', color: context.colors.textSecondary),
                 ),
               ],
             ),

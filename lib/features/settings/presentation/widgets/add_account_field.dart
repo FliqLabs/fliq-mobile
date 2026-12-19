@@ -49,13 +49,13 @@ class _AddAccountFieldState extends State<AddAccountField> {
         const SizedBox(height: 10),
         switch (state.search) {
           AccountSearch.idle => const SizedBox.shrink(),
-          AccountSearch.searching => const Text(
+          AccountSearch.searching => Text(
             'Finding the bank…',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
           ),
-          AccountSearch.notFound => const Text(
+          AccountSearch.notFound => Text(
             'No Nigerian bank knows this number. Check it and try again.',
-            style: TextStyle(fontSize: 14, color: AppColors.warning),
+            style: TextStyle(fontSize: 14, color: context.colors.warning),
           ),
           AccountSearch.found => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

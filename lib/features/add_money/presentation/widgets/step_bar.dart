@@ -23,7 +23,7 @@ class StepBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 400),
                 height: 3,
                 decoration: ShapeDecoration(
-                  color: index <= reached ? AppColors.textPrimary : AppColors.hairline,
+                  color: index <= reached ? context.colors.textPrimary : context.colors.hairline,
                   shape: const StadiumBorder(),
                 ),
               ),
@@ -33,7 +33,7 @@ class StepBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: index == reached ? FontWeight.w500 : FontWeight.w400,
-                  color: index <= reached ? AppColors.textPrimary : AppColors.textTertiary,
+                  color: index <= reached ? context.colors.textPrimary : context.colors.textTertiary,
                 ),
               ),
             ],

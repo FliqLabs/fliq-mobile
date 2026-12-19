@@ -33,7 +33,7 @@ class NetworkPicker extends StatelessWidget {
         constraints: BoxConstraints(maxHeight: height),
         margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        decoration: BoxDecoration(color: AppColors.sheet, borderRadius: BorderRadius.circular(36)),
+        decoration: BoxDecoration(color: context.colors.sheet, borderRadius: BorderRadius.circular(36)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -52,11 +52,11 @@ class NetworkPicker extends StatelessWidget {
                   child: Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
-                    child: const Icon(
+                    decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+                    child: Icon(
                       Icons.close_rounded,
                       size: 18,
-                      color: AppColors.textPrimary,
+                      color: context.colors.textPrimary,
                       semanticLabel: 'Close',
                     ),
                   ),
@@ -74,11 +74,11 @@ class NetworkPicker extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                         child: Text(
                           token.toUpperCase(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.6,
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                         ),
                       ),
@@ -91,7 +91,7 @@ class NetworkPicker extends StatelessWidget {
                                 Container(
                                   height: 1,
                                   margin: const EdgeInsets.only(left: 64),
-                                  color: AppColors.listDivider,
+                                  color: context.colors.listDivider,
                                 ),
                               _NetworkRow(
                                 source: source,
@@ -136,11 +136,11 @@ class _NetworkRow extends StatelessWidget {
               children: [
                 Text(source.chain, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(source.eta, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                Text(source.eta, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
               ],
             ),
           ),
-          if (isSelected) const Icon(Icons.check_rounded, size: 20, color: AppColors.confirmed),
+          if (isSelected) Icon(Icons.check_rounded, size: 20, color: context.colors.confirmed),
         ],
       ),
     ),

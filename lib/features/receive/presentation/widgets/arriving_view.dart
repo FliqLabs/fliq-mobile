@@ -110,8 +110,10 @@ class _ArrivingViewState extends State<ArrivingView> {
                               value: value,
                               strokeWidth: 2,
                               strokeCap: StrokeCap.round,
-                              backgroundColor: const Color(0xFF262626),
-                              color: _stage == DepositStage.landed ? AppColors.confirmed : Colors.white,
+                              backgroundColor: context.colors.rowDivider,
+                              color: _stage == DepositStage.landed
+                                  ? context.colors.confirmed
+                                  : context.colors.textPrimary,
                             ),
                           ),
                         ),
@@ -128,7 +130,7 @@ class _ArrivingViewState extends State<ArrivingView> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
-                    color: _stage == DepositStage.landed ? AppColors.confirmed : AppColors.textSecondary,
+                    color: _stage == DepositStage.landed ? context.colors.confirmed : context.colors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -163,12 +165,12 @@ class _ArrivingViewState extends State<ArrivingView> {
             ),
           ),
           if (state.addressClosed) ...[
-            const Padding(
-              padding: EdgeInsets.only(bottom: 10),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
               child: Text(
                 'This address is used up. For another deposit, get a new address.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
               ),
             ),
             PrimaryButton(
@@ -240,7 +242,7 @@ class _ArrivingViewState extends State<ArrivingView> {
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 6),
                       constraints: const BoxConstraints(minHeight: 22),
-                      color: done ? Colors.white : const Color(0xFF333333),
+                      color: done ? context.colors.textPrimary : context.colors.strokeDisabled,
                     ),
                   ),
               ],
@@ -258,13 +260,16 @@ class _ArrivingViewState extends State<ArrivingView> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
-                      color: lit ? AppColors.textPrimary : AppColors.textTertiary,
+                      color: lit ? context.colors.textPrimary : context.colors.textTertiary,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     detail,
-                    style: TextStyle(fontSize: 13, color: lit ? AppColors.textSecondary : AppColors.textTertiary),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: lit ? context.colors.textSecondary : context.colors.textTertiary,
+                    ),
                   ),
                 ],
               ),
@@ -293,9 +298,13 @@ class _StepIcon extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         if (phase == _Phase.active)
-          const SizedBox.square(
+          SizedBox.square(
             dimension: 34,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white, backgroundColor: Color(0xFF2C2C2C)),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: context.colors.textPrimary,
+              backgroundColor: context.colors.hairline,
+            ),
           ),
         if (phase == _Phase.pending)
           Container(
@@ -303,7 +312,7 @@ class _StepIcon extends StatelessWidget {
             height: 34,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.textTertiary, width: 1.5),
+              border: Border.all(color: context.colors.textTertiary, width: 1.5),
             ),
           ),
         Opacity(opacity: phase == _Phase.pending ? 0.4 : 1, child: logo),
@@ -315,9 +324,9 @@ class _StepIcon extends StatelessWidget {
               width: 15,
               height: 15,
               decoration: BoxDecoration(
-                color: AppColors.confirmed,
+                color: context.colors.confirmed,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surface, width: 2),
+                border: Border.all(color: context.colors.surface, width: 2),
               ),
               child: const Icon(Icons.check_rounded, size: 8, color: Colors.white),
             ),
@@ -336,7 +345,7 @@ class _MarkLogo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 28,
     height: 28,
-    decoration: const BoxDecoration(color: Color(0xFF111111), shape: BoxShape.circle),
-    child: Icon(icon, size: 16, color: AppColors.textPrimary),
+    decoration: BoxDecoration(color: context.colors.markFill, shape: BoxShape.circle),
+    child: Icon(icon, size: 16, color: context.colors.textPrimary),
   );
 }

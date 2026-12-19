@@ -36,7 +36,7 @@ class ClaimNameStep extends StatelessWidget {
               _hint(state),
               key: ValueKey(_hint(state)),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
             ),
           ),
           AnimatedSize(
@@ -76,11 +76,11 @@ class ClaimNameStep extends StatelessWidget {
                   scale: 0.96,
                   onTap: state.canClaim ? cubit.claim : null,
                   child: state.isWorking
-                      ? const ChipLabel(text: 'Claiming', color: AppColors.textMuted, working: true)
+                      ? ChipLabel(text: 'Claiming', color: context.colors.textMuted, working: true)
                       : ChipLabel(
                           text: 'Continue',
                           icon: Icons.chevron_right_rounded,
-                          color: state.canClaim ? AppColors.confirmed : AppColors.textTertiary,
+                          color: state.canClaim ? context.colors.confirmed : context.colors.textTertiary,
                         ),
                 ),
               ],
@@ -136,9 +136,9 @@ class _NameCapsuleState extends State<_NameCapsule> {
     final state = widget.state;
     final cubit = context.read<ClaimNameCubit>();
     final target = switch (state.status) {
-      NameStatus.available => AppColors.confirmed,
-      NameStatus.taken || NameStatus.invalid => AppColors.danger,
-      _ => Colors.white.withValues(alpha: 0.35),
+      NameStatus.available => context.colors.confirmed,
+      NameStatus.taken || NameStatus.invalid => context.colors.danger,
+      _ => context.colors.textPrimary.withValues(alpha: 0.35),
     };
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: target),
@@ -168,7 +168,7 @@ class _NameCapsuleState extends State<_NameCapsule> {
             height: 64,
             padding: const EdgeInsets.symmetric(horizontal: 24),
             alignment: Alignment.centerLeft,
-            decoration: const ShapeDecoration(color: Color(0x0FFFFFFF), shape: StadiumBorder()),
+            decoration: ShapeDecoration(color: context.colors.ink(0x0F), shape: const StadiumBorder()),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
@@ -178,7 +178,7 @@ class _NameCapsuleState extends State<_NameCapsule> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary.withValues(alpha: 0.7),
+                    color: context.colors.textPrimary.withValues(alpha: 0.7),
                   ),
                 ),
                 const SizedBox(width: 2),
@@ -194,20 +194,20 @@ class _NameCapsuleState extends State<_NameCapsule> {
                     maxLength: FliqName.maxLength,
                     onChanged: cubit.textChanged,
                     onSubmitted: (_) => cubit.claim(),
-                    cursorColor: AppColors.textPrimary,
-                    style: const TextStyle(
+                    cursorColor: context.colors.textPrimary,
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.26,
-                      color: AppColors.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'yourname',
                       hintStyle: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.26,
-                        color: AppColors.textDisabled,
+                        color: context.colors.textDisabled,
                       ),
                       counterText: '',
                       filled: false,
@@ -238,21 +238,21 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (status) {
     NameStatus.empty || NameStatus.invalid => const SizedBox(height: 40),
-    NameStatus.checking => const ChipLabel(
+    NameStatus.checking => ChipLabel(
       text: 'Checking…',
       icon: Icons.hourglass_top_rounded,
-      color: AppColors.textMuted,
+      color: context.colors.textMuted,
     ),
-    NameStatus.available => const ChipLabel(
+    NameStatus.available => ChipLabel(
       text: 'Available',
       icon: Icons.check_circle_rounded,
-      color: AppColors.confirmed,
+      color: context.colors.confirmed,
     ),
-    NameStatus.taken => const ChipLabel(text: 'Taken', icon: Icons.cancel_rounded, color: AppColors.danger),
-    NameStatus.unreachable => const ChipLabel(
+    NameStatus.taken => ChipLabel(text: 'Taken', icon: Icons.cancel_rounded, color: context.colors.danger),
+    NameStatus.unreachable => ChipLabel(
       text: "Can't check right now",
       icon: Icons.wifi_off_rounded,
-      color: AppColors.warning,
+      color: context.colors.warning,
     ),
   };
 }
@@ -271,15 +271,15 @@ class _Suggestion extends StatelessWidget {
       child: Container(
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: const ShapeDecoration(
-          color: AppColors.glassFill,
-          shape: StadiumBorder(side: BorderSide(color: AppColors.glassStroke)),
+        decoration: ShapeDecoration(
+          color: context.colors.glassFill,
+          shape: StadiumBorder(side: BorderSide(color: context.colors.glassStroke)),
         ),
         child: Center(
           widthFactor: 1,
           child: Text(
             text,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
           ),
         ),
       ),

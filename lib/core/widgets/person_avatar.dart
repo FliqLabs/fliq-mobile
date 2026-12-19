@@ -19,8 +19,9 @@ class PersonAvatar extends StatelessWidget {
     final fallback = Initials(
       name: name,
       size: size,
-      background: Color.alphaBlend(color.withValues(alpha: 0.16), AppColors.surfaceRaised),
-      foreground: color,
+      background: Color.alphaBlend(color.withValues(alpha: 0.16), context.colors.surfaceRaised),
+      // The tint itself is too pale for letters on a light ground, so light deepens it.
+      foreground: context.colors.isDark ? color : Color.lerp(color, Colors.black, 0.4)!,
       scale: 0.34,
       weight: FontWeight.w600,
     );

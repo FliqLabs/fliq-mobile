@@ -37,10 +37,10 @@ class OwnAccountStep extends StatelessWidget {
                         style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -1, height: 1.15),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
+                      Text(
                         'Add your own account once.\nCashing out becomes one tap.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.35),
+                        style: TextStyle(fontSize: 15, color: context.colors.textSecondary, height: 1.35),
                       ),
                       const SizedBox(height: 32),
                       const _Country(),
@@ -65,7 +65,7 @@ class OwnAccountStep extends StatelessWidget {
                   height: 40,
                   margin: const EdgeInsets.only(top: 14, bottom: 8),
                   alignment: Alignment.center,
-                  child: const Text('Not now', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                  child: Text('Not now', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
                 ),
               ),
             ],
@@ -84,12 +84,12 @@ class _Country extends StatelessWidget {
     return Container(
       height: 54,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(12)),
-      child: const Row(
+      decoration: BoxDecoration(color: context.colors.field, borderRadius: BorderRadius.circular(12)),
+      child: Row(
         children: [
-          Text('Nigeria', style: TextStyle(fontSize: 16)),
-          Spacer(),
-          Text('Kenya soon', style: TextStyle(fontSize: 13, color: AppColors.textTertiary)),
+          const Text('Nigeria', style: TextStyle(fontSize: 16)),
+          const Spacer(),
+          Text('Kenya soon', style: TextStyle(fontSize: 13, color: context.colors.textTertiary)),
         ],
       ),
     );
@@ -107,18 +107,18 @@ class _Bank extends StatelessWidget {
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: context.colors.field, borderRadius: BorderRadius.circular(14)),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 250),
         child: found == null
-            ? const Row(
-                key: ValueKey('none'),
+            ? Row(
+                key: const ValueKey('none'),
                 children: [
-                  Icon(Icons.account_balance_outlined, size: 22, color: AppColors.textTertiary),
-                  SizedBox(width: 12),
+                  Icon(Icons.account_balance_outlined, size: 22, color: context.colors.textTertiary),
+                  const SizedBox(width: 12),
                   Text(
                     'Your bank, found from the number',
-                    style: TextStyle(fontSize: 17, color: AppColors.textTertiary),
+                    style: TextStyle(fontSize: 17, color: context.colors.textTertiary),
                   ),
                 ],
               )
@@ -155,9 +155,9 @@ class _Number extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.field,
+        color: context.colors.field,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: state.verified == null ? Colors.transparent : AppColors.confirmed),
+        border: Border.all(color: state.verified == null ? Colors.transparent : context.colors.confirmed),
       ),
       child: Row(
         children: [
@@ -167,16 +167,16 @@ class _Number extends StatelessWidget {
               keyboardType: TextInputType.number,
               maxLength: OwnAccountState.maxLength,
               onChanged: onChanged,
-              cursorColor: AppColors.textPrimary,
+              cursorColor: context.colors.textPrimary,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 2.5,
                 fontFeatures: [FontFeature.tabularFigures()],
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Account number',
-                hintStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: AppColors.textDisabled),
+                hintStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: context.colors.textDisabled),
                 counterText: '',
                 filled: false,
                 isCollapsed: true,
@@ -189,7 +189,7 @@ class _Number extends StatelessWidget {
           ),
           Text(
             '${state.number.length}/${OwnAccountState.maxLength}',
-            style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+            style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
           ),
         ],
       ),
@@ -209,17 +209,17 @@ class _Confirmation extends StatelessWidget {
       OwnAccountSearch.found when verified != null => Row(
         key: const ValueKey('found'),
         children: [
-          const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.confirmed),
+          Icon(Icons.check_circle_outline_rounded, size: 18, color: context.colors.confirmed),
           const SizedBox(width: 6),
           Flexible(
             child: Text.rich(
               TextSpan(
                 text: verified.accountName,
-                style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.confirmed),
+                style: TextStyle(fontWeight: FontWeight.w600, color: context.colors.confirmed),
                 children: [
                   TextSpan(
                     text: ' · confirmed by ${verified.bankName}',
-                    style: const TextStyle(fontWeight: FontWeight.w400, color: AppColors.textTertiary),
+                    style: TextStyle(fontWeight: FontWeight.w400, color: context.colors.textTertiary),
                   ),
                 ],
               ),
@@ -229,26 +229,26 @@ class _Confirmation extends StatelessWidget {
           ),
         ],
       ),
-      OwnAccountSearch.searching => const Row(
-        key: ValueKey('searching'),
+      OwnAccountSearch.searching => Row(
+        key: const ValueKey('searching'),
         children: [
           SizedBox.square(
             dimension: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.6, color: AppColors.textSecondary),
+            child: CircularProgressIndicator(strokeWidth: 1.6, color: context.colors.textSecondary),
           ),
-          SizedBox(width: 8),
-          Text('Finding your bank', style: TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(width: 8),
+          Text('Finding your bank', style: TextStyle(color: context.colors.textSecondary)),
         ],
       ),
-      OwnAccountSearch.notFound => const Text(
+      OwnAccountSearch.notFound => Text(
         "We couldn't find this account. Check the number.",
-        key: ValueKey('missing'),
-        style: TextStyle(color: AppColors.warning),
+        key: const ValueKey('missing'),
+        style: TextStyle(color: context.colors.warning),
       ),
       _ when state.error != null => Text(
         state.error!,
         key: const ValueKey('error'),
-        style: const TextStyle(color: AppColors.warning),
+        style: TextStyle(color: context.colors.warning),
       ),
       _ => const SizedBox(key: ValueKey('idle'), height: 18),
     };

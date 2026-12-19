@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../bloc/session_cubit.dart';
 import '../bloc/welcome_cubit.dart';
@@ -14,8 +16,17 @@ class WelcomeScreen extends StatelessWidget {
 
   final bool playsVideo;
 
+  /// The welcome sits on a dark video, so it stays dark in every appearance.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: AppTheme.dark,
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayFor(FliqColors.dark),
+      child: Builder(builder: _build),
+    ),
+  );
+
+  Widget _build(BuildContext context) {
     return BlocConsumer<WelcomeCubit, WelcomeState>(
       listenWhen: (before, now) => before.user != now.user && now.user != null,
       listener: (context, state) => context.read<SessionCubit>().signedIn(state.user!),
@@ -44,20 +55,20 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 26),
-                    const Text(
+                    Text(
                       'Money without\nborders',
                       style: TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.w500,
                         letterSpacing: -0.8,
                         height: 1.15,
-                        color: AppColors.textPrimary,
+                        color: context.colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Any chain. Any bank or mobile money.\nBest live rates, in seconds.',
-                      style: TextStyle(fontSize: 16, height: 1.45, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 16, height: 1.45, color: context.colors.textSecondary),
                     ),
                     const SizedBox(height: 34),
                     _PasskeyButton(isWorking: state.isWorking, onTap: context.read<WelcomeCubit>().continueWithPasskey),
@@ -69,17 +80,21 @@ class WelcomeScreen extends StatelessWidget {
                       child: Text(
                         state.message ?? '',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.danger),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.colors.danger),
                       ),
                     ),
                     Center(
                       child: Pressable(
                         onTap: state.isWorking ? null : () => context.push(Routes.email),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           child: Text(
                             'Use email instead',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textTertiary),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: context.colors.textTertiary,
+                            ),
                           ),
                         ),
                       ),

@@ -16,7 +16,7 @@ abstract final class ReceiptShare {
   static Future<void> choose(BuildContext context, ReceiptDocument document) async {
     final choice = await showModalBottomSheet<_Choice>(
       context: context,
-      backgroundColor: AppColors.sheet,
+      backgroundColor: context.colors.sheet,
       builder: (sheet) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -24,13 +24,13 @@ abstract final class ReceiptShare {
             mainAxisSize: MainAxisSize.min,
             children: [
               SheetRow(
-                mark: const Icon(Icons.image_outlined, size: 24, color: AppColors.textPrimary),
+                mark: Icon(Icons.image_outlined, size: 24, color: context.colors.textPrimary),
                 title: 'Share as image',
                 detail: 'The receipt as a picture',
                 onTap: () => Navigator.of(sheet).pop(_Choice.image),
               ),
               SheetRow(
-                mark: const Icon(Icons.notes_rounded, size: 24, color: AppColors.textPrimary),
+                mark: Icon(Icons.notes_rounded, size: 24, color: context.colors.textPrimary),
                 title: 'Share as text',
                 detail: 'The receipt as a message',
                 onTap: () => Navigator.of(sheet).pop(_Choice.text),

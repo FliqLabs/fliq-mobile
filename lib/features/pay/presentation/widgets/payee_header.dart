@@ -32,7 +32,7 @@ class PayeeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+    decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(16)),
     child: Row(
       children: [
         PayeeMark(payee: payee),
@@ -41,9 +41,14 @@ class PayeeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(Names.titleCase(payee.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.title),
+              Text(
+                Names.titleCase(payee.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.title(context),
+              ),
               const SizedBox(height: 2),
-              Text(payee.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.detail),
+              Text(payee.detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.detail(context)),
             ],
           ),
         ),

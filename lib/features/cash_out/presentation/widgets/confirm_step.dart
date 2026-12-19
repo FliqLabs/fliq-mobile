@@ -45,7 +45,7 @@ class ConfirmStep extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 16, color: context.colors.textSecondary),
                 ),
                 const SizedBox(height: 6),
                 Center(
@@ -60,12 +60,12 @@ class ConfirmStep extends StatelessWidget {
                   ],
                 ),
                 if (problem == null)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                     child: Text(
                       'Banks are slow right now, so it can take up to an hour.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: AppColors.textTertiary),
+                      style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
                     ),
                   ),
                 const SizedBox(height: 16),
@@ -81,7 +81,7 @@ class ConfirmStep extends StatelessWidget {
             child: Text(
               problem,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
         if (state.isExpired)
@@ -119,16 +119,16 @@ class _Countdown extends StatelessWidget {
           children: [
             Text(
               state.isExpired ? 'Rate expired' : 'Rate held for',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
             ),
             const Spacer(),
             Text(
               '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: AppColors.textPrimary,
-                fontFeatures: [FontFeature.tabularFigures()],
+                color: context.colors.textPrimary,
+                fontFeatures: [const FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -139,8 +139,8 @@ class _Countdown extends StatelessWidget {
           child: LinearProgressIndicator(
             value: left / total,
             minHeight: 4,
-            color: Colors.white,
-            backgroundColor: AppColors.surfaceRaised,
+            color: context.colors.textPrimary,
+            backgroundColor: context.colors.surfaceRaised,
           ),
         ),
       ],
@@ -170,17 +170,17 @@ class MoneyCrossing extends StatelessWidget {
             width: _size,
             height: _size,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
-            child: const Text(
+            decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+            child: Text(
               '\$',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300, color: context.colors.textPrimary),
             ),
           ),
         ),
       ),
-      const Padding(
-        padding: EdgeInsets.only(top: _size / 2 - 10),
-        child: Icon(Icons.arrow_forward_rounded, size: 20, color: AppColors.textTertiary),
+      Padding(
+        padding: const EdgeInsets.only(top: _size / 2 - 10),
+        child: Icon(Icons.arrow_forward_rounded, size: 20, color: context.colors.textTertiary),
       ),
       Expanded(
         child: _End(
@@ -195,9 +195,9 @@ class MoneyCrossing extends StatelessWidget {
                 bottom: -5,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.colors.surface,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.black, width: 2),
+                    border: Border.all(color: context.colors.canvas, width: 2),
                   ),
                   child: CountryFlag(country: country, size: 24),
                 ),
@@ -226,10 +226,10 @@ class _End extends StatelessWidget {
         title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
       ),
       const SizedBox(height: 3),
-      Text(detail, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+      Text(detail, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
     ],
   );
 }

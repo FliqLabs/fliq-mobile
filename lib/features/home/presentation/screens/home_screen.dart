@@ -31,8 +31,8 @@ class HomeScreen extends StatelessWidget {
             builder: (context, state) => Stack(
               children: [
                 RefreshIndicator(
-                  color: Colors.white,
-                  backgroundColor: AppColors.surface,
+                  color: context.colors.textPrimary,
+                  backgroundColor: context.colors.surface,
                   onRefresh: () =>
                       Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
                   child: ListView(
@@ -83,7 +83,7 @@ class HomeScreen extends StatelessWidget {
                           child: Text(
                             state.error!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 14, color: AppColors.warning),
+                            style: TextStyle(fontSize: 14, color: context.colors.warning),
                           ),
                         ),
                     ],
@@ -157,8 +157,8 @@ class _Header extends StatelessWidget {
                 ? Container(
                     width: 36,
                     height: 36,
-                    decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
-                    child: const Icon(Icons.person_rounded, size: 18, color: AppColors.textSecondary),
+                    decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+                    child: Icon(Icons.person_rounded, size: 18, color: context.colors.textSecondary),
                   )
                 : PersonAvatar(name: user!.displayName ?? 'f', photoUrl: user.photoUrl, size: 36),
           ),
@@ -167,9 +167,9 @@ class _Header extends StatelessWidget {
           const Spacer(),
           Pressable(
             onTap: () => context.push(Routes.receive),
-            child: const SizedBox.square(
+            child: SizedBox.square(
               dimension: 32,
-              child: Icon(Icons.qr_code_rounded, size: 22, color: AppColors.textSecondary),
+              child: Icon(Icons.qr_code_rounded, size: 22, color: context.colors.textSecondary),
             ),
           ),
         ],

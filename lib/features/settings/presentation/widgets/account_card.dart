@@ -23,7 +23,7 @@ class AccountCard extends StatelessWidget {
       child: Container(
         height: 66,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(14)),
         child: Row(
           children: [
             InstitutionLogo(name: bank.bankName, logoKey: bank.logoKey, size: 38),
@@ -42,7 +42,7 @@ class AccountCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     '${bank.bankName} ···${bank.last4} · Nigeria',
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
                   ),
                 ],
               ),
@@ -52,10 +52,10 @@ class AccountCard extends StatelessWidget {
                 height: 24,
                 padding: const EdgeInsets.symmetric(horizontal: 9),
                 alignment: Alignment.center,
-                decoration: const ShapeDecoration(color: AppColors.rowDivider, shape: StadiumBorder()),
+                decoration: ShapeDecoration(color: context.colors.rowDivider, shape: const StadiumBorder()),
                 child: Text(
                   badge!,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
                 ),
               ),
           ],
