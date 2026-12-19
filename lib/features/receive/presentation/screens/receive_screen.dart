@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/detail_card.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/person_avatar.dart';
@@ -76,11 +77,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             child: FliqScreen(
               title: ArrivingView.title(state.stage),
               actions: [
-                IconButton(
-                  tooltip: 'Close',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => context.go(Routes.home),
-                ),
+                IconButton(tooltip: 'Close', icon: const FliqIcon('xmark'), onPressed: () => context.go(Routes.home)),
               ],
               body: ArrivingView(
                 state: state,
@@ -96,7 +93,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             if (address != null)
               IconButton(
                 tooltip: 'Share address',
-                icon: const Icon(Icons.ios_share_rounded),
+                icon: const FliqIcon('square.and.arrow.up'),
                 onPressed: () => unawaited(SharePlus.instance.share(ShareParams(text: address))),
               ),
           ],
@@ -202,7 +199,7 @@ class _Address extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.unfold_more_rounded, size: 18, color: context.colors.textSecondary),
+                FliqIcon('chevron.up.chevron.down', size: 18, color: context.colors.textSecondary),
               ],
             ),
           ),
@@ -256,7 +253,7 @@ class _Address extends StatelessWidget {
                       color: context.colors.textPrimary,
                     ),
                   ),
-                  _ when state.addressClosed => Icon(Icons.lock_rounded, size: 28, color: context.colors.textMuted),
+                  _ when state.addressClosed => FliqIcon('lock', size: 28, color: context.colors.textMuted),
                   _ when state.isReserving => const Center(
                     child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                   ),
@@ -296,7 +293,7 @@ class _Address extends StatelessWidget {
             padding: const EdgeInsets.only(top: 18),
             child: Row(
               children: [
-                Icon(Icons.arrow_circle_down_rounded, size: 18, color: context.colors.confirmed),
+                FliqIcon('arrow.down.circle', size: 18, color: context.colors.confirmed),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -319,7 +316,7 @@ class _Address extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(Icons.warning_rounded, size: 16, color: context.colors.warning),
+                child: FliqIcon('exclamationmark.triangle.fill', size: 16, color: context.colors.warning),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -369,8 +366,8 @@ class _AddressLine extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Icon(
-            copied ? Icons.check_rounded : Icons.copy_rounded,
+          FliqIcon(
+            copied ? 'checkmark' : 'doc.on.doc',
             size: 17,
             color: context.colors.textSecondary,
             semanticLabel: copied ? 'Address copied' : 'Copy address',

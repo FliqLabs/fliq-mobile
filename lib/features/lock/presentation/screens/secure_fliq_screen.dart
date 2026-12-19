@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../cubit/app_lock_cubit.dart';
 import '../widgets/biometric_icon.dart';
@@ -25,7 +26,7 @@ class SecureFliqScreen extends StatelessWidget {
             child: Column(
               children: [
                 const Spacer(),
-                Icon(biometricIcon(state.kind), size: 67, color: AppColors.brand),
+                FliqIcon(biometricIcon(state.kind), size: 67, color: AppColors.brand),
                 const SizedBox(height: 28),
                 const Text(
                   'Secure fliq',

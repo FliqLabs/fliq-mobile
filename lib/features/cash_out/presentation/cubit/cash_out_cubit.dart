@@ -283,7 +283,9 @@ final class CashOutCubit extends Cubit<CashOutState> {
     if (!isClosed) emit(state.copyWith(now: _clock(), error: state.error));
   }
 
-  Future<void> send() async {
+  /// [onSigned] runs once the send is approved and handed over, before anything is known to have moved: the coins start
+  /// crossing then, as on the iPhone.
+  Future<void> send({void Function()? onSigned}) async {
     final quote = state.quote;
     if (quote == null || !state.canSend) return;
     emit(state.copyWith(isSending: true));
@@ -316,14 +318,14 @@ final class CashOutCubit extends Cubit<CashOutState> {
     }
     final Result<DollarSendState> approved;
     try {
-      approved = await _signer.approve(
-        approval,
-        (proof) => _cashOuts.approve(
+      approved = await _signer.approve(approval, (proof) {
+        onSigned?.call();
+        return _cashOuts.approve(
           quote.sendId,
           proof,
           idempotencyKey: _approveKeys.putIfAbsent(proof.runtimeType, _newKey),
-        ),
-      );
+        );
+      });
     } on PasskeyCancelled {
       if (!isClosed) emit(state.copyWith(isSending: false));
       return;

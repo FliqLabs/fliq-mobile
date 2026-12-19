@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/theme/app_type.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../domain/entities/receipt_document.dart';
 
 /// The shared receipt. Light on purpose: receipts get printed, forwarded and opened in apps with white backgrounds.
@@ -32,7 +34,13 @@ class ReceiptPage extends StatelessWidget {
   Widget build(BuildContext context) => MediaQuery(
     data: const MediaQueryData(textScaler: TextScaler.noScaling),
     child: DefaultTextStyle(
-      style: const TextStyle(color: _ink, fontSize: 12, decoration: TextDecoration.none, height: 1.25),
+      style: const TextStyle(
+        fontFamily: AppType.family,
+        color: _ink,
+        fontSize: 12,
+        decoration: TextDecoration.none,
+        height: 1.25,
+      ),
       child: Container(
         width: width,
         color: Colors.white,
@@ -286,7 +294,7 @@ class ReceiptPage extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: const BoxDecoration(color: _good, shape: BoxShape.circle),
-            child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+            child: const FliqIcon('checkmark', size: 16, color: Colors.white),
           ),
           const SizedBox(width: 16),
           Expanded(

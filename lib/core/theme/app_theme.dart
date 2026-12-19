@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
+import 'app_type.dart';
 
 abstract final class AppTheme {
   static ThemeData get dark => _build(FliqColors.dark);
@@ -19,7 +20,8 @@ abstract final class AppTheme {
   );
 
   static ThemeData _build(FliqColors c) {
-    final base = ThemeData(brightness: c.brightness, useMaterial3: true);
+    // Inter stands in for the iPhone's SF Pro, which can't ship on Android.
+    final base = ThemeData(brightness: c.brightness, useMaterial3: true, fontFamily: AppType.family);
     return base.copyWith(
       scaffoldBackgroundColor: c.canvas,
       extensions: [c],
@@ -29,7 +31,7 @@ abstract final class AppTheme {
         surface: c.surface,
         error: c.danger,
       ),
-      textTheme: base.textTheme.apply(bodyColor: c.textPrimary, displayColor: c.textPrimary),
+      textTheme: AppType.tracked(base.textTheme).apply(bodyColor: c.textPrimary, displayColor: c.textPrimary),
       appBarTheme: AppBarTheme(
         titleTextStyle: base.textTheme.titleMedium?.copyWith(
           fontSize: 17,

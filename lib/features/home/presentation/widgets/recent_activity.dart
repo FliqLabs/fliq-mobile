@@ -8,12 +8,16 @@ import 'package:intl/intl.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
+import '../../../../core/widgets/coins/coin_scene.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../activity/domain/entities/activity_item.dart';
 import '../../../activity/domain/entities/activity_line.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../activity/presentation/widgets/activity_detail_sheet.dart';
 import '../../../activity/presentation/widgets/activity_row.dart';
+import '../../../flight/presentation/cubit/flight_cubit.dart';
+import '../../../root/presentation/screens/root_screen.dart';
 
 /// Home's Recent card: the newest four that finished, with See all opening Activity. It is always there: before the
 /// first one, it says so. Money still on its way sits under it in its own live card.
@@ -26,7 +30,13 @@ class RecentActivity extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<ActivityCubit>().state;
     final recent = state.recent;
-    final moving = state.moving;
+    // Money the pill at the top already shows isn't shown twice.
+    final flight = FlightCubit.maybeOf(context);
+    if (flight != null) context.watch<FlightCubit>();
+    final moving = [
+      for (final line in state.moving)
+        if (flight == null || (!flight.shows(line) && !flight.hasEnded(line))) line,
+    ];
     return Column(
       children: [
         Padding(
@@ -38,12 +48,12 @@ class RecentActivity extends StatelessWidget {
               Text('Recent', style: TextStyle(fontSize: 22, color: context.colors.textSecondary)),
               const Spacer(),
               Pressable(
-                onTap: () => context.push(Routes.activity),
+                onTap: () => RootTabs.select(context, RootTab.activity) ? null : context.push(Routes.activity),
                 child: Row(
                   children: [
                     Text('See all', style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
                     const SizedBox(width: 6),
-                    Icon(Icons.north_east_rounded, size: 14, color: context.colors.textSecondary),
+                    FliqIcon('arrow.up.right', size: 14, color: context.colors.textSecondary),
                   ],
                 ),
               ),
@@ -86,6 +96,17 @@ class RecentActivity extends StatelessWidget {
   }
 }
 
+CoinDraw _strollOn(Color line) => (canvas, size, t) {
+  final floor = size.height - 1;
+  canvas.drawRect(
+    Rect.fromLTWH(0, floor, size.width, 1),
+    Paint()
+      ..shader = LinearGradient(colors: [line.withValues(alpha: 0), line, line.withValues(alpha: 0)])
+          .createShader(Rect.fromLTWH(size.width * 0.12, 0, size.width * 0.76, 1)),
+  );
+  CoinStroll(size: size, radius: 18, floor: floor).coin(t).paint(canvas);
+};
+
 class _NoTransactionsYet extends StatelessWidget {
   const _NoTransactionsYet({required this.isStarting});
 
@@ -100,14 +121,14 @@ class _NoTransactionsYet extends StatelessWidget {
       borderRadius: BorderRadius.circular(26),
       border: Border.all(color: context.colors.glassStroke),
     ),
+    clipBehavior: Clip.antiAlias,
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
-          child: Icon(Icons.attach_money_rounded, size: 22, color: context.colors.textSecondary),
+        // A dollar rolls through, turns into naira and rolls on, along a soft floor line.
+        SizedBox(
+          height: 64,
+          width: double.infinity,
+          child: CoinScene(still: 2.3, draw: _strollOn(context.colors.wash(0.16))),
         ),
         const SizedBox(height: 12),
         Text(
@@ -208,7 +229,7 @@ class _InProgressCardState extends State<InProgressCard> {
             ),
           ),
           const SizedBox(width: 8),
-          Icon(Icons.chevron_right_rounded, size: 20, color: context.colors.textTertiary),
+          FliqIcon('chevron.right', size: 20, color: context.colors.textTertiary),
         ],
       ),
     ),

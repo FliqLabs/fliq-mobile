@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/appearance.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/grouped.dart';
 import '../../../../core/widgets/pressable.dart';
 
@@ -11,9 +12,9 @@ class AppearanceSettings extends StatelessWidget {
   const AppearanceSettings({super.key});
 
   static const _icons = {
-    Appearance.system: Icons.brightness_auto_outlined,
-    Appearance.light: Icons.light_mode_outlined,
-    Appearance.dark: Icons.dark_mode_outlined,
+    Appearance.system: 'circle.lefthalf.filled',
+    Appearance.light: 'sun.max',
+    Appearance.dark: 'moon',
   };
 
   @override
@@ -51,7 +52,7 @@ class _Choice extends StatelessWidget {
     this.detail,
   });
 
-  final IconData icon;
+  final String icon;
   final String title;
   final String? detail;
   final bool picked;
@@ -69,7 +70,7 @@ class _Choice extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: context.colors.textPrimary),
+            FliqIcon(icon, size: 22, color: context.colors.textPrimary),
             const SizedBox(width: 12),
             Expanded(
               child: Text(title, style: TextStyle(fontSize: 15, color: context.colors.textPrimary)),
@@ -80,7 +81,7 @@ class _Choice extends StatelessWidget {
             ],
             SizedBox.square(
               dimension: 20,
-              child: picked ? Icon(Icons.check_rounded, size: 20, color: context.colors.textPrimary) : null,
+              child: picked ? FliqIcon('checkmark', size: 20, color: context.colors.textPrimary) : null,
             ),
           ],
         ),

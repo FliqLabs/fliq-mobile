@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 
 class ChipLabel extends StatelessWidget {
   const ChipLabel({super.key, required this.text, this.icon, this.color, this.working = false});
 
   final String text;
-  final IconData? icon;
+  final String? icon;
   final Color? color;
   final bool working;
 
@@ -28,7 +29,7 @@ class ChipLabel extends StatelessWidget {
           if (working)
             SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: color))
           else if (icon != null)
-            Icon(icon, size: 16, color: color),
+            FliqIcon(icon!, size: 16, color: color),
           if (working || icon != null) const SizedBox(width: 6),
           AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 250),

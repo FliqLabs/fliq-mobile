@@ -121,6 +121,9 @@ final class FliqColors extends ThemeExtension<FliqColors> {
   /// The ink colour at a given alpha (0 to 255): white-alpha in dark, black-alpha in light.
   Color ink(int alpha) => (isDark ? Colors.white : Colors.black).withAlpha(alpha);
 
+  /// The ink colour at an opacity from 0 to 1, like the iPhone's `Theme.wash`.
+  Color wash(double opacity) => ink((opacity.clamp(0.0, 1.0) * 255).round());
+
   static const dark = FliqColors(
     brightness: Brightness.dark,
     canvas: Colors.black,

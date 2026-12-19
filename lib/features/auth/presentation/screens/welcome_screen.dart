@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../bloc/session_cubit.dart';
 import '../bloc/welcome_cubit.dart';
@@ -166,7 +167,7 @@ class _PasskeyButton extends StatelessWidget {
             if (isWorking)
               const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: ink))
             else
-              const Icon(Icons.fingerprint, size: 22, color: ink),
+              const FliqIcon('touchid', size: 22, color: ink),
             const SizedBox(width: 12),
             const Text(
               'Continue with passkey',

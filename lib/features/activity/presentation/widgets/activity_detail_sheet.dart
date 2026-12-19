@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../domain/entities/activity_item.dart';
@@ -71,7 +72,7 @@ class ActivityDetailView extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: context.colors.glassFill, shape: BoxShape.circle),
-                child: Icon(Icons.close_rounded, size: 20, color: context.colors.textPrimary, semanticLabel: 'Close'),
+                child: FliqIcon('xmark', size: 20, color: context.colors.textPrimary, semanticLabel: 'Close'),
               ),
             ),
           ),
@@ -114,7 +115,7 @@ class ActivityDetailView extends StatelessWidget {
                 const SizedBox(height: 24),
                 PrimaryButton(
                   label: 'Share receipt',
-                  icon: Icons.ios_share_rounded,
+                  icon: 'square.and.arrow.up',
                   filled: false,
                   onPressed: () => unawaited(ReceiptShare.choose(context, ReceiptDocument.of(line))),
                 ),
@@ -145,14 +146,14 @@ class _Timeline extends StatelessWidget {
   };
 
   Widget _mark(BuildContext context) => switch (line.outcome) {
-    ActivityOutcome.done => Icon(Icons.check_circle_rounded, size: 22, color: context.colors.confirmed),
+    ActivityOutcome.done => FliqIcon('checkmark.circle.fill', size: 22, color: context.colors.confirmed),
     ActivityOutcome.moving => SizedBox.square(
       dimension: 18,
       child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.textSecondary),
     ),
-    ActivityOutcome.refunded => Icon(Icons.replay_rounded, size: 20, color: context.colors.textSecondary),
+    ActivityOutcome.refunded => FliqIcon('arrow.counterclockwise', size: 20, color: context.colors.textSecondary),
     ActivityOutcome.refused ||
-    ActivityOutcome.failed => Icon(Icons.error_outline_rounded, size: 22, color: context.colors.warning),
+    ActivityOutcome.failed => FliqIcon('exclamationmark.circle', size: 22, color: context.colors.warning),
   };
 
   @override

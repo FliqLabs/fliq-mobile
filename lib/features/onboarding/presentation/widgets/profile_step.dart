@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/chip_label.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../cubit/claim_name_cubit.dart';
 import 'onboarding_text.dart';
@@ -110,11 +111,7 @@ class ProfileStep extends StatelessWidget {
                 Pressable(
                   scale: 0.96,
                   onTap: cubit.toOwnAccount,
-                  child: ChipLabel(
-                    text: 'Continue',
-                    icon: Icons.chevron_right_rounded,
-                    color: context.colors.confirmed,
-                  ),
+                  child: ChipLabel(text: 'Continue', icon: 'chevron.right', color: context.colors.confirmed),
                 ),
               ],
             ),
@@ -151,7 +148,7 @@ class _Yours extends StatelessWidget {
               width: 15,
               height: 15,
               decoration: BoxDecoration(color: context.colors.confirmed, shape: BoxShape.circle),
-              child: Icon(Icons.check_rounded, size: 11, color: context.colors.canvas),
+              child: FliqIcon('checkmark', size: 11, color: context.colors.canvas),
             ),
             const SizedBox(width: 6),
             Text(
@@ -200,7 +197,7 @@ class _Avatar extends StatelessWidget {
               border: Border.all(color: context.colors.textPrimary.withValues(alpha: 0.14), width: 2),
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.person_rounded, size: 70, color: context.colors.textTertiary),
+            child: FliqIcon('person.fill', size: 70, color: context.colors.textTertiary),
           ),
           Positioned(
             right: 0,
@@ -213,7 +210,7 @@ class _Avatar extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.colors.groundRing, width: 3),
               ),
-              child: Icon(Icons.photo_camera_outlined, size: 17, color: context.colors.onInverse),
+              child: FliqIcon('camera', size: 17, color: context.colors.onInverse),
             ),
           ),
         ],

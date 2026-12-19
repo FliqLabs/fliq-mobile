@@ -79,7 +79,7 @@ class ClaimNameStep extends StatelessWidget {
                       ? ChipLabel(text: 'Claiming', color: context.colors.textMuted, working: true)
                       : ChipLabel(
                           text: 'Continue',
-                          icon: Icons.chevron_right_rounded,
+                          icon: 'chevron.right',
                           color: state.canClaim ? context.colors.confirmed : context.colors.textTertiary,
                         ),
                 ),
@@ -238,20 +238,16 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (status) {
     NameStatus.empty || NameStatus.invalid => const SizedBox(height: 40),
-    NameStatus.checking => ChipLabel(
-      text: 'Checking…',
-      icon: Icons.hourglass_top_rounded,
-      color: context.colors.textMuted,
-    ),
+    NameStatus.checking => ChipLabel(text: 'Checking…', icon: 'hourglass', color: context.colors.textMuted),
     NameStatus.available => ChipLabel(
       text: 'Available',
-      icon: Icons.check_circle_rounded,
+      icon: 'checkmark.circle.fill',
       color: context.colors.confirmed,
     ),
-    NameStatus.taken => ChipLabel(text: 'Taken', icon: Icons.cancel_rounded, color: context.colors.danger),
+    NameStatus.taken => ChipLabel(text: 'Taken', icon: 'xmark.circle.fill', color: context.colors.danger),
     NameStatus.unreachable => ChipLabel(
       text: "Can't check right now",
-      icon: Icons.wifi_off_rounded,
+      icon: 'wifi.exclamationmark',
       color: context.colors.warning,
     ),
   };

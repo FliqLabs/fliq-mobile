@@ -7,6 +7,7 @@ import '../../../../core/format/names.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/amount_keypad.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/hero_amount.dart';
@@ -189,12 +190,7 @@ class _Review extends StatelessWidget {
               style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
-        PrimaryButton(
-          label: 'Approve with passkey',
-          icon: Icons.fingerprint_rounded,
-          isLoading: isApproving,
-          onPressed: cubit.approve,
-        ),
+        PrimaryButton(label: 'Approve with passkey', icon: 'touchid', isLoading: isApproving, onPressed: cubit.approve),
         const SizedBox(height: 10),
         PrimaryButton(label: 'Change amount', filled: false, onPressed: isApproving ? null : cubit.editAmount),
       ],
@@ -233,8 +229,8 @@ class _Finished extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: context.colors.canvas, width: 3),
                 ),
-                child: Icon(
-                  failed ? Icons.priority_high_rounded : (done ? Icons.check_rounded : Icons.schedule_rounded),
+                child: FliqIcon(
+                  failed ? 'exclamationmark' : (done ? 'checkmark' : 'clock'),
                   size: 14,
                   color: done || failed ? context.colors.canvas : context.colors.textPrimary,
                 ),

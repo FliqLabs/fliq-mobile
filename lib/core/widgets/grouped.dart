@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 import 'pressable.dart';
 
 class SectionLabel extends StatelessWidget {
@@ -62,7 +63,7 @@ class LinkRow extends StatelessWidget {
     this.titleColor,
   });
 
-  final IconData icon;
+  final String icon;
   final String title;
   final VoidCallback onTap;
   final String? value;
@@ -79,7 +80,7 @@ class LinkRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          Icon(icon, size: 22, color: iconColor ?? context.colors.textPrimary),
+          FliqIcon(icon, size: 22, color: iconColor ?? context.colors.textPrimary),
           const SizedBox(width: 12),
           Expanded(
             child: Text(title, style: TextStyle(fontSize: 15, color: titleColor ?? context.colors.textPrimary)),
@@ -89,7 +90,7 @@ class LinkRow extends StatelessWidget {
             Text(value!, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
             const SizedBox(width: 8),
           ],
-          Icon(Icons.chevron_right_rounded, size: 20, color: context.colors.textTertiary),
+          FliqIcon('chevron.right', size: 20, color: context.colors.textTertiary),
         ],
       ),
     ),

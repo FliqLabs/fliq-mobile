@@ -1,17 +1,25 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/logo_stack.dart';
-import '../../../../core/widgets/nigeria_flag.dart';
+import '../../../../core/widgets/coins/coin.dart';
+import '../../../../core/widgets/coins/coin_scene.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../activity/domain/entities/activity_item.dart';
+import '../../../earn/domain/entities/earn_overview.dart';
 import '../../domain/entities/month_summary.dart';
-import 'balance_view.dart';
 
+/// The cards Home can show, in the order they come.
+enum HomeCard { cashOut, getPaid, earn, month }
+
+/// Between the buttons and Recent: one short card at a time, each with a title, a line and a small moving picture.
+/// The whole card opens what it is about. It moves on by itself every six seconds; a swipe by hand restarts the wait.
+/// The month's numbers hide and show with the balance. Matches the iPhone's HomeCards.
 class HomeCards extends StatefulWidget {
   const HomeCards({
     super.key,
@@ -22,10 +30,13 @@ class HomeCards extends StatefulWidget {
     this.fliqName,
     this.nairaPerDollar,
     this.now,
+    this.earn,
+    this.onEarn,
   });
 
-  static const height = 184.0;
-  static const dwell = Duration(seconds: 5);
+  static const height = 104.0;
+  static const dwell = Duration(seconds: 6);
+  static const radius = 26.0;
 
   final List<ActivityItem> history;
   final bool hidesBalance;
@@ -34,6 +45,62 @@ class HomeCards extends StatefulWidget {
   final VoidCallback onSend;
   final VoidCallback onGetPaid;
   final DateTime? now;
+
+  /// Shown as a card once Earn is open to the account.
+  final EarnOverview? earn;
+  final VoidCallback? onEarn;
+
+  /// Which cards show: paying a bank always, getting paid once there is a name, Earn once it is open, and the month
+  /// once there is something to sum up.
+  static List<HomeCard> cardsFor({required List<ActivityItem> history, String? fliqName, EarnOverview? earn}) => [
+    HomeCard.cashOut,
+    if (fliqName != null) HomeCard.getPaid,
+    if (earn?.enabled ?? false) HomeCard.earn,
+    if (history.isNotEmpty) HomeCard.month,
+  ];
+
+  /// "@ada" from "ada.fliq.near".
+  static String display(String name) {
+    const suffix = '.fliq.near';
+    if (name.endsWith(suffix) && name.length > suffix.length) {
+      return '@${name.substring(0, name.length - suffix.length)}';
+    }
+    return name.contains('.') ? '@${name.split('.').first}' : '@$name';
+  }
+
+  static String rate(double perDollar) => '\$1 = ₦${NumberFormat('#,##0.00', 'en_US').format(perDollar)}';
+
+  static (String, String) cashOutWords(double? perDollar) =>
+      ('Pay any Nigerian bank', perDollar == null ? 'Just paste the account number' : '${rate(perDollar)} right now');
+
+  static (String, String) getPaidWords(String name) => ('Get paid by name', 'Just share ${display(name)}');
+
+  /// Before anything is in, the best rate on offer. After, what is earning and what it has made.
+  static (String, String) earnWords(EarnOverview earn, {required bool hidden}) => (
+    !earn.hasMoney
+        ? 'Earn on your dollars'
+        : hidden
+        ? 'Earning'
+        : '\$${Money.fromCents(earn.balanceCents)} earning',
+    !earn.hasMoney
+        ? 'Up to ${EarnRate.percent(earn.bestApy ?? '0')} a year'
+        : hidden
+        ? '${EarnRate.percent(earn.apy)} a year'
+        : '+\$${Money.fromCents(earn.earnedCents)} at ${EarnRate.percent(earn.apy)} a year',
+  );
+
+  static final _dollars = NumberFormat('#,##0.00', 'en_US');
+
+  static (String, String) monthWords(MonthSummary summary, DateTime now, {required bool hidden}) {
+    final month = DateFormat.MMMM('en_US').format(now);
+    final banked = summary.cashedOutNaira > 0
+        ? ', ${Money.naira(summary.cashedOutNaira.toDouble())} of it to banks'
+        : '';
+    return (
+      hidden ? 'Your $month' : '+\$${_dollars.format(summary.moneyIn)} in $month',
+      hidden ? 'In and out, day by day' : '\$${_dollars.format(summary.moneyOut)} out$banked',
+    );
+  }
 
   @override
   State<HomeCards> createState() => _HomeCardsState();
@@ -44,24 +111,8 @@ class _HomeCardsState extends State<HomeCards> {
   Timer? _timer;
   int _page = 0;
 
-  List<Widget> get _cards => [
-    _MonthCard(
-      summary: MonthSummary.of(widget.history, now: widget.now),
-      hidden: widget.hidesBalance,
-      now: widget.now,
-    ),
-    if (widget.fliqName != null)
-      Pressable(
-        scale: 0.98,
-        onTap: widget.onGetPaid,
-        child: _GetPaidCard(name: widget.fliqName!),
-      ),
-    Pressable(
-      scale: 0.98,
-      onTap: widget.onSend,
-      child: _CashOutCard(nairaPerDollar: widget.nairaPerDollar),
-    ),
-  ];
+  List<HomeCard> get _cards =>
+      HomeCards.cardsFor(history: widget.history, fliqName: widget.fliqName, earn: widget.earn);
 
   @override
   void initState() {
@@ -69,10 +120,21 @@ class _HomeCardsState extends State<HomeCards> {
     _wait();
   }
 
+  @override
+  void didUpdateWidget(HomeCards old) {
+    super.didUpdateWidget(old);
+    // Cards come and go with the account, so the page shown must still be one of them.
+    final count = _cards.length;
+    if (_page >= count) {
+      _page = 0;
+      if (_pages.hasClients) _pages.jumpToPage(0);
+    }
+  }
+
   void _wait() {
     _timer?.cancel();
     _timer = Timer(HomeCards.dwell, () {
-      if (!mounted || !_pages.hasClients) return;
+      if (!mounted || !_pages.hasClients || _cards.length < 2) return _wait();
       final next = (_page + 1) % _cards.length;
       _pages.animateToPage(next, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
     });
@@ -84,6 +146,66 @@ class _HomeCardsState extends State<HomeCards> {
     _pages.dispose();
     super.dispose();
   }
+
+  Widget _card(HomeCard card, bool shown) {
+    final now = widget.now ?? DateTime.now();
+    switch (card) {
+      case HomeCard.cashOut:
+        final (title, detail) = HomeCards.cashOutWords(widget.nairaPerDollar);
+        return _tappable(
+          widget.onSend,
+          _FlatCard(
+            title: title,
+            detail: detail,
+            art: CoinScene(isRunning: shown, still: 3.1, draw: _cashOutOn(context.colors.surface)),
+          ),
+        );
+      case HomeCard.getPaid:
+        final (title, detail) = HomeCards.getPaidWords(widget.fliqName!);
+        return _tappable(
+          widget.onGetPaid,
+          _FlatCard(
+            title: title,
+            detail: detail,
+            art: CoinScene(
+              isRunning: shown,
+              still: 3,
+              draw: (canvas, size, t) => paintCoins(canvas, CoinHeap(size: size, radius: 18).coins(t)),
+            ),
+          ),
+        );
+      case HomeCard.earn:
+        final (title, detail) = HomeCards.earnWords(widget.earn!, hidden: widget.hidesBalance);
+        return _tappable(
+          widget.onEarn,
+          _FlatCard(
+            title: title,
+            detail: detail,
+            art: CoinScene(
+              isRunning: shown,
+              still: 4,
+              draw: (canvas, size, t) => paintCoins(canvas, CoinStacks(size: size, radius: 19).coins(t)),
+            ),
+          ),
+        );
+      case HomeCard.month:
+        final summary = MonthSummary.of(widget.history, now: widget.now);
+        final (title, detail) = HomeCards.monthWords(summary, now, hidden: widget.hidesBalance);
+        return _FlatCard(
+          title: title,
+          detail: detail,
+          art: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 26, 20, 26),
+            child: _MonthBars(summary: summary, muted: widget.hidesBalance),
+          ),
+        );
+    }
+  }
+
+  Widget _tappable(VoidCallback? onTap, Widget card) => Semantics(
+    button: true,
+    child: Pressable(scale: 0.98, onTap: onTap, child: card),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -99,161 +221,149 @@ class _HomeCardsState extends State<HomeCards> {
               _wait();
             },
             children: [
-              for (final card in cards) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: card),
+              for (final (index, card) in cards.indexed)
+                Padding(
+                  key: ValueKey(card),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _card(card, index == _page),
+                ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var index = 0; index < cards.length; index++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: index == _page ? 16 : 6,
-                height: 6,
-                decoration: ShapeDecoration(
-                  color: index == _page ? context.colors.textPrimary : context.colors.textTertiary,
-                  shape: const StadiumBorder(),
-                ),
-              ),
-          ],
-        ),
+        if (cards.length > 1) ...[
+          const SizedBox(height: 10),
+          ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var index = 0; index < cards.length; index++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: index == _page ? 16 : 6,
+                    height: 6,
+                    decoration: ShapeDecoration(
+                      color: index == _page ? context.colors.textPrimary : context.colors.textTertiary,
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _CardStyle extends StatelessWidget {
-  const _CardStyle({required this.tint, required this.child, this.strength = 0.28});
+/// A flat card: what it is, one line about it, and a picture on the right that runs to the card's edges.
+class _FlatCard extends StatelessWidget {
+  const _FlatCard({required this.title, required this.detail, required this.art});
 
-  final Color tint;
-  final double strength;
-  final Widget child;
+  final String title;
+  final String detail;
+  final Widget art;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: context.colors.ink(0x0F)),
-        gradient: RadialGradient(
-          center: Alignment.topRight,
-          radius: 1.3,
-          colors: [
-            tint.withValues(alpha: strength),
-            context.colors.surface.withValues(alpha: 0),
-          ],
-        ),
+        color: c.surface,
+        borderRadius: BorderRadius.circular(HomeCards.radius),
+        border: Border.all(color: c.wash(0.06)),
       ),
-      child: DefaultTextStyle.merge(
-        style: TextStyle(color: context.colors.textPrimary),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _MonthCard extends StatelessWidget {
-  const _MonthCard({required this.summary, required this.hidden, this.now});
-
-  static final _dollars = NumberFormat('#,##0.00', 'en_US');
-
-  final MonthSummary summary;
-  final bool hidden;
-  final DateTime? now;
-
-  @override
-  Widget build(BuildContext context) {
-    final month = DateFormat.MMMM('en_US').format(now ?? DateTime.now());
-    final moneyIn = _dollars.format(summary.moneyIn);
-    final dot = moneyIn.indexOf('.');
-    return _CardStyle(
-      tint: AppColors.brandGlow,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Text('In this $month', style: TextStyle(fontSize: 15, color: context.colors.textTertiary)),
-              const SizedBox(width: 8),
-              _chip(context, hidden ? 'Out ${BalanceView.hidden}' : 'Out \$${_dollars.format(summary.moneyOut)}'),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    hidden
-                        ? const TextSpan(text: BalanceView.hidden)
-                        : TextSpan(
-                            text: '\$${moneyIn.substring(0, dot)}',
-                            children: [
-                              TextSpan(
-                                text: moneyIn.substring(dot),
-                                style: TextStyle(color: context.colors.textTertiary),
-                              ),
-                            ],
-                          ),
-                    style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w700, height: 1.1),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    hidden ? BalanceView.hidden : Money.naira(summary.cashedOutNaira.toDouble()),
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
+                const SizedBox(height: 4),
+                Text(
+                  detail,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: c.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    summary.cashOuts == 1 ? 'cashed out · 1 time' : 'cashed out · ${summary.cashOuts} times',
-                    style: TextStyle(fontSize: 12, color: context.colors.textTertiary),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
-          const Spacer(),
-          SizedBox(
-            height: 58,
-            child: _MonthBars(summary: summary, muted: hidden),
-          ),
+          const SizedBox(width: 8),
+          SizedBox(width: 128, child: art),
         ],
       ),
     );
   }
-
-  Widget _chip(BuildContext context, String title) => Container(
-    height: 22,
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    decoration: BoxDecoration(color: context.colors.ink(0x14), borderRadius: BorderRadius.circular(7)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.north_east_rounded, size: 10, color: context.colors.textSecondary),
-        const SizedBox(width: 4),
-        Text(
-          title,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
-        ),
-      ],
-    ),
-  );
 }
 
+/// Dollars rolling toward a bank and turning into naira on the way. The bank changes as they arrive. [ground] is the
+/// card's colour, for the ring that cuts the bank out of the coins behind it.
+CoinDraw _cashOutOn(Color ground) =>
+    (canvas, size, t) => _cashOut(canvas, size, t, ground);
+
+void _cashOut(Canvas canvas, Size size, double t, Color ground) {
+  const radius = 23.0;
+  final bank = Offset(size.width - 43, size.height / 2);
+  final crossing = CoinCrossing(
+    from: usdc,
+    to: naira,
+    radius: 13,
+    start: Offset(14, bank.dy),
+    end: bank,
+    fadesIn: true,
+    turnsAt: 0.2,
+  );
+  paintCoins(canvas, crossing.coins(t).reversed);
+
+  // Each coin that goes in nudges the bank, and every second one turns it over to the next.
+  final (count, ago) = CoinCrossing.arrived(t);
+  final swell = ago < 0.45 ? 1 + 0.08 * math.sin(ago / 0.45 * math.pi) : 1.0;
+  final turns = count > 0 && count.isEven;
+  final turn = turns ? CoinMath.smooth((ago - 0.25) / 0.5) : 1.0;
+  final next = count ~/ 2;
+  final index = turns && turn < 0.5 ? next - 1 : next;
+  canvas
+    ..save()
+    ..translate(bank.dx, bank.dy)
+    ..scale(swell * math.max(0.02, math.cos(turn * math.pi).abs()), swell);
+  final disc = Rect.fromCircle(center: Offset.zero, radius: radius);
+  canvas
+    ..drawOval(disc.inflate(4), Paint()..color = ground)
+    ..clipPath(Path()..addOval(disc))
+    ..drawRect(disc, Paint()..color = const Color(0xFFFFFFFF));
+  final logo = CoinImages.asset(CoinImages.banks[index % CoinImages.banks.length]);
+  if (logo != null) {
+    canvas.drawImageRect(
+      logo,
+      Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()),
+      disc.inflate(2.5),
+      Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+  }
+  canvas.restore();
+}
+
+/// One thin bar per day of the month, as tall as the running total of money in less money out by that day, so the
+/// row traces how the month went. Today is bright; days still to come stay low and faint.
 class _MonthBars extends StatelessWidget {
   const _MonthBars({required this.summary, required this.muted});
 
@@ -265,140 +375,39 @@ class _MonthBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final levels = muted ? [for (final _ in summary.days) MonthSummary.floor] : summary.levels;
-    final count = summary.daysInMonth > levels.length ? summary.daysInMonth : levels.length;
-    return LayoutBuilder(
-      builder: (context, box) => Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (var index = 0; index < count; index++)
-            Container(
-              width: barWidth,
-              height: (box.maxHeight * (index < levels.length ? levels[index] : MonthSummary.floor)).clamp(
-                barWidth,
-                box.maxHeight,
-              ),
-              decoration: ShapeDecoration(color: _color(context, index, levels.length), shape: const StadiumBorder()),
-            ),
-        ],
+    final count = math.max(summary.daysInMonth, levels.length);
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Thin enough that a 31-day month always fits, with room between the bars.
+          final width = math.min(barWidth, box.maxWidth / count * 0.7);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var index = 0; index < count; index++)
+                Container(
+                  width: width,
+                  height: (box.maxHeight * (index < levels.length ? levels[index] : MonthSummary.floor)).clamp(
+                    width,
+                    box.maxHeight,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: _color(context, index, levels.length),
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
 
   Color _color(BuildContext context, int index, int today) {
     final c = context.colors;
-    if (index >= today) return c.ink(0x12);
-    if (muted) return c.ink(0x29);
-    return index == today - 1 ? c.textPrimary : c.ink(0x42);
-  }
-}
-
-class _GetPaidCard extends StatelessWidget {
-  const _GetPaidCard({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return _CardStyle(
-      tint: AppColors.brand,
-      strength: 0.45,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Get paid by name', style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
-                const SizedBox(height: 6),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '@${name.split('.').first}',
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Anyone on fliq pays you in seconds, no fee.',
-                  maxLines: 2,
-                  style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: context.colors.glassFill,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: context.colors.glassStroke),
-            ),
-            child: Icon(Icons.qr_code_2_rounded, size: 44, color: context.colors.textPrimary),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CashOutCard extends StatelessWidget {
-  const _CashOutCard({this.nairaPerDollar});
-
-  final double? nairaPerDollar;
-
-  @override
-  Widget build(BuildContext context) {
-    final rate = nairaPerDollar;
-    return _CardStyle(
-      tint: context.colors.confirmed,
-      strength: 0.4,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const NigeriaFlag(size: 22),
-              const SizedBox(width: 8),
-              Container(
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                alignment: Alignment.center,
-                decoration: ShapeDecoration(color: context.colors.frostChip, shape: const StadiumBorder()),
-                child: Text(
-                  rate == null ? 'Live naira rate' : '\$1 = ${Money.naira(rate)}',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          const Text('Send to any Nigerian bank', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Just paste the account number.',
-                  style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
-                ),
-              ),
-              const LogoStack(
-                size: 22,
-                assets: [
-                  'assets/logos/banks/opay.png',
-                  'assets/logos/banks/gtbank.png',
-                  'assets/logos/banks/access-bank.png',
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+    if (index >= today) return c.wash(0.07);
+    if (muted) return c.wash(0.16);
+    return index == today - 1 ? c.textPrimary : c.wash(0.26);
   }
 }

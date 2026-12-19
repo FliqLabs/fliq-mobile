@@ -16,8 +16,8 @@ import '../../features/cash_out/presentation/cubit/new_account_cubit.dart';
 import '../../features/cash_out/presentation/screens/cash_out_screen.dart';
 import '../../features/cash_out/presentation/screens/new_account_screen.dart';
 import '../../features/devices/presentation/cubit/devices_cubit.dart';
+import '../../features/earn/presentation/cubit/earn_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
-import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/limits/presentation/cubit/daily_limit_cubit.dart';
 import '../../features/onboarding/presentation/cubit/claim_name_cubit.dart';
 import '../../features/onboarding/presentation/screens/claim_name_screen.dart';
@@ -37,6 +37,7 @@ import '../../features/request/presentation/cubit/requests_cubit.dart';
 import '../../features/request/presentation/screens/pay_link_screen.dart';
 import '../../features/request/presentation/screens/request_screen.dart';
 import '../../features/request/presentation/screens/requests_screen.dart';
+import '../../features/root/presentation/screens/root_screen.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/send/presentation/screens/send_screen.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
@@ -109,8 +110,9 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
         providers: [
           BlocProvider(create: (_) => getIt<HomeCubit>()..refresh()),
           BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh()),
+          BlocProvider(create: (_) => getIt<EarnCubit>()..load()),
         ],
-        child: const HomeScreen(),
+        child: const RootScreen(),
       ),
     ),
     GoRoute(

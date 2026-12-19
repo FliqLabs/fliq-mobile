@@ -1,13 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/format/money.dart';
 import '../../../../core/format/names.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/coins/coin.dart';
+import '../../../../core/widgets/coins/coin_scene.dart';
 import '../../../../core/widgets/detail_card.dart';
 import '../../../../core/widgets/hero_amount.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/swipe_to_send.dart';
+import '../../../flight/domain/flight_trip.dart';
+import '../../../flight/presentation/cubit/flight_cubit.dart';
 import '../../../pay/domain/entities/dollar_amount.dart';
 import '../../../pay/domain/entities/payee.dart';
 import '../../domain/entities/local_money.dart';
@@ -38,7 +47,12 @@ class ConfirmStep extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 20),
-                MoneyCrossing(usd: DollarAmount.decimal(quote.usdCents), payee: state.payee, country: country),
+                MoneyCrossing(
+                  usd: DollarAmount.decimal(quote.usdCents),
+                  payee: state.payee,
+                  country: country,
+                  symbol: symbol.trim(),
+                ),
                 const SizedBox(height: 30),
                 Text(
                   '${Names.titleCase(quote.toName)} gets',
@@ -63,7 +77,7 @@ class ConfirmStep extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                     child: Text(
-                      'Banks are slow right now, so it can take up to an hour.',
+                      "Banks are slow right now, so it can take up to an hour. We'll tell you the moment it lands.",
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, color: context.colors.textTertiary),
                     ),
@@ -93,15 +107,51 @@ class ConfirmStep extends StatelessWidget {
             onPressed: cubit.useMostWithFees,
           )
         else
-          PrimaryButton(
-            label: 'Send $receive',
-            icon: Icons.fingerprint_rounded,
-            isLoading: state.isSending,
-            onPressed: state.canSend ? cubit.send : null,
+          SwipeToSend(
+            title: 'Slide to send $receive',
+            workingTitle: 'Sending',
+            isWorking: state.isSending,
+            isEnabled: state.canSend,
+            onSlid: () => _send(context, receive),
           ),
       ],
     );
   }
+}
+
+/// The coins cross while the send is handed over, and the person is back on Home with it at the top, as on the iPhone.
+Future<void> _send(BuildContext context, String receive) async {
+  final cubit = context.read<CashOutCubit>();
+  final flight = FlightCubit.maybeOf(context);
+  final router = GoRouter.maybeOf(context);
+  final state = cubit.state;
+  final quote = state.quote;
+  if (quote == null) return;
+  if (flight == null) return cubit.send();
+  final symbol = receive.substring(0, receive.indexOf(RegExp(r'\d')));
+  final holder = Names.titleCase(quote.toName);
+  final trip = FlightTrip(
+    to: holder,
+    amount: receive,
+    dollars: quote.usdCents / 100,
+    arriving: quote.receiveHundredths / 100,
+    symbol: symbol,
+    decimals: 0,
+    coin: symbol == '₦' ? naira : CashFace(symbol.trim()),
+    place: FlightPlace(
+      name: state.payee.bankName,
+      logoKey: state.payee.logoKey,
+      holder: holder,
+      detail: '•••• ${state.payee.last4}',
+    ),
+  );
+  final animated = !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+  await cubit.send(onSigned: () => flight.begin(trip, animated: animated));
+  if (cubit.isClosed || cubit.state.step != CashOutStep.tracking) return flight.cancel(trip.id);
+  final cashOutId = cubit.state.quote?.cashOutId;
+  await flight.accept(trip.id, key: cashOutId ?? cubit.state.cashOut?.id);
+  if (cashOutId != null) flight.follow(cashOutId);
+  router?.go(Routes.home);
 }
 
 class _Countdown extends StatelessWidget {
@@ -148,66 +198,95 @@ class _Countdown extends StatelessWidget {
   }
 }
 
-/// What is about to happen: dollars leave the balance and land in the account.
+/// What is about to happen, as a picture: dollars leave the balance, turn into the other money halfway, and go into the
+/// bank. The iPhone's MoneyCrossing.
 class MoneyCrossing extends StatelessWidget {
-  const MoneyCrossing({super.key, required this.usd, required this.payee, required this.country});
+  const MoneyCrossing({super.key, required this.usd, required this.payee, required this.country, this.symbol = '₦'});
 
-  static const _size = 64.0;
+  static const _size = 68.0;
+  static const _column = 132.0;
 
   final String usd;
   final BankPayee payee;
   final PayoutCountry country;
+  final String symbol;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Stack(
     children: [
-      Expanded(
-        child: _End(
-          title: Money.dollars(usd),
-          detail: 'From your balance',
-          mark: Container(
-            width: _size,
-            height: _size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
-            child: Text(
-              '\$',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300, color: context.colors.textPrimary),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: _size,
+        child: CoinScene(still: 2.9, draw: _coins),
+      ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: _column,
+            child: _End(
+              title: Money.dollars(usd),
+              detail: 'From your balance',
+              mark: const SizedBox.square(dimension: _size),
             ),
           ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: _size / 2 - 10),
-        child: Icon(Icons.arrow_forward_rounded, size: 20, color: context.colors.textTertiary),
-      ),
-      Expanded(
-        child: _End(
-          title: payee.bankName,
-          detail: 'Ending ${payee.last4}',
-          mark: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              InstitutionLogo(name: payee.bankName, logoKey: payee.logoKey, size: _size),
-              Positioned(
-                right: -6,
-                bottom: -5,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: context.colors.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: context.colors.canvas, width: 2),
+          const Spacer(),
+          SizedBox(
+            width: _column,
+            child: _End(
+              title: payee.bankName,
+              detail: 'Ending ${payee.last4}',
+              mark: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  InstitutionLogo(name: payee.bankName, logoKey: payee.logoKey, size: _size),
+                  Positioned(
+                    right: -6,
+                    bottom: -5,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: context.colors.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.colors.canvas, width: 3),
+                      ),
+                      child: CountryFlag(country: country, size: 24),
+                    ),
                   ),
-                  child: CountryFlag(country: country, size: 24),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     ],
   );
+
+  void _coins(Canvas canvas, Size size, double t) {
+    final from = Offset(_column / 2, size.height / 2);
+    final to = Offset(size.width - _column / 2, size.height / 2);
+    final crossing = CoinCrossing(
+      from: usdc,
+      to: symbol == '₦' ? naira : CashFace(symbol),
+      radius: 12,
+      start: from,
+      end: to,
+    );
+    // Already under way as the screen opens, so it reads at a glance.
+    for (final coin in crossing.coins(t + 1.9).reversed) {
+      coin.paint(canvas);
+    }
+    const radius = _size / 2;
+    Coin(
+      center: from,
+      radius: radius,
+      pitch: 0.2,
+      yaw: 0.22 * math.sin(t * 0.9),
+      front: usdc,
+      thickness: radius * 0.2,
+    ).paint(canvas);
+  }
 }
 
 class _End extends StatelessWidget {

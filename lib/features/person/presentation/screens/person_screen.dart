@@ -6,6 +6,7 @@ import '../../../../core/format/day_title.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/person_avatar.dart';
@@ -210,8 +211,8 @@ class _PersonScreenState extends State<PersonScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(color: context.colors.glassStroke),
                   ),
-                  child: Icon(
-                    Icons.arrow_upward_rounded,
+                  child: FliqIcon(
+                    'arrow.up',
                     size: 20,
                     color: canSend ? context.colors.onInverse : context.colors.textTertiary,
                   ),

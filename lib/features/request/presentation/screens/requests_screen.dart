@@ -8,6 +8,7 @@ import '../../../../core/format/day_title.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/list_row.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -116,9 +117,7 @@ class _Row extends StatelessWidget {
     return ListRow(
       title: Money.dollars(request.amount),
       subtitle: request.note.isEmpty ? when : '${request.note} · $when',
-      leading: RoundMark(
-        child: Icon(request.state == RequestState.cancelled ? Icons.link_off_rounded : Icons.link_rounded),
-      ),
+      leading: RoundMark(child: FliqIcon(request.state == RequestState.cancelled ? 'link.slash' : 'link')),
       trailing: Text(
         RequestsScreen.status(request),
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color),

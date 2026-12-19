@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/format/names.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/grouped.dart';
@@ -67,7 +68,7 @@ class AccountsScreen extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_rounded, size: 18, color: context.colors.onInverse),
+                      FliqIcon('plus', size: 18, color: context.colors.onInverse),
                       const SizedBox(width: 6),
                       Text(
                         'Add account',
@@ -156,7 +157,7 @@ class AccountsScreen extends StatelessWidget {
                       SheetRow(
                         title: 'This is my account',
                         detail: 'Shown first, and used for refunds',
-                        mark: Icon(Icons.person_outline_rounded, size: 24, color: context.colors.textPrimary),
+                        mark: FliqIcon('person', size: 24, color: context.colors.textPrimary),
                         onTap: () {
                           Navigator.of(sheet).pop();
                           cubit.makeOwn(bank);
@@ -167,7 +168,7 @@ class AccountsScreen extends StatelessWidget {
                     SheetRow(
                       title: 'Remove',
                       detail: 'You can add it again any time',
-                      mark: Icon(Icons.delete_outline_rounded, size: 24, color: context.colors.danger),
+                      mark: FliqIcon('trash', size: 24, color: context.colors.danger),
                       onTap: () {
                         Navigator.of(sheet).pop();
                         cubit.remove(bank);

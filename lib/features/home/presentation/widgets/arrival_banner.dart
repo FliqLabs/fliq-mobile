@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 
 class ArrivalBanner extends StatelessWidget {
   const ArrivalBanner({super.key, required this.usd});
@@ -38,7 +39,7 @@ class ArrivalBanner extends StatelessWidget {
                     width: 24,
                     height: 24,
                     decoration: BoxDecoration(color: context.colors.confirmed, shape: BoxShape.circle),
-                    child: Icon(Icons.check_rounded, size: 14, color: context.colors.canvas),
+                    child: FliqIcon('checkmark', size: 14, color: context.colors.canvas),
                   ),
                   const SizedBox(width: 10),
                   Text(

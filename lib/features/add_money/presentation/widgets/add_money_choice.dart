@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/logo_stack.dart';
 import '../../../../core/widgets/nigeria_flag.dart';
@@ -38,11 +39,11 @@ class AddMoneyChoice extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
-                  child: Icon(Icons.close_rounded, size: 18, color: context.colors.textPrimary),
+                  child: FliqIcon('xmark', size: 18, color: context.colors.textPrimary),
                 ),
               ),
             ),
-            Glass.circle(size: 64, child: Icon(Icons.add_rounded, size: 30, color: context.colors.textSecondary)),
+            Glass.circle(size: 64, child: FliqIcon('plus', size: 30, color: context.colors.textSecondary)),
             const SizedBox(height: 16),
             const Text('Add money', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
             const SizedBox(height: 6),
@@ -73,7 +74,7 @@ class AddMoneyChoice extends StatelessWidget {
                   SheetRow(
                     title: 'From another app',
                     detail: 'From any wallet or exchange',
-                    mark: Icon(Icons.account_balance_wallet_outlined, size: 24, color: context.colors.textPrimary),
+                    mark: FliqIcon('wallet.bifold', size: 24, color: context.colors.textPrimary),
                     onTap: () => pick(Routes.receive),
                   ),
                 ],

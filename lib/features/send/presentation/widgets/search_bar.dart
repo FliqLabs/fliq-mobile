@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/pressable.dart';
 
@@ -31,7 +32,7 @@ class SendSearchBar extends StatelessWidget {
       padding: const EdgeInsets.only(left: 16, right: 8),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 18, color: context.colors.textSecondary),
+          FliqIcon('magnifyingglass', size: 18, color: context.colors.textSecondary),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -73,7 +74,7 @@ class SendSearchBar extends StatelessWidget {
                     onTap: _clear,
                     child: Padding(
                       padding: const EdgeInsets.all(6),
-                      child: Icon(Icons.cancel_rounded, size: 18, color: context.colors.textTertiary),
+                      child: FliqIcon('xmark.circle.fill', size: 18, color: context.colors.textTertiary),
                     ),
                   ),
           ),

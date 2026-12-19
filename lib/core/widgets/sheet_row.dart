@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'fliq_icon.dart';
 import 'pressable.dart';
 
 class SheetRow extends StatelessWidget {
@@ -44,7 +45,7 @@ class SheetRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           ?trailing,
-          Icon(Icons.chevron_right_rounded, size: 22, color: context.colors.textTertiary),
+          FliqIcon('chevron.right', size: 22, color: context.colors.textTertiary),
         ],
       ),
     ),

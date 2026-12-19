@@ -21,7 +21,7 @@ class BackupScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         StatusHeader(
-          icon: Icons.key_outlined,
+          icon: 'key',
           color: context.colors.textPrimary,
           title: 'Your passkey is your backup',
           detail: "fliq's passkey is saved in Google Password Manager. It follows you to a new phone only if sync is on for your Google account.",
@@ -29,24 +29,24 @@ class BackupScreen extends StatelessWidget {
         const SectionLabel('Check it is backed up'),
         const FactGroup(
           facts: [
-            (Icons.settings_outlined, 'Open Settings > Google > Password Manager on this phone.'),
+            ('gear', 'Open Settings > Google > Password Manager on this phone.'),
             (
-              Icons.manage_search_rounded,
+              'magnifyingglass',
               'Look for fliq.cash in the list. On some phones it is under Settings > Passwords & accounts.',
             ),
-            (Icons.sync_rounded, 'Make sure sync is on for the Google account it is saved to.'),
+            ('arrow.clockwise', 'Make sure sync is on for the Google account it is saved to.'),
           ],
         ),
         const SectionLabel('If you lose this phone'),
         const FactGroup(
           facts: [
             (
-              Icons.smartphone_rounded,
+              'iphone',
               'On a new phone with the same Google account, open fliq and sign in with your passkey. Your balance is there.',
             ),
-            (Icons.lock_reset_rounded, 'Your money stays put meanwhile. Nothing can leave without your passkey.'),
+            ('lock', 'Your money stays put meanwhile. Nothing can leave without your passkey.'),
             (
-              Icons.warning_amber_rounded,
+              'exclamationmark.triangle.fill',
               'If your passkey was not synced, nobody can reach your balance, not even fliq.',
             ),
           ],
@@ -55,7 +55,7 @@ class BackupScreen extends StatelessWidget {
         const FactGroup(
           facts: [
             (
-              Icons.lock_outline_rounded,
+              'lock',
               'Keep your Google account safe. Someone who gets into your Google Password Manager could reach your money.',
             ),
           ],

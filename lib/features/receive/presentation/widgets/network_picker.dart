@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../domain/entities/deposit_source.dart';
@@ -53,12 +54,7 @@ class NetworkPicker extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: context.colors.textPrimary,
-                      semanticLabel: 'Close',
-                    ),
+                    child: FliqIcon('xmark', size: 18, color: context.colors.textPrimary, semanticLabel: 'Close'),
                   ),
                 ),
               ],
@@ -140,7 +136,7 @@ class _NetworkRow extends StatelessWidget {
               ],
             ),
           ),
-          if (isSelected) Icon(Icons.check_rounded, size: 20, color: context.colors.confirmed),
+          if (isSelected) FliqIcon('checkmark', size: 20, color: context.colors.confirmed),
         ],
       ),
     ),

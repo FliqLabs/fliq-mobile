@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/grouped.dart';
 import '../../domain/entities/lock_delay.dart';
 import '../cubit/app_lock_cubit.dart';
@@ -34,7 +35,7 @@ class AppLockSettings extends StatelessWidget {
               ),
             ),
             _Row(
-              icon: Icons.lock_outline_rounded,
+              icon: 'lock',
               title: 'Passcode',
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -47,7 +48,7 @@ class AppLockSettings extends StatelessWidget {
               ),
             ),
             _Row(
-              icon: Icons.timer_outlined,
+              icon: 'timer',
               title: 'Lock',
               trailing: PopupMenuButton<LockDelay>(
                 key: const ValueKey('lock-delay'),
@@ -71,8 +72,8 @@ class AppLockSettings extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(
-                        Icons.unfold_more_rounded,
+                      FliqIcon(
+                        'chevron.up.chevron.down',
                         size: 18,
                         color: state.isEnabled ? context.colors.textSecondary : context.colors.textDisabled,
                       ),
@@ -114,7 +115,7 @@ class AppLockSettings extends StatelessWidget {
 class _Row extends StatelessWidget {
   const _Row({required this.title, required this.trailing, this.icon});
 
-  final IconData? icon;
+  final String? icon;
   final String title;
   final Widget trailing;
 
@@ -124,7 +125,7 @@ class _Row extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
     child: Row(
       children: [
-        if (icon != null) ...[Icon(icon, size: 22, color: context.colors.textPrimary), const SizedBox(width: 12)],
+        if (icon != null) ...[FliqIcon(icon!, size: 22, color: context.colors.textPrimary), const SizedBox(width: 12)],
         Expanded(child: Text(title, style: const TextStyle(fontSize: 15))),
         trailing,
       ],

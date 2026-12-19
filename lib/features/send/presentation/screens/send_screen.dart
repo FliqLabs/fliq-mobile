@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/format/names.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/list_row.dart';
@@ -88,7 +89,7 @@ class _SendScreenState extends State<SendScreen> {
       backgroundColor: context.colors.sheet,
       builder: (sheet) => SafeArea(
         child: ListTile(
-          leading: const Icon(Icons.person_rounded),
+          leading: const FliqIcon('person.fill'),
           title: const Text('This is my account'),
           subtitle: const Text('Shown first, and used for refunds'),
           onTap: () {
@@ -120,7 +121,7 @@ class _SendScreenState extends State<SendScreen> {
     ListRow(
       title: 'Cash out to me',
       subtitle: state.cashOutDetail,
-      leading: const RoundMark(child: Icon(Icons.account_balance_outlined)),
+      leading: const RoundMark(child: FliqIcon('building.columns')),
       onTap: () => _cashOut(state),
       showsDivider: false,
     ),
@@ -146,7 +147,7 @@ class _SendScreenState extends State<SendScreen> {
           Flexible(child: Text('Any Nigerian bank')),
         ],
       ),
-      leading: const RoundMark(child: Icon(Icons.add_rounded, size: 18)),
+      leading: const RoundMark(child: FliqIcon('plus', size: 18)),
       onTap: () => context.push(Routes.newAccount),
       showsDivider: false,
     ),
