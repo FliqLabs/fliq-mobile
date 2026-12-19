@@ -4,6 +4,7 @@ import 'package:fliq/core/network/api_client.dart';
 import 'package:fliq/core/network/session_store.dart';
 import 'package:fliq/core/network/session_tokens.dart';
 import 'package:fliq/core/passkey/approval.dart';
+import 'package:fliq/core/passkey/send_proof.dart';
 import 'package:fliq/features/cash_out/data/datasources/cash_out_remote_data_source.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out_quote.dart';
@@ -115,7 +116,7 @@ void main() {
 
     test('approves with the stamp and the key', () async {
       final remote = source((_) => {'send_id': 'sos_1', 'state': 'sending'});
-      await remote.approve('sos_1', 'stamp', key: 'k2');
+      await remote.approve('sos_1', const PasskeyProof('stamp'), key: 'k2');
 
       expect(requests.single.url.path, '/sends/sos_1/approve');
       expect(requests.single.headers['Idempotency-Key'], 'k2');

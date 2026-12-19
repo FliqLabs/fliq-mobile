@@ -9,6 +9,8 @@ import 'package:fliq/core/passkey/approval.dart';
 import 'package:fliq/core/passkey/passkey_ceremony.dart';
 import 'package:fliq/core/passkey/passkey_memory.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
+import 'package:fliq/core/passkey/send_proof.dart';
+import 'package:fliq/core/passkey/send_signer.dart';
 import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/features/activity/domain/entities/activity_item.dart';
 import 'package:fliq/features/activity/domain/entities/activity_line.dart';
@@ -39,6 +41,14 @@ import 'package:fliq/features/cash_out/presentation/cubit/cash_out_cubit.dart';
 import 'package:fliq/features/cash_out/presentation/cubit/new_account_cubit.dart';
 import 'package:fliq/features/cash_out/presentation/screens/cash_out_screen.dart';
 import 'package:fliq/features/cash_out/presentation/screens/new_account_screen.dart';
+import 'package:fliq/features/devices/data/device_key_memory.dart';
+import 'package:fliq/features/devices/domain/entities/device_key_state.dart';
+import 'package:fliq/features/devices/domain/entities/device_session.dart';
+import 'package:fliq/features/devices/domain/repositories/devices_repository.dart';
+import 'package:fliq/features/devices/domain/services/device_send_key.dart';
+import 'package:fliq/features/devices/domain/services/device_send_signer.dart';
+import 'package:fliq/features/devices/presentation/cubit/devices_cubit.dart';
+import 'package:fliq/features/devices/presentation/screens/devices_screen.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
@@ -168,7 +178,7 @@ class _Sends implements DollarSendRepository {
     ),
   );
   @override
-  Future<Result<DollarSendState>> approve(String sendId, String stamp) async => const Ok(DollarSendState.done);
+  Future<Result<DollarSendState>> approve(String sendId, SendProof proof) async => const Ok(DollarSendState.done);
 }
 
 class _Stamper implements PasskeyStamper {
@@ -259,6 +269,55 @@ class _People implements PeopleRepository {
   Future<Result<FliqPerson>> lookup(String handle) async => const Ok(FliqPerson(handle: 'ada'));
 }
 
+class _Devices implements DevicesRepository {
+  @override
+  Future<Result<DeviceKeyState>> startDeviceKey(String publicKeyHex, {required String idempotencyKey}) async =>
+      const Ok(DeviceKeyState(id: 'sdk_1', state: 'active'));
+  @override
+  Future<Result<DeviceKeyState>> approveDeviceKey(String id, String stamp, {required String idempotencyKey}) async =>
+      const Ok(DeviceKeyState(id: 'sdk_1', state: 'active'));
+  @override
+  Future<Result<List<DeviceSession>>> sessions() async => Ok([
+    DeviceSession(
+      id: 'fam_1',
+      device: 'Android',
+      current: true,
+      createdAt: DateTime(2026, 12, 1),
+      lastActiveAt: DateTime.now(),
+    ),
+    DeviceSession(
+      id: 'fam_2',
+      device: 'Chrome on Mac',
+      current: false,
+      createdAt: DateTime(2026, 11, 1),
+      lastActiveAt: DateTime.now().subtract(const Duration(days: 2)),
+    ),
+  ]);
+  @override
+  Future<Result<void>> signOut(String sessionId) async => const Ok(null);
+}
+
+class _SendKey implements DeviceSendKey {
+  @override
+  Future<bool> isAvailable() async => true;
+  @override
+  Future<String?> publicKeyHex() async => '02aa';
+  @override
+  Future<String> sign(String body, {required String reason}) async => '3045';
+  @override
+  Future<void> forget() async {}
+}
+
+DevicesCubit _devices() => DevicesCubit(
+  signer: DeviceSendSigner(
+    key: _SendKey(),
+    memory: MemoryDeviceKeyMemory('02aa'),
+    devices: _Devices(),
+    stamper: _Stamper(),
+  ),
+  devices: _Devices(),
+);
+
 class _Limits implements LimitsRepository {
   const _Limits({this.pending = true});
 
@@ -340,7 +399,7 @@ class _CashOuts implements CashOutRepository {
   Future<Result<Approval>> renew(String sendId) async =>
       const Ok(Approval(body: '{}', rpId: 'fliq.cash', credentialIds: []));
   @override
-  Future<Result<DollarSendState>> approve(String sendId, String stamp, {required String idempotencyKey}) async =>
+  Future<Result<DollarSendState>> approve(String sendId, SendProof proof, {required String idempotencyKey}) async =>
       const Ok(DollarSendState.sending);
   @override
   Future<Result<CashOut>> cashOut(String cashOutId) async =>
@@ -596,7 +655,8 @@ Future<void> _frames(WidgetTester tester, Duration total) async {
   }
 }
 
-PayCubit _pay(Payee payee) => PayCubit(payee: payee, sends: _Sends(), balances: _Balances(), stamper: _Stamper());
+PayCubit _pay(Payee payee) =>
+    PayCubit(payee: payee, sends: _Sends(), balances: _Balances(), signer: PasskeySendSigner(_Stamper()));
 
 ActivityCubit _activity() => ActivityCubit(_Activity());
 
@@ -827,7 +887,7 @@ void main() {
         payee: _bankPayee,
         cashOuts: _CashOuts(stage: stage),
         balances: _Balances(),
-        stamper: _Stamper(),
+        signer: PasskeySendSigner(_Stamper()),
         tickEvery: const Duration(hours: 1),
         pollEvery: const Duration(hours: 1),
       );
@@ -1008,6 +1068,7 @@ void main() {
     final lock = _lock({'asked': 'true', 'biometrics': 'true'});
     final backup = BackupCubit(const _Recovery());
     final limit = DailyLimitCubit(limits: const _Limits(), biometrics: _Biometrics());
+    final devices = _devices();
     await _shot(
       tester,
       'settings',
@@ -1017,13 +1078,26 @@ void main() {
         BlocProvider<AppLockCubit>.value(value: lock),
         BlocProvider<BackupCubit>.value(value: backup),
         BlocProvider<DailyLimitCubit>.value(value: limit),
+        BlocProvider<DevicesCubit>.value(value: devices),
       ],
       drive: () async {
+        await devices.load();
         await settings.load();
         await lock.load();
         await backup.load();
         await limit.load();
       },
+    );
+  });
+
+  testWidgets('devices', (tester) async {
+    final devices = _devices();
+    await _shot(
+      tester,
+      'devices',
+      const DevicesScreen(),
+      providers: [BlocProvider<DevicesCubit>.value(value: devices)],
+      drive: devices.load,
     );
   });
 

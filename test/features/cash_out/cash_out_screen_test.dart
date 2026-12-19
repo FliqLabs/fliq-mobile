@@ -1,6 +1,8 @@
 import 'package:fliq/core/error/result.dart';
 import 'package:fliq/core/passkey/approval.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
+import 'package:fliq/core/passkey/send_proof.dart';
+import 'package:fliq/core/passkey/send_signer.dart';
 import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out_quote.dart';
@@ -57,6 +59,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(approval);
+    registerFallbackValue(const PasskeyProof('fallback'));
     registerFallbackValue(PayoutCountry.ng);
   });
 
@@ -81,7 +84,7 @@ void main() {
       payee: payee,
       cashOuts: cashOuts,
       balances: balances,
-      stamper: stamper,
+      signer: PasskeySendSigner(stamper),
       tickEvery: const Duration(hours: 1),
       pollEvery: const Duration(hours: 1),
     );

@@ -1,6 +1,7 @@
 import '../../../../core/error/guard.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/passkey/approval.dart';
+import '../../../../core/passkey/send_proof.dart';
 import '../../../pay/domain/entities/dollar_send.dart';
 import '../../../send/domain/entities/institution.dart';
 import '../../../send/domain/entities/saved_bank.dart';
@@ -32,8 +33,8 @@ final class CashOutRepositoryImpl implements CashOutRepository, PayoutAccountsRe
   Future<Result<Approval>> renew(String sendId) => guard(() => _remote.renew(sendId));
 
   @override
-  Future<Result<DollarSendState>> approve(String sendId, String stamp, {required String idempotencyKey}) =>
-      guard(() => _remote.approve(sendId, stamp, key: idempotencyKey));
+  Future<Result<DollarSendState>> approve(String sendId, SendProof proof, {required String idempotencyKey}) =>
+      guard(() => _remote.approve(sendId, proof, key: idempotencyKey));
 
   @override
   Future<Result<CashOut>> cashOut(String cashOutId) => guard(() => _remote.cashOut(cashOutId));

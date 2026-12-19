@@ -23,6 +23,15 @@ import '../../features/cash_out/domain/repositories/cash_out_repository.dart';
 import '../../features/cash_out/domain/repositories/payout_accounts_repository.dart';
 import '../../features/cash_out/presentation/cubit/cash_out_cubit.dart';
 import '../../features/cash_out/presentation/cubit/new_account_cubit.dart';
+import '../../features/devices/data/channel_device_send_key.dart';
+import '../../features/devices/data/datasources/devices_remote_data_source.dart';
+import '../../features/devices/data/device_key_memory.dart';
+import '../../features/devices/data/repositories/devices_repository_impl.dart';
+import '../../features/devices/domain/repositories/devices_repository.dart';
+import '../../features/devices/domain/services/device_key_memory.dart';
+import '../../features/devices/domain/services/device_send_key.dart';
+import '../../features/devices/domain/services/device_send_signer.dart';
+import '../../features/devices/presentation/cubit/devices_cubit.dart';
 import '../../features/home/data/datasources/balance_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
@@ -77,6 +86,7 @@ import '../network/session_store.dart';
 import '../passkey/passkey_ceremony.dart';
 import '../passkey/passkey_memory.dart';
 import '../passkey/passkey_stamper.dart';
+import '../passkey/send_signer.dart';
 
 final getIt = GetIt.instance;
 
@@ -86,12 +96,23 @@ void configureDependencies({
   ActivityCache? activityCache,
   LockStore? lockStore,
   Biometrics? biometrics,
+  DeviceSendKey? deviceSendKey,
+  DeviceKeyMemory? deviceKeyMemory,
 }) {
   getIt
     ..registerLazySingleton(() => ApiClient(http: client ?? http.Client(), sessions: sessions ?? SecureSessionStore()))
     ..registerLazySingleton(() => AuthRemoteDataSource(getIt()))
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(getIt()))
-    ..registerLazySingleton(() => SessionCubit(getIt(), forget: () => getIt<ActivityRepository>().forget()))
+    ..registerLazySingleton(
+      () => SessionCubit(
+        getIt(),
+        // Signing out clears everything, this phone's send key included, as on the iPhone.
+        forget: () async {
+          await getIt<ActivityRepository>().forget();
+          await getIt<DeviceSendSigner>().turnOff();
+        },
+      ),
+    )
     ..registerFactory(() => SignInCubit(getIt()))
     ..registerLazySingleton<PasskeyCeremony>(DevicePasskeyCeremony.new)
     ..registerLazySingleton<PasskeyMemory>(SecurePasskeyMemory.new)
@@ -125,8 +146,15 @@ void configureDependencies({
     ..registerLazySingleton(() => DollarSendRemoteDataSource(getIt()))
     ..registerLazySingleton<DollarSendRepository>(() => DollarSendRepositoryImpl(getIt()))
     ..registerLazySingleton<PasskeyStamper>(DevicePasskeyStamper.new)
+    ..registerLazySingleton(() => DevicesRemoteDataSource(getIt()))
+    ..registerLazySingleton<DevicesRepository>(() => DevicesRepositoryImpl(getIt()))
+    ..registerLazySingleton<DeviceSendKey>(() => deviceSendKey ?? const ChannelDeviceSendKey())
+    ..registerLazySingleton<DeviceKeyMemory>(() => deviceKeyMemory ?? SecureDeviceKeyMemory())
+    ..registerLazySingleton(() => DeviceSendSigner(key: getIt(), memory: getIt(), devices: getIt(), stamper: getIt()))
+    ..registerLazySingleton<SendSigner>(() => getIt<DeviceSendSigner>())
+    ..registerFactory(() => DevicesCubit(signer: getIt(), devices: getIt()))
     ..registerFactoryParam<PayCubit, Payee, void>(
-      (payee, _) => PayCubit(payee: payee, sends: getIt(), balances: getIt(), stamper: getIt()),
+      (payee, _) => PayCubit(payee: payee, sends: getIt(), balances: getIt(), signer: getIt()),
     )
     ..registerLazySingleton(() => CashOutRemoteDataSource(getIt()))
     ..registerLazySingleton(() => CashOutRepositoryImpl(getIt()))
@@ -134,7 +162,7 @@ void configureDependencies({
     ..registerLazySingleton<PayoutAccountsRepository>(() => getIt<CashOutRepositoryImpl>())
     ..registerFactory(() => NewAccountCubit(getIt()))
     ..registerFactoryParam<CashOutCubit, BankPayee, void>(
-      (payee, _) => CashOutCubit(payee: payee, cashOuts: getIt(), balances: getIt(), stamper: getIt()),
+      (payee, _) => CashOutCubit(payee: payee, cashOuts: getIt(), balances: getIt(), signer: getIt()),
     )
     ..registerLazySingleton(() => RequestRemoteDataSource(getIt()))
     ..registerLazySingleton<RequestRepository>(() => RequestRepositoryImpl(getIt()))

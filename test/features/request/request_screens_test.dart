@@ -1,6 +1,7 @@
 import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
+import 'package:fliq/core/passkey/send_signer.dart';
 import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
@@ -170,7 +171,7 @@ void main() {
       final balances = _Balances();
       when(balances.balance)
           .thenAnswer((_) async => const Ok(DollarBalance(usd: '100', onTheWayUsd: '0', nairaPerDollar: 1500)));
-      return PayCubit(payee: person, sends: _Sends(), balances: balances, stamper: _Stamper());
+      return PayCubit(payee: person, sends: _Sends(), balances: balances, signer: PasskeySendSigner(_Stamper()));
     }
 
     testWidgets('opens Pay on the person and fills in the amount', (tester) async {

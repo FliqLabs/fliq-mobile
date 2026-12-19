@@ -8,7 +8,10 @@ import '../screens/passkeys_screen.dart';
 
 /// Settings' "Security" group: the passkeys on the account, and how a new phone gets back in.
 class SecuritySettings extends StatelessWidget {
-  const SecuritySettings({super.key});
+  const SecuritySettings({super.key, this.more = const []});
+
+  /// Rows other features add to the group, such as Devices and sessions.
+  final List<Widget> more;
 
   static String? passkeysLabel(BackupState state) => switch (state.passkeys) {
     null => null,

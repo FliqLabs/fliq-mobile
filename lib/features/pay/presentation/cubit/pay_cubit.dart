@@ -1,7 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/result.dart';
 import '../../../../core/passkey/passkey_stamper.dart';
+import '../../../../core/passkey/send_signer.dart';
 import '../../../home/domain/repositories/balance_repository.dart';
 import '../../../identity/domain/entities/identity_words.dart';
 import '../../domain/entities/dollar_amount.dart';
@@ -58,12 +60,12 @@ final class PayState extends Equatable {
 }
 
 final class PayCubit extends Cubit<PayState> {
-  PayCubit({required Payee payee, required this._sends, required this._balances, required this._stamper})
+  PayCubit({required Payee payee, required this._sends, required this._balances, required this._signer})
     : super(PayState(payee: payee));
 
   final DollarSendRepository _sends;
   final BalanceRepository _balances;
-  final PasskeyStamper _stamper;
+  final SendSigner _signer;
 
   Future<void> loadBalance() async {
     final balance = await _balances.balance();
@@ -90,15 +92,14 @@ final class PayCubit extends Cubit<PayState> {
     final draft = state.draft;
     if (draft == null || state.stage != PayStage.reviewing) return;
     emit(state.copyWith(stage: PayStage.approving));
-    final String stamp;
+    final Result<DollarSendState> outcome;
     try {
-      stamp = await _stamper.stamp(draft.approval);
+      outcome = await _signer.approve(draft.approval, (proof) => _sends.approve(draft.sendId, proof));
     } on PasskeyCancelled {
       return emit(state.copyWith(stage: PayStage.reviewing, error: 'Nothing was sent.'));
     } on Exception {
       return emit(state.copyWith(stage: PayStage.reviewing, error: "Your passkey couldn't approve this. Try again."));
     }
-    final outcome = await _sends.approve(draft.sendId, stamp);
     outcome.fold(
       (failure) => emit(state.copyWith(stage: PayStage.reviewing, error: IdentityWords.message(failure))),
       (outcome) => emit(state.copyWith(stage: PayStage.finished, outcome: outcome)),
