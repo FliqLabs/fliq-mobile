@@ -14,20 +14,20 @@ import 'package:mocktail/mocktail.dart';
 
 class _Recovery extends Mock implements RecoveryRepository {}
 
-final _synced = Passkey(
+final _first = Passkey(
   id: 'pk_1',
   transports: const ['internal', 'hybrid'],
   createdAt: DateTime(2026, 12, 3),
   lastUsedAt: DateTime(2026, 12, 17, 12),
 );
-final _onPhone = Passkey(id: 'pk_2', transports: const ['internal'], createdAt: DateTime(2026, 12, 1));
+final _second = Passkey(id: 'pk_2', transports: const ['internal'], createdAt: DateTime(2026, 12, 1));
 
 void main() {
   late _Recovery recovery;
 
   setUp(() => recovery = _Recovery());
 
-  Future<BackupCubit> loaded(WidgetTester tester, Result<List<Passkey>> passkeys) async {
+  Future<BackupCubit> loaded(Result<List<Passkey>> passkeys) async {
     when(recovery.passkeys).thenAnswer((_) async => passkeys);
     final cubit = BackupCubit(recovery);
     await cubit.load();
@@ -47,89 +47,69 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a synced passkey reads as backed up, with what to do if the phone is lost', (tester) async {
-    await show(tester, await loaded(tester, Ok([_synced])), const BackupScreen());
+  testWidgets('account backup never claims the account is backed up, and says how to check', (tester) async {
+    await show(tester, await loaded(Ok([_first])), const BackupScreen());
 
-    expect(find.text('Your account is backed up'), findsOneWidget);
-    expect(
-      find.text('If you lose this phone, sign in on a new one with the same Google account and your money is there.'),
-      findsOneWidget,
-    );
-    expect(find.text('IF YOU LOSE THIS PHONE'), findsOneWidget);
-    expect(find.text('Sign in on your new phone with your passkey. Your balance is there.'), findsOneWidget);
-  });
-
-  testWidgets('a passkey only on this phone warns that losing it loses the balance', (tester) async {
-    await show(tester, await loaded(tester, Ok([_onPhone])), const BackupScreen());
-
-    expect(find.text('Not backed up yet'), findsOneWidget);
-    expect(find.textContaining('nobody can reach your balance, not even fliq'), findsOneWidget);
-  });
-
-  testWidgets("a failed read says it couldn't check, and never claims a status", (tester) async {
-    await show(tester, await loaded(tester, const Err(OfflineFailure())), const BackupScreen());
-
-    expect(find.text("We couldn't check"), findsOneWidget);
-    expect(find.text('Not backed up yet'), findsNothing);
+    expect(find.text('Your passkey is your backup'), findsOneWidget);
+    expect(find.textContaining('only if sync is on for your Google account'), findsOneWidget);
+    expect(find.text('Open Settings > Google > Password Manager on this phone.'), findsOneWidget);
+    expect(find.textContaining('Settings > Passwords & accounts'), findsOneWidget);
+    expect(find.text('CHECK IT IS BACKED UP'), findsOneWidget);
     expect(find.text('Your account is backed up'), findsNothing);
+    expect(find.byIcon(Icons.verified_user_outlined), findsNothing);
   });
 
-  testWidgets('pulling down reads the passkeys again', (tester) async {
-    final cubit = await loaded(tester, const Err(OfflineFailure()));
-    await show(tester, cubit, const BackupScreen());
-    when(recovery.passkeys).thenAnswer((_) async => Ok([_synced]));
+  testWidgets('account backup says what happens if the phone is lost', (tester) async {
+    await show(tester, await loaded(const Ok([])), const BackupScreen());
 
-    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Your account is backed up'), findsOneWidget);
+    expect(find.text('IF YOU LOSE THIS PHONE'), findsOneWidget);
+    expect(find.textContaining('open fliq and sign in with your passkey'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('not even fliq'), 100);
+    expect(find.text('If your passkey was not synced, nobody can reach your balance, not even fliq.'), findsOneWidget);
   });
 
-  testWidgets('lists each passkey, which one syncs, and when it was used', (tester) async {
-    await show(
-      tester,
-      await loaded(tester, Ok([_synced, _onPhone])),
-      PasskeysScreen(now: () => DateTime(2026, 12, 19, 12)),
-    );
+  testWidgets('lists each passkey with when it was made and used', (tester) async {
+    await show(tester, await loaded(Ok([_first, _second])), PasskeysScreen(now: () => DateTime(2026, 12, 19, 12)));
 
-    expect(find.text('Google Password Manager passkey'), findsOneWidget);
-    expect(find.text('Passkey on this device'), findsOneWidget);
+    expect(find.text('fliq passkey'), findsNWidgets(2));
     expect(find.text('Made 3 Dec 2026 · used 2 days ago'), findsOneWidget);
     expect(find.text('Made 1 Dec 2026'), findsOneWidget);
     expect(find.text('Active'), findsNWidgets(2));
   });
 
   testWidgets('no passkey says so', (tester) async {
-    await show(tester, await loaded(tester, const Ok([])), const PasskeysScreen());
+    await show(tester, await loaded(const Ok([])), const PasskeysScreen());
 
     expect(find.text('No passkey yet. You signed in with email.'), findsOneWidget);
   });
 
-  testWidgets('Settings shows the passkey count and backup, and opens each', (tester) async {
-    await show(tester, await loaded(tester, Ok([_synced])), ListView(children: const [SecuritySettings()]));
+  testWidgets("a failed read says it couldn't load, and pulling down reads again", (tester) async {
+    final cubit = await loaded(const Err(OfflineFailure()));
+    await show(tester, cubit, const PasskeysScreen());
+    expect(find.text("We couldn't load your passkeys. Pull down to try again."), findsOneWidget);
+
+    when(recovery.passkeys).thenAnswer((_) async => Ok([_first]));
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('fliq passkey'), findsOneWidget);
+  });
+
+  testWidgets('Settings shows the passkey count, no backup On or Off, and opens each', (tester) async {
+    await show(tester, await loaded(Ok([_first])), ListView(children: const [SecuritySettings()]));
 
     expect(find.text('1 on this account'), findsOneWidget);
-    expect(find.text('On'), findsOneWidget);
+    expect(find.text('On'), findsNothing);
+    expect(find.text('Off'), findsNothing);
 
     await tester.tap(find.text('Account backup'));
     await tester.pumpAndSettle();
-    expect(find.text('Your account is backed up'), findsOneWidget);
+    expect(find.text('Your passkey is your backup'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Passkeys'));
     await tester.pumpAndSettle();
-    expect(find.text('Google Password Manager passkey'), findsOneWidget);
-  });
-
-  testWidgets('Settings leaves the backup value empty until it is known', (tester) async {
-    await show(
-      tester,
-      await loaded(tester, const Err(OfflineFailure())),
-      ListView(children: const [SecuritySettings()]),
-    );
-
-    expect(find.text('On'), findsNothing);
-    expect(find.text('Off'), findsNothing);
+    expect(find.text('fliq passkey'), findsOneWidget);
   });
 }

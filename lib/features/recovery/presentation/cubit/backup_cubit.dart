@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../domain/entities/backup_status.dart';
 import '../../domain/entities/passkey.dart';
 import '../../domain/repositories/recovery_repository.dart';
 
@@ -11,11 +10,6 @@ final class BackupState extends Equatable {
   /// Null until the account's passkeys are read, so the screen never guesses.
   final List<Passkey>? passkeys;
   final bool loaded;
-
-  BackupStatus? get status => switch (passkeys) {
-    final passkeys? => BackupStatus.of(passkeys),
-    null => null,
-  };
 
   @override
   List<Object?> get props => [passkeys, loaded];
@@ -30,7 +24,7 @@ final class BackupCubit extends Cubit<BackupState> {
     final passkeys = await _recovery.passkeys();
     if (isClosed) return;
     passkeys.fold(
-      // A failed read keeps what was shown: the status never flips on a bad connection.
+      // A failed read keeps what was shown, so a bad connection never empties the list.
       (_) => emit(BackupState(passkeys: state.passkeys, loaded: true)),
       (passkeys) => emit(BackupState(passkeys: passkeys, loaded: true)),
     );

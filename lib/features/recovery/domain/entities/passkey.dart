@@ -9,9 +9,6 @@ final class Passkey extends Equatable {
   final DateTime createdAt;
   final DateTime? lastUsedAt;
 
-  /// `hybrid` means the passkey syncs through a password manager, so it follows the person to a new phone.
-  bool get syncs => transports.contains('hybrid');
-
   @override
   List<Object?> get props => [id, transports, createdAt, lastUsedAt];
 }

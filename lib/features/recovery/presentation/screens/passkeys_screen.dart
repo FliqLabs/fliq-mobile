@@ -9,7 +9,7 @@ import '../../domain/entities/ago.dart';
 import '../../domain/entities/passkey.dart';
 import '../cubit/backup_cubit.dart';
 
-/// Settings > Passkeys: every passkey on the account, which one syncs, and when it was last used.
+/// Settings > Passkeys: every passkey on the account, when it was made and when it was last used.
 class PasskeysScreen extends StatelessWidget {
   const PasskeysScreen({super.key, this.now});
 
@@ -23,8 +23,6 @@ class PasskeysScreen extends StatelessWidget {
       ),
     );
   }
-
-  static String name(Passkey passkey) => passkey.syncs ? 'Google Password Manager passkey' : 'Passkey on this device';
 
   static String detail(Passkey passkey, {DateTime? now}) {
     final made = 'Made ${Ago.date(passkey.createdAt)}';
@@ -89,7 +87,7 @@ class _PasskeyRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(PasskeysScreen.name(passkey), style: const TextStyle(fontSize: 15)),
+              const Text('fliq passkey', style: TextStyle(fontSize: 15)),
               const SizedBox(height: 2),
               Text(
                 PasskeysScreen.detail(passkey, now: now),

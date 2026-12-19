@@ -8,7 +8,6 @@ import 'package:fliq/core/network/session_tokens.dart';
 import 'package:fliq/features/recovery/data/datasources/recovery_remote_data_source.dart';
 import 'package:fliq/features/recovery/data/repositories/recovery_repository_impl.dart';
 import 'package:fliq/features/recovery/domain/entities/ago.dart';
-import 'package:fliq/features/recovery/domain/entities/backup_status.dart';
 import 'package:fliq/features/recovery/domain/entities/passkey.dart';
 import 'package:fliq/features/recovery/domain/repositories/recovery_repository.dart';
 import 'package:fliq/features/recovery/presentation/cubit/backup_cubit.dart';
@@ -65,9 +64,9 @@ void main() {
       expect(requests.single.method, 'GET');
       expect(requests.single.url.path, '/passkeys');
       expect(passkeys.map((passkey) => passkey.id), ['pk_1', 'pk_2']);
-      expect(passkeys.first.syncs, isTrue);
+      expect(passkeys.first.transports, ['internal', 'hybrid']);
       expect(passkeys.first.lastUsedAt, DateTime.utc(2026, 12, 18, 10));
-      expect(passkeys.last.syncs, isFalse);
+      expect(passkeys.last.transports, isEmpty);
       expect(passkeys.last.lastUsedAt, isNull);
     });
 
@@ -86,37 +85,28 @@ void main() {
     });
   });
 
-  group('backup status', () {
-    test('is on when any passkey syncs, and off when every passkey stays on this phone', () {
-      expect(BackupStatus.of([onPhone, synced]), BackupStatus.backedUp);
-      expect(BackupStatus.of([onPhone]), BackupStatus.notBackedUp);
-      expect(BackupStatus.of(const []), BackupStatus.notBackedUp);
-    });
-  });
-
   group('BackupCubit', () {
     late _Recovery recovery;
 
     setUp(() => recovery = _Recovery());
 
-    test('starts unknown, so nothing is guessed before the passkeys are read', () {
+    test('starts empty, so nothing is guessed before the passkeys are read', () {
       final cubit = BackupCubit(recovery);
-      expect(cubit.state.status, isNull);
+      expect(cubit.state.passkeys, isNull);
       expect(cubit.state.loaded, isFalse);
     });
 
-    test('reads the passkeys and says whether the account is backed up', () async {
-      when(recovery.passkeys).thenAnswer((_) async => Ok([synced]));
+    test('reads the passkeys', () async {
+      when(recovery.passkeys).thenAnswer((_) async => Ok([synced, onPhone]));
       final cubit = BackupCubit(recovery);
 
       await cubit.load();
 
-      expect(cubit.state.passkeys, [synced]);
-      expect(cubit.state.status, BackupStatus.backedUp);
+      expect(cubit.state.passkeys, [synced, onPhone]);
       expect(cubit.state.loaded, isTrue);
     });
 
-    test('a failed read keeps what was shown instead of flipping the status', () async {
+    test('a failed read keeps the list that was shown', () async {
       when(recovery.passkeys).thenAnswer((_) async => Ok([synced]));
       final cubit = BackupCubit(recovery);
       await cubit.load();
@@ -124,16 +114,16 @@ void main() {
       when(recovery.passkeys).thenAnswer((_) async => const Err(OfflineFailure()));
       await cubit.load();
 
-      expect(cubit.state.status, BackupStatus.backedUp);
+      expect(cubit.state.passkeys, [synced]);
     });
 
-    test('a failed first read is unknown, not "not backed up"', () async {
+    test('a failed first read stays unknown, not an empty list', () async {
       when(recovery.passkeys).thenAnswer((_) async => const Err(OfflineFailure()));
       final cubit = BackupCubit(recovery);
 
       await cubit.load();
 
-      expect(cubit.state.status, isNull);
+      expect(cubit.state.passkeys, isNull);
       expect(cubit.state.loaded, isTrue);
     });
   });

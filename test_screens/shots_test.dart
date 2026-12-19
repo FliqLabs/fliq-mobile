@@ -255,15 +255,13 @@ class _People implements PeopleRepository {
 }
 
 class _Recovery implements RecoveryRepository {
-  const _Recovery({this.syncs = true});
-
-  final bool syncs;
+  const _Recovery();
 
   @override
   Future<Result<List<Passkey>>> passkeys() async => Ok([
     Passkey(
       id: 'pk_1',
-      transports: syncs ? const ['internal', 'hybrid'] : const ['internal'],
+      transports: const ['internal', 'hybrid'],
       createdAt: DateTime(2026, 12, 3),
       lastUsedAt: DateTime.now().subtract(const Duration(days: 2)),
     ),
@@ -999,18 +997,7 @@ void main() {
     );
   });
 
-  for (final (name, syncs) in [('backup', true), ('backup-off', false)]) {
-    testWidgets(name, (tester) async {
-      final backup = BackupCubit(_Recovery(syncs: syncs));
-      await _shot(
-        tester,
-        name,
-        const BackupScreen(),
-        providers: [BlocProvider<BackupCubit>.value(value: backup)],
-        drive: backup.load,
-      );
-    });
-  }
+  testWidgets('backup', (tester) => _shot(tester, 'backup', const BackupScreen()));
 
   testWidgets('passkeys', (tester) async {
     final backup = BackupCubit(const _Recovery());
