@@ -43,5 +43,12 @@ abstract final class AppColors {
     colors: [Color(0xFF171717), Color(0xFF0B0B0B), Colors.black],
   );
 
+  static const onboardingGround = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0, 0.4, 1],
+    colors: [Color(0xFF121212), Color(0xFF080808), Colors.black],
+  );
+
   static const brandGradient = RadialGradient(colors: [Color(0xFFD2C4FF), Color(0xFF7158FF), Color(0xFF1E2CFF)]);
 }

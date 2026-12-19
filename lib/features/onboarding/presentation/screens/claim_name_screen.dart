@@ -1,197 +1,91 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/ground.dart';
-import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/aurora.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
-import '../../domain/entities/fliq_name.dart';
 import '../cubit/claim_name_cubit.dart';
+import '../cubit/own_account_cubit.dart';
+import '../widgets/claim_name_step.dart';
+import '../widgets/own_account_step.dart';
+import '../widgets/profile_step.dart';
 
 class ClaimNameScreen extends StatelessWidget {
-  const ClaimNameScreen({super.key});
+  const ClaimNameScreen({super.key, this.ownAccount});
+
+  static const push = Duration(milliseconds: 380);
+
+  final OwnAccountCubit Function()? ownAccount;
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ClaimNameCubit, ClaimNameState>(
-      listenWhen: (before, now) => before.finished != now.finished && now.finished != null,
-      listener: (context, state) => context.read<SessionCubit>().signedIn(state.finished!),
+      listenWhen: (before, now) => before.step != now.step || (before.finished != now.finished && now.finished != null),
+      listener: (context, state) {
+        if (state.finished != null) return context.read<SessionCubit>().signedIn(state.finished!);
+        FocusManager.instance.primaryFocus?.unfocus();
+      },
       builder: (context, state) => Scaffold(
-        body: Ground(
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 48, 24, 16),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: state.step == ClaimStep.name ? _NameStep(state: state) : _ProfileStep(state: state),
-              ),
-            ),
+        resizeToAvoidBottomInset: true,
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: state.step == ClaimStep.ownAccount ? AppColors.ground : AppColors.onboardingGround,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NameStep extends StatelessWidget {
-  const _NameStep({required this.state});
-
-  final ClaimNameState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<ClaimNameCubit>();
-    return Column(
-      key: const ValueKey(ClaimStep.name),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Title('Claim your name'),
-        const _Subtitle('Pay and get paid by it, anywhere on fliq'),
-        const SizedBox(height: 40),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            const Text(
-              '@',
-              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.textTertiary),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: TextField(
-                autofocus: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                maxLength: FliqName.maxLength,
-                textInputAction: TextInputAction.done,
-                onChanged: cubit.textChanged,
-                onSubmitted: (_) => cubit.claim(),
-                cursorColor: AppColors.textPrimary,
-                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                decoration: const InputDecoration(
-                  hintText: 'yourname',
-                  hintStyle: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.textDisabled),
-                  counterText: '',
-                  filled: false,
-                  isCollapsed: true,
-                  contentPadding: EdgeInsets.zero,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
+          child: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: state.step == ClaimStep.ownAccount ? 0 : 1,
+                  duration: push,
+                  child: Aurora(accent: _accent(state)),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _StatusChip(status: state.status),
-        const SizedBox(height: 10),
-        Text(_hint(state), style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-        const Spacer(),
-        PrimaryButton(
-          label: state.isWorking ? 'Claiming' : 'Continue',
-          isLoading: state.isWorking,
-          onPressed: state.canClaim ? cubit.claim : null,
-        ),
-      ],
-    );
-  }
-
-  static String _hint(ClaimNameState state) {
-    if (state.isWorking) return 'Creating your account. This can take up to a minute.';
-    return switch (state.status) {
-      NameStatus.invalid || NameStatus.taken => 'Letters, digits and hyphens, up to ${FliqName.maxLength}',
-      NameStatus.checking => ' ',
-      _ => 'Free · yours for life · one tap to claim',
-    };
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final NameStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, icon, color) = switch (status) {
-      NameStatus.empty || NameStatus.invalid => (null, null, AppColors.textTertiary),
-      NameStatus.checking => ('Checking', Icons.hourglass_top_rounded, AppColors.textMuted),
-      NameStatus.available => ('Available', Icons.check_circle_rounded, AppColors.confirmed),
-      NameStatus.taken => ('Taken', Icons.cancel_rounded, AppColors.danger),
-      NameStatus.unreachable => ("Can't check right now", Icons.wifi_off_rounded, AppColors.warning),
-    };
-    if (label == null) return const SizedBox(height: 22);
-    return SizedBox(
-      height: 22,
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color),
+              SafeArea(
+                child: AnimatedSwitcher(
+                  duration: push,
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => _push(child, animation, state.step),
+                  child: switch (state.step) {
+                    ClaimStep.name => ClaimNameStep(key: const ValueKey(ClaimStep.name), state: state),
+                    ClaimStep.profile => ProfileStep(key: const ValueKey(ClaimStep.profile), state: state),
+                    ClaimStep.ownAccount => BlocProvider(
+                      key: const ValueKey(ClaimStep.ownAccount),
+                      create: (_) => ownAccount?.call() ?? getIt<OwnAccountCubit>(),
+                      child: OwnAccountStep(working: state.isWorking),
+                    ),
+                  },
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
-}
 
-class _ProfileStep extends StatelessWidget {
-  const _ProfileStep({required this.state});
+  static Color? _accent(ClaimNameState state) => switch (state.step) {
+    ClaimStep.profile => AppColors.confirmed,
+    ClaimStep.ownAccount => null,
+    ClaimStep.name => switch (state.status) {
+      NameStatus.available => AppColors.confirmed,
+      NameStatus.taken || NameStatus.invalid => AppColors.danger,
+      _ => null,
+    },
+  };
 
-  final ClaimNameState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<ClaimNameCubit>();
-    final claimed = state.claimed?.fliqName?.split('.').first;
-    return Column(
-      key: const ValueKey(ClaimStep.profile),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Title(claimed == null ? 'Your name' : '@$claimed is yours'),
-        const _Subtitle('Add the name people you pay will see next to it.'),
-        const SizedBox(height: 28),
-        TextField(
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          onChanged: cubit.displayNameChanged,
-          onSubmitted: (_) => cubit.finish(),
-          decoration: const InputDecoration(hintText: 'Your full name'),
-        ),
-        const Spacer(),
-        PrimaryButton(
-          label: 'Continue',
-          isLoading: state.isWorking,
-          onPressed: state.displayName.trim().isEmpty ? null : cubit.finish,
-        ),
-        const SizedBox(height: 10),
-        PrimaryButton(label: 'Skip for now', filled: false, onPressed: state.isWorking ? null : cubit.skip),
-      ],
+  static Widget _push(Widget child, Animation<double> animation, ClaimStep current) {
+    final incoming = child.key == ValueKey(current);
+    final slide = incoming
+        ? Tween(begin: const Offset(1, 0), end: Offset.zero).animate(animation)
+        : Tween(begin: const Offset(-0.3, 0), end: Offset.zero).animate(animation);
+    return SlideTransition(
+      position: slide,
+      child: incoming ? child : FadeTransition(opacity: animation, child: child),
     );
   }
-}
-
-class _Title extends StatelessWidget {
-  const _Title(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Text(text, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.4));
-}
-
-class _Subtitle extends StatelessWidget {
-  const _Subtitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Text(text, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
-  );
 }

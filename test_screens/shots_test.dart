@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -32,6 +33,7 @@ import 'package:fliq/features/onboarding/domain/entities/fliq_name.dart';
 import 'package:fliq/features/onboarding/domain/entities/name_claim.dart';
 import 'package:fliq/features/onboarding/domain/repositories/names_repository.dart';
 import 'package:fliq/features/onboarding/presentation/cubit/claim_name_cubit.dart';
+import 'package:fliq/features/onboarding/presentation/cubit/own_account_cubit.dart';
 import 'package:fliq/features/onboarding/presentation/screens/claim_name_screen.dart';
 import 'package:fliq/features/pay/domain/entities/dollar_send.dart';
 import 'package:fliq/features/pay/domain/entities/payee.dart';
@@ -91,16 +93,6 @@ class _Passkeys implements PasskeyCeremony {
   @override
   Future<PasskeyResult> signIn(Map<String, dynamic> options, {List<String> allowed = const []}) =>
       throw const PasskeyCancelled();
-}
-
-class _Names implements NamesRepository {
-  @override
-  Future<Result<bool>> isAvailable(FliqName name) async => const Ok(true);
-  @override
-  Future<Result<NameClaim>> claim(FliqName name, {required String idempotencyKey}) async =>
-      const Ok(NameClaimed(_user));
-  @override
-  Future<Result<User>> saveDisplayName(String displayName) async => const Ok(_user);
 }
 
 class _Balances implements BalanceRepository {
@@ -191,6 +183,32 @@ class _Recipients implements RecipientsRepository {
 }
 
 const _user = User(id: 'u1', fliqName: 'sample', displayName: 'Sample User');
+
+class _OnboardNames implements NamesRepository {
+  _OnboardNames({this.taken = const {}, this.slow = false});
+
+  final Set<String> taken;
+  final bool slow;
+
+  @override
+  Future<Result<bool>> isAvailable(FliqName name) async => Ok(!taken.contains(name.value));
+  @override
+  Future<Result<NameClaim>> claim(FliqName name, {required String idempotencyKey}) async {
+    if (slow) await Completer<void>().future;
+    return Ok(NameClaimed(User(id: 'u2', fliqName: '${name.value}.fliq.near')));
+  }
+
+  @override
+  Future<Result<User>> saveProfile({String? displayName, String? occupation}) async => const Ok(_user);
+}
+
+class _FoundFinder extends BankFinder {
+  _FoundFinder() : super(_Recipients());
+
+  @override
+  Future<VerifiedAccount?> find(String number, {List<String> savedCodes = const []}) async =>
+      VerifiedAccount(bankCode: '058', number: number, accountName: 'ADA OBI', bankName: 'GTBank', logoKey: 'gtbank');
+}
 
 final _out = Platform.environment['SHOTS_DIR'] ?? '/private/tmp/claude-501/s/256165601475/scratchpad/flutter-shots';
 final _step = Platform.environment['SHOTS_STEP'] ?? 'shot';
@@ -286,6 +304,7 @@ Future<void> _shot(
   List<BlocProvider> providers = const [],
   Future<void> Function()? drive,
   Future<void> Function()? act,
+  Duration settle = const Duration(milliseconds: 600),
 }) async {
   final boundary = GlobalKey();
   tester.view.physicalSize = const Size(393 * 3, 852 * 3);
@@ -316,7 +335,7 @@ Future<void> _shot(
   await tester.pump(const Duration(milliseconds: 400));
   if (act != null) {
     await act();
-    await tester.pump(const Duration(milliseconds: 600));
+    await _frames(tester, settle);
   }
   await tester.runAsync(() async {
     final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -326,6 +345,12 @@ Future<void> _shot(
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes!.buffer.asUint8List());
   });
+}
+
+Future<void> _frames(WidgetTester tester, Duration total) async {
+  for (var elapsed = Duration.zero; elapsed < total; elapsed += const Duration(milliseconds: 16)) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
 }
 
 PayCubit _pay(Payee payee) => PayCubit(payee: payee, sends: _Sends(), balances: _Balances(), stamper: _Stamper());
@@ -348,20 +373,86 @@ void main() {
     );
   });
 
-  testWidgets('claim-name', (tester) async {
-    final claim = ClaimNameCubit(_Names(), checkDelay: Duration.zero);
+  Future<void> onboard(
+    WidgetTester tester,
+    String name, {
+    _OnboardNames? names,
+    Future<void> Function()? after,
+    Duration settle = const Duration(milliseconds: 600),
+    Duration capture = const Duration(milliseconds: 600),
+  }) async {
+    final claim = ClaimNameCubit(names ?? _OnboardNames(), checkDelay: Duration.zero, pendingDelay: Duration.zero);
     await _shot(
       tester,
-      'claim-name',
-      const ClaimNameScreen(),
+      name,
+      ClaimNameScreen(
+        ownAccount: () => OwnAccountCubit(recipients: _Recipients(), finder: _FoundFinder()),
+      ),
       providers: [BlocProvider<ClaimNameCubit>.value(value: claim)],
+      settle: capture,
       act: () async {
         await tester.enterText(find.byType(TextField), 'kemi');
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await _frames(tester, settle);
+        await after?.call();
       },
     );
-  });
+  }
+
+  Future<void> tapText(WidgetTester tester, String text, {Duration then = const Duration(milliseconds: 600)}) async {
+    await tester.tap(find.text(text).last);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await _frames(tester, then);
+  }
+
+  testWidgets('claim-name', (tester) => onboard(tester, 'claim-name'));
+
+  testWidgets(
+    'claim-name-tint-mid',
+    (tester) => onboard(tester, 'claim-name-tint-mid', settle: const Duration(milliseconds: 110)),
+  );
+
+  testWidgets(
+    'claim-name-taken',
+    (tester) => onboard(tester, 'claim-name-taken', names: _OnboardNames(taken: {'kemi', 'kemi-pay'})),
+  );
+
+  testWidgets(
+    'claim-name-claiming',
+    (tester) => onboard(
+      tester,
+      'claim-name-claiming',
+      names: _OnboardNames(slow: true),
+      after: () => tapText(tester, 'Continue', then: const Duration(milliseconds: 300)),
+    ),
+  );
+
+  testWidgets(
+    'profile-push-mid',
+    (tester) => onboard(
+      tester,
+      'profile-push-mid',
+      capture: const Duration(milliseconds: 16),
+      after: () => tapText(tester, 'Continue', then: const Duration(milliseconds: 150)),
+    ),
+  );
+
+  testWidgets('profile', (tester) => onboard(tester, 'profile', after: () => tapText(tester, 'Continue')));
+
+  testWidgets(
+    'own-account',
+    (tester) => onboard(
+      tester,
+      'own-account',
+      after: () async {
+        await tapText(tester, 'Continue');
+        await tapText(tester, 'Continue');
+        await tester.enterText(find.byType(TextField).last, '0123456789');
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await _frames(tester, const Duration(milliseconds: 400));
+      },
+    ),
+  );
 
   testWidgets('home', (tester) async {
     final home = HomeCubit(_Balances());
