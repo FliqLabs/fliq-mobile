@@ -27,6 +27,10 @@ import '../../features/home/data/datasources/balance_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/limits/data/datasources/limits_remote_data_source.dart';
+import '../../features/limits/data/repositories/limits_repository_impl.dart';
+import '../../features/limits/domain/repositories/limits_repository.dart';
+import '../../features/limits/presentation/cubit/daily_limit_cubit.dart';
 import '../../features/lock/data/device_biometrics.dart';
 import '../../features/lock/data/lock_store.dart';
 import '../../features/lock/data/recents_privacy.dart';
@@ -143,5 +147,8 @@ void configureDependencies({
     ..registerLazySingleton(() => AppLockCubit(biometrics: getIt(), store: getIt(), privacy: getIt()))
     ..registerLazySingleton(() => RecoveryRemoteDataSource(getIt()))
     ..registerLazySingleton<RecoveryRepository>(() => RecoveryRepositoryImpl(getIt()))
-    ..registerFactory(() => BackupCubit(getIt()));
+    ..registerFactory(() => BackupCubit(getIt()))
+    ..registerLazySingleton(() => LimitsRemoteDataSource(getIt()))
+    ..registerLazySingleton<LimitsRepository>(() => LimitsRepositoryImpl(getIt()))
+    ..registerFactory(() => DailyLimitCubit(limits: getIt(), biometrics: getIt()));
 }

@@ -9,6 +9,7 @@ import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
+import '../../../limits/presentation/widgets/limits_settings.dart';
 import '../../../lock/presentation/widgets/app_lock_settings.dart';
 import '../../../recovery/presentation/widgets/security_settings.dart';
 import '../cubit/settings_cubit.dart';
@@ -40,6 +41,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              const LimitsSettings(),
               const SecuritySettings(),
               const AppLockSettings(),
               const SectionLabel('Others'),
