@@ -10,6 +10,7 @@ import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../../../lock/presentation/widgets/app_lock_settings.dart';
+import '../../../recovery/presentation/widgets/security_settings.dart';
 import '../cubit/settings_cubit.dart';
 import 'accounts_screen.dart';
 
@@ -39,6 +40,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              const SecuritySettings(),
               const AppLockSettings(),
               const SectionLabel('Others'),
               GroupCard(

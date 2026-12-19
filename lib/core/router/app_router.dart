@@ -26,6 +26,7 @@ import '../../features/pay/presentation/screens/pay_screen.dart';
 import '../../features/person/presentation/screens/person_screen.dart';
 import '../../features/receive/presentation/cubit/receive_cubit.dart';
 import '../../features/receive/presentation/screens/receive_screen.dart';
+import '../../features/recovery/presentation/cubit/backup_cubit.dart';
 import '../../features/request/domain/entities/pay_link.dart';
 import '../../features/request/domain/entities/payment_request.dart';
 import '../../features/request/presentation/cubit/pay_link_cubit.dart';
@@ -127,7 +128,13 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
     ),
     GoRoute(
       path: Routes.settings,
-      builder: (_, _) => BlocProvider(create: (_) => getIt<SettingsCubit>()..load(), child: const SettingsScreen()),
+      builder: (_, _) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => getIt<SettingsCubit>()..load()),
+          BlocProvider(create: (_) => getIt<BackupCubit>()..load()),
+        ],
+        child: const SettingsScreen(),
+      ),
     ),
     GoRoute(
       path: Routes.addMoney,
