@@ -16,6 +16,7 @@ import '../../../activity/domain/entities/activity_line.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../activity/presentation/widgets/activity_detail_sheet.dart';
 import '../../../activity/presentation/widgets/activity_row.dart';
+import '../../../flight/presentation/cubit/flight_cubit.dart';
 import '../../../root/presentation/screens/root_screen.dart';
 
 /// Home's Recent card: the newest four that finished, with See all opening Activity. It is always there: before the
@@ -29,7 +30,13 @@ class RecentActivity extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<ActivityCubit>().state;
     final recent = state.recent;
-    final moving = state.moving;
+    // Money the pill at the top already shows isn't shown twice.
+    final flight = FlightCubit.maybeOf(context);
+    if (flight != null) context.watch<FlightCubit>();
+    final moving = [
+      for (final line in state.moving)
+        if (flight == null || (!flight.shows(line) && !flight.hasEnded(line))) line,
+    ];
     return Column(
       children: [
         Padding(

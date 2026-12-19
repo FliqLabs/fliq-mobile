@@ -190,12 +190,7 @@ class _Review extends StatelessWidget {
               style: TextStyle(fontSize: 13, color: context.colors.warning),
             ),
           ),
-        PrimaryButton(
-          label: 'Approve with passkey',
-          icon: 'touchid',
-          isLoading: isApproving,
-          onPressed: cubit.approve,
-        ),
+        PrimaryButton(label: 'Approve with passkey', icon: 'touchid', isLoading: isApproving, onPressed: cubit.approve),
         const SizedBox(height: 10),
         PrimaryButton(label: 'Change amount', filled: false, onPressed: isApproving ? null : cubit.editAmount),
       ],

@@ -111,11 +111,7 @@ class ProfileStep extends StatelessWidget {
                 Pressable(
                   scale: 0.96,
                   onTap: cubit.toOwnAccount,
-                  child: ChipLabel(
-                    text: 'Continue',
-                    icon: 'chevron.right',
-                    color: context.colors.confirmed,
-                  ),
+                  child: ChipLabel(text: 'Continue', icon: 'chevron.right', color: context.colors.confirmed),
                 ),
               ],
             ),

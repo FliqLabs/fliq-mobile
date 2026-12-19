@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme/app_type.dart';
+
 /// What a coin has struck on its side: a stablecoin's logo, or a currency's symbol on silver.
 sealed class CoinFace {
   const CoinFace();
@@ -282,7 +284,13 @@ class Coin {
       () => TextPainter(
         text: TextSpan(
           text: text,
-          style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: color, height: 1),
+          style: TextStyle(
+            fontFamily: AppType.family,
+            fontSize: size,
+            fontWeight: FontWeight.w700,
+            color: color,
+            height: 1,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout(),

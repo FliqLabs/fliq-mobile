@@ -211,7 +211,8 @@ class _PersonScreenState extends State<PersonScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(color: context.colors.glassStroke),
                   ),
-                  child: FliqIcon('arrow.up',
+                  child: FliqIcon(
+                    'arrow.up',
                     size: 20,
                     color: canSend ? context.colors.onInverse : context.colors.textTertiary,
                   ),

@@ -117,9 +117,7 @@ class _Row extends StatelessWidget {
     return ListRow(
       title: Money.dollars(request.amount),
       subtitle: request.note.isEmpty ? when : '${request.note} · $when',
-      leading: RoundMark(
-        child: FliqIcon(request.state == RequestState.cancelled ? 'link.slash' : 'link'),
-      ),
+      leading: RoundMark(child: FliqIcon(request.state == RequestState.cancelled ? 'link.slash' : 'link')),
       trailing: Text(
         RequestsScreen.status(request),
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color),

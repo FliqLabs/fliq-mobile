@@ -77,11 +77,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             child: FliqScreen(
               title: ArrivingView.title(state.stage),
               actions: [
-                IconButton(
-                  tooltip: 'Close',
-                  icon: const FliqIcon('xmark'),
-                  onPressed: () => context.go(Routes.home),
-                ),
+                IconButton(tooltip: 'Close', icon: const FliqIcon('xmark'), onPressed: () => context.go(Routes.home)),
               ],
               body: ArrivingView(
                 state: state,

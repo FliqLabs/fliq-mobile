@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/theme/app_type.dart';
 import '../../../../core/widgets/fliq_icon.dart';
 import '../../domain/entities/receipt_document.dart';
 
@@ -33,7 +34,13 @@ class ReceiptPage extends StatelessWidget {
   Widget build(BuildContext context) => MediaQuery(
     data: const MediaQueryData(textScaler: TextScaler.noScaling),
     child: DefaultTextStyle(
-      style: const TextStyle(color: _ink, fontSize: 12, decoration: TextDecoration.none, height: 1.25),
+      style: const TextStyle(
+        fontFamily: AppType.family,
+        color: _ink,
+        fontSize: 12,
+        decoration: TextDecoration.none,
+        height: 1.25,
+      ),
       child: Container(
         width: width,
         color: Colors.white,

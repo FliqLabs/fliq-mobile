@@ -50,7 +50,11 @@ class SettingsScreen extends StatelessWidget {
               const SectionLabel('Others'),
               GroupCard(
                 children: [
-                  LinkRow(icon: 'rectangle.portrait.and.arrow.right', title: 'Sign out', onTap: () => _confirmSignOut(context)),
+                  LinkRow(
+                    icon: 'rectangle.portrait.and.arrow.right',
+                    title: 'Sign out',
+                    onTap: () => _confirmSignOut(context),
+                  ),
                 ],
               ),
             ],

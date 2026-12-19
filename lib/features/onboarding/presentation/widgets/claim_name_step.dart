@@ -238,11 +238,7 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (status) {
     NameStatus.empty || NameStatus.invalid => const SizedBox(height: 40),
-    NameStatus.checking => ChipLabel(
-      text: 'Checking…',
-      icon: 'hourglass',
-      color: context.colors.textMuted,
-    ),
+    NameStatus.checking => ChipLabel(text: 'Checking…', icon: 'hourglass', color: context.colors.textMuted),
     NameStatus.available => ChipLabel(
       text: 'Available',
       icon: 'checkmark.circle.fill',

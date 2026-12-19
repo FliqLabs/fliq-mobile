@@ -72,7 +72,8 @@ class AppLockSettings extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      FliqIcon('chevron.up.chevron.down',
+                      FliqIcon(
+                        'chevron.up.chevron.down',
                         size: 18,
                         color: state.isEnabled ? context.colors.textSecondary : context.colors.textDisabled,
                       ),

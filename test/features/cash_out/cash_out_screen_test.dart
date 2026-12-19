@@ -139,7 +139,7 @@ void main() {
     expect(find.text('₦149.77'), findsOneWidget);
     expect(find.text('Rate held for'), findsOneWidget);
     expect(find.text('2:00'), findsOneWidget);
-    expect(find.text('Send ₦29,954'), findsOneWidget);
+    expect(find.text('Slide to send ₦29,954'), findsOneWidget);
     expect(find.textContaining('Paycrest'), findsNothing);
   });
 

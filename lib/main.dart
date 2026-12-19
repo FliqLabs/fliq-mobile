@@ -6,6 +6,7 @@ import 'app.dart';
 import 'core/di/injection.dart';
 import 'core/theme/appearance.dart';
 import 'features/auth/presentation/bloc/session_cubit.dart';
+import 'features/flight/presentation/cubit/flight_cubit.dart';
 import 'features/lock/presentation/cubit/app_lock_cubit.dart';
 
 Future<void> main() async {
@@ -17,5 +18,5 @@ Future<void> main() async {
   final lock = getIt<AppLockCubit>();
   final appearance = getIt<AppearanceCubit>();
   await Future.wait([lock.load(), appearance.load()]);
-  runApp(FliqApp(session: session, lock: lock, appearance: appearance));
+  runApp(FliqApp(session: session, lock: lock, appearance: appearance, flight: getIt<FlightCubit>()));
 }

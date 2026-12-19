@@ -35,10 +35,7 @@ class PeopleRow extends StatelessWidget {
               children: [
                 _Person(
                   label: 'New',
-                  avatar: Glass.circle(
-                    size: 56,
-                    child: FliqIcon('plus', size: 22, color: context.colors.textPrimary),
-                  ),
+                  avatar: Glass.circle(size: 56, child: FliqIcon('plus', size: 22, color: context.colors.textPrimary)),
                   onTap: () => onOpen(Routes.send),
                 ),
                 for (final item in people)

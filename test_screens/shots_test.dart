@@ -56,6 +56,9 @@ import 'package:fliq/features/earn/domain/entities/earn_overview.dart';
 import 'package:fliq/features/earn/presentation/cubit/earn_cubit.dart';
 import 'package:fliq/features/earn/presentation/cubit/earn_move_cubit.dart';
 import 'package:fliq/features/earn/presentation/screens/earn_move_screen.dart';
+import 'package:fliq/features/flight/domain/flight_trip.dart';
+import 'package:fliq/features/flight/presentation/cubit/flight_cubit.dart';
+import 'package:fliq/features/flight/presentation/widgets/send_flight_view.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
@@ -804,6 +807,7 @@ void main() {
     RootTab tab = RootTab.home,
     EarnOverview? earn,
     bool empty = false,
+    FlightCubit? flight,
     Future<void> Function()? act,
   }) async {
     final home = HomeCubit(_Balances());
@@ -820,6 +824,7 @@ void main() {
         BlocProvider<HomeCubit>.value(value: home),
         BlocProvider<ActivityCubit>.value(value: activity),
         BlocProvider<EarnCubit>.value(value: earnCubit),
+        if (flight != null) BlocProvider<FlightCubit>.value(value: flight),
       ],
       drive: () => Future.wait([home.refresh(), activity.refresh(), earnCubit.load(), CoinImages.ensure()]),
       act: act ?? () async {},
@@ -830,6 +835,49 @@ void main() {
   testWidgets('home', (tester) => root(tester, 'home'));
 
   testWidgets('home-empty', (tester) => root(tester, 'home-empty', empty: true));
+
+  FlightTrip sending() => FlightTrip(
+    to: 'Tunde Bello',
+    amount: '₦29,954',
+    dollars: 20,
+    arriving: 29954,
+    symbol: '₦',
+    decimals: 0,
+    coin: naira,
+    place: const FlightPlace(name: 'GTBank', logoKey: 'gtbank', holder: 'Tunde Bello', detail: '•••• 1234'),
+    key: 'coo_1',
+  );
+
+  for (final (name, sent) in [('home-sending', false), ('home-sent', true)]) {
+    testWidgets(name, (tester) async {
+      final flight = FlightCubit(_CashOuts(stage: CashOutStage.settled));
+      final trip = sending();
+      await tester.runAsync(() async {
+        flight.begin(trip, animated: false);
+        await flight.accept(trip.id, key: 'coo_1');
+        if (sent) await flight.finish(trip.id, FlightOutcome.sent);
+      });
+      await root(tester, name, flight: flight);
+      await flight.close();
+    });
+  }
+
+  testWidgets('send-flight', (tester) async {
+    // Four seconds in: the coins over the card, dropping in.
+    final flight = FlightCubit(
+      _CashOuts(stage: CashOutStage.settled),
+      clock: () => DateTime.now().subtract(const Duration(milliseconds: 4000)),
+    );
+    await tester.runAsync(CoinImages.ensure);
+    flight.begin(sending());
+    await _shot(
+      tester,
+      'send-flight',
+      const FlightLayer(child: Scaffold()),
+      providers: [BlocProvider<FlightCubit>.value(value: flight)],
+    );
+    await flight.close();
+  });
 
   testWidgets('earn', (tester) => root(tester, 'earn', tab: RootTab.earn));
 

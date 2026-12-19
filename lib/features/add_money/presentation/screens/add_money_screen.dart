@@ -302,11 +302,7 @@ class _Finished extends StatelessWidget {
             color: delivered ? context.colors.confirmed : context.colors.warning,
             shape: BoxShape.circle,
           ),
-          child: FliqIcon(
-            delivered ? 'checkmark' : 'exclamationmark',
-            size: 22,
-            color: context.colors.canvas,
-          ),
+          child: FliqIcon(delivered ? 'checkmark' : 'exclamationmark', size: 22, color: context.colors.canvas),
         ),
         const SizedBox(height: 18),
         Text(title, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),

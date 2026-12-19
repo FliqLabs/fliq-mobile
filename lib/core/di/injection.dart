@@ -37,6 +37,7 @@ import '../../features/earn/data/repositories/earn_repository_impl.dart';
 import '../../features/earn/domain/repositories/earn_repository.dart';
 import '../../features/earn/presentation/cubit/earn_cubit.dart';
 import '../../features/earn/presentation/cubit/earn_move_cubit.dart';
+import '../../features/flight/presentation/cubit/flight_cubit.dart';
 import '../../features/home/data/datasources/balance_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
@@ -117,6 +118,7 @@ void configureDependencies({
         forget: () async {
           await getIt<ActivityRepository>().forget();
           await getIt<DeviceSendSigner>().turnOff();
+          getIt<FlightCubit>().forget();
         },
       ),
     )
@@ -166,6 +168,7 @@ void configureDependencies({
     ..registerLazySingleton(() => CashOutRemoteDataSource(getIt()))
     ..registerLazySingleton(() => CashOutRepositoryImpl(getIt()))
     ..registerLazySingleton<CashOutRepository>(() => getIt<CashOutRepositoryImpl>())
+    ..registerLazySingleton(() => FlightCubit(getIt()))
     ..registerLazySingleton<PayoutAccountsRepository>(() => getIt<CashOutRepositoryImpl>())
     ..registerFactory(() => NewAccountCubit(getIt()))
     ..registerFactoryParam<CashOutCubit, BankPayee, void>(
