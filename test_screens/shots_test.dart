@@ -44,6 +44,12 @@ import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
 import 'package:fliq/features/home/presentation/screens/home_screen.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/lock/data/lock_store.dart';
+import 'package:fliq/features/lock/data/passcode_hasher.dart';
+import 'package:fliq/features/lock/domain/services/biometrics.dart';
+import 'package:fliq/features/lock/presentation/cubit/app_lock_cubit.dart';
+import 'package:fliq/features/lock/presentation/screens/lock_screen.dart';
+import 'package:fliq/features/lock/presentation/screens/secure_fliq_screen.dart';
 import 'package:fliq/features/onboarding/domain/entities/fliq_name.dart';
 import 'package:fliq/features/onboarding/domain/entities/name_claim.dart';
 import 'package:fliq/features/onboarding/domain/repositories/names_repository.dart';
@@ -336,6 +342,23 @@ class _FoundFinder extends BankFinder {
   Future<VerifiedAccount?> find(String number, {List<String> savedCodes = const []}) async =>
       VerifiedAccount(bankCode: '058', number: number, accountName: 'ADA OBI', bankName: 'GTBank', logoKey: 'gtbank');
 }
+
+class _Biometrics implements Biometrics {
+  @override
+  Future<bool> isAvailable() async => true;
+  @override
+  Future<bool> canAuthenticate() async => true;
+  @override
+  Future<BiometricKind> kind() async => BiometricKind.fingerprint;
+  @override
+  Future<bool> authenticate(String reason, {required bool allowDeviceCredential}) async => false;
+}
+
+AppLockCubit _lock(Map<String, String> saved) => AppLockCubit(
+  biometrics: _Biometrics(),
+  store: MemoryLockStore(saved),
+  hasher: const PasscodeHasher(rounds: 10, background: false),
+);
 
 final _out = Platform.environment['SHOTS_DIR'] ?? '/private/tmp/claude-501/s/256165601475/scratchpad/flutter-shots';
 final _step = Platform.environment['SHOTS_STEP'] ?? 'shot';
@@ -936,12 +959,44 @@ void main() {
 
   testWidgets('settings', (tester) async {
     final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
+    final lock = _lock({'asked': 'true', 'biometrics': 'true'});
     await _shot(
       tester,
       'settings',
       const SettingsScreen(),
-      providers: [BlocProvider<SettingsCubit>.value(value: settings)],
-      drive: settings.load,
+      providers: [
+        BlocProvider<SettingsCubit>.value(value: settings),
+        BlocProvider<AppLockCubit>.value(value: lock),
+      ],
+      drive: () async {
+        await settings.load();
+        await lock.load();
+      },
+    );
+  });
+
+  testWidgets('secure-fliq', (tester) async {
+    final lock = _lock({});
+    await _shot(
+      tester,
+      'secure-fliq',
+      const SecureFliqScreen(),
+      providers: [BlocProvider<AppLockCubit>.value(value: lock)],
+      drive: lock.load,
+    );
+  });
+
+  testWidgets('lock', (tester) async {
+    final lock = _lock({'asked': 'true', 'biometrics': 'true'});
+    await _shot(
+      tester,
+      'lock',
+      LockScreen(onForgot: () {}),
+      providers: [BlocProvider<AppLockCubit>.value(value: lock)],
+      drive: () async {
+        await lock.load();
+        await lock.setPasscode('123456');
+      },
     );
   });
 
