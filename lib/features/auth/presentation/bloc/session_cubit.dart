@@ -31,11 +31,17 @@ final class SignedIn extends SessionState {
 }
 
 final class SessionCubit extends Cubit<SessionState> {
-  SessionCubit(this._auth) : super(const SessionUnknown()) {
-    _signedOut = _auth.signedOut.listen((_) => emit(const SignedOut()));
+  SessionCubit(this._auth, {this._forget}) : super(const SessionUnknown()) {
+    _signedOut = _auth.signedOut.listen((_) {
+      unawaited(_forget?.call());
+      emit(const SignedOut());
+    });
   }
 
   final AuthRepository _auth;
+
+  /// Clears what this account left on the phone, such as its last history, so the next one never sees it.
+  final Future<void> Function()? _forget;
   late final StreamSubscription<void> _signedOut;
 
   Future<void> start() async {
@@ -49,6 +55,7 @@ final class SessionCubit extends Cubit<SessionState> {
 
   Future<void> signOut() async {
     await _auth.signOut();
+    await _forget?.call();
     emit(const SignedOut());
   }
 

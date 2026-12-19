@@ -1,10 +1,12 @@
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 
+import '../../features/activity/data/datasources/activity_cache.dart';
 import '../../features/activity/data/datasources/activity_remote_data_source.dart';
 import '../../features/activity/data/repositories/activity_repository_impl.dart';
 import '../../features/activity/domain/repositories/activity_repository.dart';
 import '../../features/activity/presentation/cubit/activity_cubit.dart';
+import '../../features/activity/presentation/cubit/activity_detail_cubit.dart';
 import '../../features/add_money/data/datasources/top_up_remote_data_source.dart';
 import '../../features/add_money/data/repositories/top_up_repository_impl.dart';
 import '../../features/add_money/domain/repositories/top_up_repository.dart';
@@ -58,12 +60,12 @@ import '../passkey/passkey_stamper.dart';
 
 final getIt = GetIt.instance;
 
-void configureDependencies({http.Client? client, SessionStore? sessions}) {
+void configureDependencies({http.Client? client, SessionStore? sessions, ActivityCache? activityCache}) {
   getIt
     ..registerLazySingleton(() => ApiClient(http: client ?? http.Client(), sessions: sessions ?? SecureSessionStore()))
     ..registerLazySingleton(() => AuthRemoteDataSource(getIt()))
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(getIt()))
-    ..registerLazySingleton(() => SessionCubit(getIt()))
+    ..registerLazySingleton(() => SessionCubit(getIt(), forget: () => getIt<ActivityRepository>().forget()))
     ..registerFactory(() => SignInCubit(getIt()))
     ..registerLazySingleton<PasskeyCeremony>(DevicePasskeyCeremony.new)
     ..registerLazySingleton<PasskeyMemory>(SecurePasskeyMemory.new)
@@ -75,8 +77,10 @@ void configureDependencies({http.Client? client, SessionStore? sessions}) {
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
     ..registerFactory(() => HomeCubit(getIt()))
     ..registerLazySingleton(() => ActivityRemoteDataSource(getIt()))
-    ..registerLazySingleton<ActivityRepository>(() => ActivityRepositoryImpl(getIt()))
-    ..registerFactory(() => ActivityCubit(getIt()))
+    ..registerLazySingleton<ActivityCache>(() => activityCache ?? SecureActivityCache())
+    ..registerLazySingleton<ActivityRepository>(() => ActivityRepositoryImpl(getIt(), getIt()))
+    ..registerFactory(() => ActivityCubit(getIt(), recipients: getIt()))
+    ..registerFactory(() => ActivityDetailCubit(getIt()))
     ..registerLazySingleton(() => TopUpRemoteDataSource(getIt()))
     ..registerLazySingleton<TopUpRepository>(() => TopUpRepositoryImpl(getIt()))
     ..registerFactory(() => AddMoneyCubit(getIt()))

@@ -1,21 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_type.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../activity/domain/entities/activity_item.dart';
+import '../../../activity/domain/entities/activity_line.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
+import '../../../activity/presentation/widgets/activity_detail_sheet.dart';
 import '../../../activity/presentation/widgets/activity_row.dart';
-import '../../../person/domain/entities/person_payees.dart';
 
+/// Home's Recent card: the newest four that finished, with See all opening Activity. It is always there: before the
+/// first one, it says so. Money still on its way sits under it in its own live card.
 class RecentActivity extends StatelessWidget {
   const RecentActivity({super.key});
 
+  static const emptyHeight = 134.0;
+
   @override
   Widget build(BuildContext context) {
-    final recent = context.watch<ActivityCubit>().state.recent;
-    if (recent.isEmpty) return const SizedBox(height: 8);
+    final state = context.watch<ActivityCubit>().state;
+    final recent = state.recent;
+    final moving = state.moving;
     return Column(
       children: [
         Padding(
@@ -40,25 +51,166 @@ class RecentActivity extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(26)),
-          child: Column(
-            children: [
-              for (final item in recent)
-                ActivityRow(
-                  item: item,
-                  boxed: false,
-                  compact: true,
-                  onTap: switch (PersonPayees.from(item)) {
-                    final person? => () => context.push(Routes.person, extra: person),
-                    null => null,
-                  },
-                ),
-            ],
+        if (recent.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(26)),
+            child: Column(
+              children: [
+                for (final line in recent)
+                  ActivityRow(
+                    line: line,
+                    boxed: false,
+                    compact: true,
+                    onTap: () => ActivityDetailSheet.show(context, line),
+                  ),
+              ],
+            ),
+          )
+        else if (state.hasLoaded)
+          _NoTransactionsYet(isStarting: moving.isNotEmpty)
+        else
+          Semantics(
+            label: 'Loading activity',
+            child: Container(
+              height: emptyHeight,
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(26)),
+            ),
           ),
-        ),
+        for (final line in moving) ...[
+          const SizedBox(height: 12),
+          InProgressCard(line: line, onTap: () => ActivityDetailSheet.show(context, line)),
+        ],
       ],
     );
   }
+}
+
+class _NoTransactionsYet extends StatelessWidget {
+  const _NoTransactionsYet({required this.isStarting});
+
+  final bool isStarting;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: RecentActivity.emptyHeight,
+    width: double.infinity,
+    decoration: BoxDecoration(
+      color: AppColors.glassFill,
+      borderRadius: BorderRadius.circular(26),
+      border: Border.all(color: AppColors.glassStroke),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(color: AppColors.surfaceRaised, shape: BoxShape.circle),
+          child: const Icon(Icons.attach_money_rounded, size: 22, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          isStarting ? 'Your first one is on its way' : 'No transactions yet',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          isStarting ? 'It shows up here when it lands.' : 'Add or send money and it shows up here.',
+          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Money still on its way, under Recent, with a turning ring and a running clock. Tapping it opens the same detail
+/// as Activity. It goes on its own when the money lands.
+class InProgressCard extends StatefulWidget {
+  const InProgressCard({super.key, required this.line, required this.onTap});
+
+  final ActivityLine line;
+  final VoidCallback onTap;
+
+  /// "₦68,816 to DARA OKONKWO", "$3.41 on its way to your balance".
+  static String headline(ActivityLine line) {
+    final amount = line.amount.replaceAll(RegExp('^[+−-]'), '');
+    return line.category == 'Deposit' ? '$amount on its way to your balance' : '$amount to ${line.title}';
+  }
+
+  /// "With Paycrest · 0:09". After an hour the clock stops being useful, so it says when it started.
+  static String detail(ActivityLine line, DateTime now) {
+    final how = switch (line.category) {
+      'Cash out' => line.fact('Paid out by') == null ? 'Paying out' : 'With ${line.fact('Paid out by')}',
+      'Deposit' =>
+        line.title == ActivityItem.bankPartyName
+            ? 'From your bank'
+            : line.fact('Network') == null
+            ? 'Arriving'
+            : 'From ${line.fact('Network')}',
+      _ => 'Sending',
+    };
+    final seconds = now.difference(line.date).inSeconds.clamp(0, 1 << 31);
+    if (seconds >= 3600) return '$how · started ${DateFormat('HH:mm').format(line.date.toLocal())}';
+    return '$how · ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  State<InProgressCard> createState() => _InProgressCardState();
+}
+
+class _InProgressCardState extends State<InProgressCard> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    scale: 0.98,
+    onTap: widget.onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.glassFill,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.glassStroke),
+      ),
+      child: Row(
+        children: [
+          ActivityMark(badge: widget.line.badge, size: 40, moving: true),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  InProgressCard.headline(widget.line),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  InProgressCard.detail(widget.line, DateTime.now()),
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, fontFeatures: AppType.tabular),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textTertiary),
+        ],
+      ),
+    ),
+  );
 }

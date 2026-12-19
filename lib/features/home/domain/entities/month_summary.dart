@@ -51,7 +51,7 @@ final class MonthSummary extends Equatable {
           days[day] = days[day].add(moneyOut: usd);
           cashOuts += 1;
           cashedOutNaira += item.nairaAmount ?? 0;
-        case ActivityKind.refused:
+        case ActivityKind.refused || ActivityKind.unknown:
           break;
       }
     }

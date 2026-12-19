@@ -7,18 +7,18 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../person/domain/entities/person_payees.dart';
-import '../../domain/entities/activity_item.dart';
+import '../../domain/entities/activity_line.dart';
 import '../cubit/activity_cubit.dart';
+import '../widgets/activity_detail_sheet.dart';
 import '../widgets/activity_row.dart';
 
 class ActivityScreen extends StatelessWidget {
   const ActivityScreen({super.key});
 
-  static List<(String, List<ActivityItem>)> days(List<ActivityItem> items) {
-    final grouped = <DateTime, List<ActivityItem>>{};
-    for (final item in items) {
-      grouped.putIfAbsent(DayTitle.day(item.at), () => []).add(item);
+  static List<(String, List<ActivityLine>)> days(List<ActivityLine> lines) {
+    final grouped = <DateTime, List<ActivityLine>>{};
+    for (final line in lines) {
+      grouped.putIfAbsent(DayTitle.day(line.date), () => []).add(line);
     }
     final keys = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
     return [for (final day in keys) (DayTitle.of(day), grouped[day]!)];
@@ -39,6 +39,7 @@ class ActivityScreen extends StatelessWidget {
               return false;
             },
             child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 const SliverPadding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -64,22 +65,15 @@ class ActivityScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     sliver: SliverList.list(
                       children: [
-                        for (final (title, items) in days(state.items)) ...[
+                        for (final (title, lines) in days(state.lines)) ...[
                           Padding(
                             padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
                             child: Text(title, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                           ),
-                          for (final item in items)
+                          for (final line in lines)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8),
-                              child: ActivityRow(
-                                item: item,
-                                timeOnly: true,
-                                onTap: switch (PersonPayees.from(item)) {
-                                  final person? => () => context.push(Routes.person, extra: person),
-                                  null => null,
-                                },
-                              ),
+                              child: ActivityRow(line: line, onTap: () => ActivityDetailSheet.show(context, line)),
                             ),
                         ],
                         if (state.isLoading && state.items.isNotEmpty)
@@ -139,7 +133,7 @@ class _Empty extends StatelessWidget {
       const Text('Nothing yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
       const SizedBox(height: 14),
       const Text(
-        'Money you add, send and receive shows here.',
+        'Your first receipt lands here.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
       ),
