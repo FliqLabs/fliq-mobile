@@ -1,7 +1,7 @@
 name: fliq
 description: Dollars you can send to anyone, cash out to any bank.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+10
 
 environment:
   sdk: ^3.13.0

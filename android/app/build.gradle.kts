@@ -7,13 +7,32 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing reads android/key.properties, which git ignores and which
-// points at your upload keystore (also ignored). See RELEASING.md.
+// Release signing. The keystore and its passwords never live in the repo.
+// The build reads a key.properties file from, in order:
+//   1. the FLIQ_KEY_PROPERTIES environment variable (a path), or
+//   2. android/key.properties (git ignores it).
+// android/key.properties may hold the four keys itself, or a single line
+//   include=/path/to/real.properties
+// that points at a file kept outside the repo. See RELEASING.md.
 val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+val envKeyProperties = System.getenv("FLIQ_KEY_PROPERTIES")?.takeIf { it.isNotBlank() }
+val keystorePropertiesFile: File? = when {
+    envKeyProperties != null -> file(envKeyProperties).also {
+        if (!it.exists()) throw GradleException("FLIQ_KEY_PROPERTIES points at a missing file: $envKeyProperties")
+    }
+    rootProject.file("key.properties").exists() -> rootProject.file("key.properties")
+    else -> null
 }
+keystorePropertiesFile?.let { f ->
+    FileInputStream(f).use { keystoreProperties.load(it) }
+    keystoreProperties.getProperty("include")?.let { inc ->
+        val target = file(inc)
+        if (!target.exists()) throw GradleException("key.properties include points at a missing file: $inc")
+        keystoreProperties.clear()
+        FileInputStream(target).use { keystoreProperties.load(it) }
+    }
+}
+val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     namespace = "cash.fliq.app"
@@ -50,12 +69,16 @@ android {
 
     buildTypes {
         release {
-            // With android/key.properties the release is signed for the Play
-            // Store; without it, with the debug key so `flutter run --release`
-            // still works on your own phone.
-            signingConfig = if (keystorePropertiesFile.exists()) {
+            // With a release key (see above) the APK is signed for the store;
+            // without one, with the debug key so `flutter run --release`
+            // still works on your own phone. Store builds must never use the
+            // debug key: set FLIQ_REQUIRE_RELEASE_KEY=1 to fail instead.
+            signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {
+                if (System.getenv("FLIQ_REQUIRE_RELEASE_KEY") == "1") {
+                    throw GradleException("No release key found. Set FLIQ_KEY_PROPERTIES or create android/key.properties.")
+                }
                 signingConfigs.getByName("debug")
             }
         }

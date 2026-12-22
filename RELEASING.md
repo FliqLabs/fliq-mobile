@@ -1,45 +1,82 @@
 # Releasing fliq for Android
 
-## Before the first release
+The app ID is `cash.fliq.app`. It can never change once a store has it.
 
-1. **Pick the app ID with the Fliq team.** It is still `com.example.flip_mobile`
-   in `android/app/build.gradle.kts` (`namespace` and `applicationId`) and in
-   `android/app/src/main/kotlin/...`. Google Play never lets it change after
-   the first upload, so agree on it first (for example `cash.fliq.android`).
-2. **Make the upload key**, once, on your Mac. Keep the file and passwords
-   somewhere safe (a password manager). Losing them means you can't update the
-   app.
+## Signing keys
 
-   ```sh
-   keytool -genkey -v -keystore ~/fliq-upload.jks -keyalg RSA \
-     -keysize 2048 -validity 10000 -alias upload
-   ```
+Each store gets its own key. The Solana dApp Store requires a key that is not
+the Google Play key, so never reuse one for the other.
 
-3. **Point the build at it.** Create `android/key.properties` (git ignores it):
+Keys and passwords never go in the repo. The build finds them through a
+`key.properties` file, read from (in order):
 
-   ```properties
-   storePassword=the password you chose
-   keyPassword=the password you chose
-   keyAlias=upload
-   storeFile=/Users/YOU/fliq-upload.jks
-   ```
+1. the path in the `FLIQ_KEY_PROPERTIES` environment variable, or
+2. `android/key.properties` (git ignores it).
+
+The file holds four keys:
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=...
+storeFile=/absolute/path/to/the.jks
+```
+
+or a single line that points at such a file kept outside the repo:
+
+```properties
+include=/Users/YOU/.config/fliq/dapp-store-release.properties
+```
+
+Without a key, release builds fall back to the debug key so
+`flutter run --release` works on your own phone. Store builds must never do
+that: set `FLIQ_REQUIRE_RELEASE_KEY=1` and the build fails instead.
+
+Make a new key (once per store), and back it up with its password in the team
+password manager. Losing it means the app can never be updated in that store.
+
+```sh
+keytool -genkeypair -keystore ~/.config/fliq/<store>-release.jks \
+  -alias fliq-<store> -keyalg RSA -keysize 4096 -validity 10000
+```
 
 ## Every release
 
-1. Bump `version:` in `pubspec.yaml` (for example `1.0.1+2`; the number after
-   `+` must go up every upload).
-2. Run the tests: `flutter test`.
-3. Build for the **live** server:
+1. Bump `version:` in `pubspec.yaml`. The number after `+` (the versionCode)
+   must go up every upload, in every store.
+2. Run `flutter analyze` and `flutter test`.
+3. Build. Release builds talk to the live (mainnet) API by default
+   (`lib/core/config/env.dart`).
 
-   ```sh
-   flutter build appbundle --release \
-     --dart-define=FLIQ_API_BASE_URL=https://api-mainnet-64d65ef4.up.railway.app/v1
-   ```
+### Solana dApp Store (APK)
 
-4. Upload `build/app/outputs/bundle/release/app-release.aab` in the Google
-   Play Console.
+The dApp Store takes a signed release APK, not an AAB, and it must include
+`arm64-v8a`. Build one universal APK:
 
-Without `--dart-define`, the build talks to the **test** server.
+```sh
+FLIQ_KEY_PROPERTIES=~/.config/fliq/dapp-store-release.properties \
+FLIQ_REQUIRE_RELEASE_KEY=1 flutter build apk --release
+apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+```
+
+Upload `build/app/outputs/flutter-apk/app-release.apk` at
+https://publish.solanamobile.com (Releases, New Version).
+
+### Google Play (AAB)
+
+```sh
+FLIQ_KEY_PROPERTIES=/path/to/play-upload.properties \
+FLIQ_REQUIRE_RELEASE_KEY=1 flutter build appbundle --release
+```
+
+Upload `build/app/outputs/bundle/release/app-release.aab` in the Play Console.
+
+### App Links and passkeys
+
+Every signing key that ships must be listed in
+`https://fliq.cash/.well-known/assetlinks.json` (pay links and passkeys), and
+its `android:apk-key-hash:` origin must be allowed by the API
+(`WEBAUTHN_ORIGINS`). Get the SHA-256 with `apksigner verify --print-certs`.
 
 ## Icons and launch screen
 
