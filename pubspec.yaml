@@ -19,11 +19,14 @@ dependencies:
   cupertino_icons: ^1.0.8
   passkeys: ^2.24.2
   crypto: ^3.0.8
+  cryptography: ^2.9.0
+  bs58: ^1.0.2
   qr_flutter: ^4.1.0
   share_plus: ^13.3.1
   video_player: ^2.10.0
   local_auth: ^3.0.4
   path_parsing: ^1.1.0
+  google_sign_in: ^7.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

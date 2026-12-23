@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:fliq/core/di/injection.dart';
 import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
+import 'package:fliq/core/google/google_sign_in_gateway.dart';
 import 'package:fliq/core/passkey/approval.dart';
 import 'package:fliq/core/passkey/passkey_ceremony.dart';
 import 'package:fliq/core/passkey/passkey_memory.dart';
@@ -137,6 +138,8 @@ class _Auth implements AuthRepository {
   @override
   Future<Result<User>> verifyLink(String token) async => const Ok(_user);
   @override
+  Future<Result<User>> signInWithGoogle(String idToken) async => const Ok(_user);
+  @override
   Future<Result<User>> currentUser() async => const Ok(_user);
   @override
   Future<Result<PasskeyChallenge>> passkeyChallenge(PasskeyPurpose purpose) async =>
@@ -157,6 +160,13 @@ class _Passkeys implements PasskeyCeremony {
   @override
   Future<PasskeyResult> signIn(Map<String, dynamic> options, {List<String> allowed = const []}) =>
       throw const PasskeyCancelled();
+}
+
+class _Google implements GoogleSignInGateway {
+  @override
+  bool get isConfigured => true;
+  @override
+  Future<String?> idToken() async => null;
 }
 
 class _Balances implements BalanceRepository {
@@ -714,7 +724,7 @@ void main() {
       const WelcomeScreen(playsVideo: false),
       providers: [
         BlocProvider<WelcomeCubit>(
-          create: (_) => WelcomeCubit(auth: _Auth(), passkeys: _Passkeys(), memory: MemoryPasskeyMemory()),
+          create: (_) => WelcomeCubit(auth: _Auth(), passkeys: _Passkeys(), memory: MemoryPasskeyMemory(), google: _Google()),
         ),
       ],
     );

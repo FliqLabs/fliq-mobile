@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/google/google_sign_in_gateway.dart';
 import '../../../../core/passkey/passkey_ceremony.dart';
 import '../../../../core/passkey/passkey_memory.dart';
 import '../../../../core/passkey/passkey_stamper.dart';
@@ -10,31 +11,40 @@ import '../../domain/entities/passkey_challenge.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 
-final class WelcomeState extends Equatable {
-  const WelcomeState({this.isWorking = false, this.message, this.user});
+enum SignInMethod { passkey, google }
 
-  final bool isWorking;
+final class WelcomeState extends Equatable {
+  const WelcomeState({this.working, this.message, this.user});
+
+  /// The button whose sign-in is under way, so only that one shows a spinner.
+  final SignInMethod? working;
   final String? message;
   final User? user;
 
+  bool get isWorking => working != null;
+
   @override
-  List<Object?> get props => [isWorking, message, user];
+  List<Object?> get props => [working, message, user];
 }
 
 final class WelcomeCubit extends Cubit<WelcomeState> {
-  WelcomeCubit({required this._auth, required this._passkeys, required this._memory}) : super(const WelcomeState());
+  WelcomeCubit({required this._auth, required this._passkeys, required this._memory, required this._google})
+    : super(const WelcomeState());
 
   static const unreachable = "We couldn't reach fliq. Check your connection and try again.";
   static const couldNotCreate = "We couldn't create your passkey. Try again.";
   static const couldNotSignIn = "We couldn't sign you in with your passkey. Try again.";
+  static const couldNotGoogle = "We couldn't sign you in with Google. Try again.";
+  static const googleNotSetUp = "Google sign-in isn't set up on this build yet.";
 
   final AuthRepository _auth;
   final PasskeyCeremony _passkeys;
   final PasskeyMemory _memory;
+  final GoogleSignInGateway _google;
 
   Future<void> continueWithPasskey() async {
     if (state.isWorking) return;
-    emit(const WelcomeState(isWorking: true));
+    emit(const WelcomeState(working: SignInMethod.passkey));
     final known = await _memory.ids();
     final challenge = await _auth.passkeyChallenge(PasskeyPurpose.login);
     if (challenge case Err()) return _stop(unreachable);
@@ -58,6 +68,32 @@ final class WelcomeCubit extends Cubit<WelcomeState> {
       case Err(failure: ServerFailure(:final status)) when status >= 400 && status < 500:
         await _memory.forget();
         await _create();
+      case Err():
+        _stop(unreachable);
+    }
+  }
+
+  /// One tap on a Google account signs in, for people with no passkey and no wish to type an email.
+  Future<void> continueWithGoogle() async {
+    if (state.isWorking) return;
+    if (!_google.isConfigured) return _stop(googleNotSetUp);
+    emit(const WelcomeState(working: SignInMethod.google));
+
+    final String? idToken;
+    try {
+      idToken = await _google.idToken();
+    } on GoogleSignInFailed {
+      return _stop(couldNotGoogle);
+    }
+    if (idToken == null) return _stop(null);
+
+    switch (await _auth.signInWithGoogle(idToken)) {
+      case Ok(:final value):
+        _done(value);
+      case Err(failure: ServerFailure(status: 503)):
+        _stop(googleNotSetUp);
+      case Err(failure: ServerFailure(:final status)) when status >= 400 && status < 500:
+        _stop(couldNotGoogle);
       case Err():
         _stop(unreachable);
     }

@@ -20,6 +20,12 @@ final class AuthRemoteDataSource {
     return UserModel.fromJson(session['user'] as Json);
   }
 
+  Future<User> signInWithGoogle(String idToken) async {
+    final session = await _api.post('/auth/google', body: {'id_token': idToken}, auth: false);
+    await _api.startSession(session);
+    return UserModel.fromJson(session['user'] as Json);
+  }
+
   Future<PasskeyChallenge> passkeyChallenge(PasskeyPurpose purpose) async {
     final json = await _api.post('/auth/passkeys/${purpose.name}/options', auth: false);
     return PasskeyChallenge(challengeId: json['challenge_id'] as String, options: json['options'] as Json);

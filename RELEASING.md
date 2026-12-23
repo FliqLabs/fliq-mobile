@@ -78,6 +78,35 @@ Every signing key that ships must be listed in
 its `android:apk-key-hash:` origin must be allowed by the API
 (`WEBAUTHN_ORIGINS`). Get the SHA-256 with `apksigner verify --print-certs`.
 
+### Google sign-in
+
+"Continue with Google" needs three things in Google Cloud (APIs & Services,
+Credentials), all under one project:
+
+1. An **OAuth consent screen**: app name fliq, support email, the fliq.cash
+   privacy policy link. External user type, then publish it so anyone with a
+   Google account can sign in.
+2. A **Web application** client id. This is the one the phone asks Google to
+   mint the ID token for, and the one the API trusts. It goes in two places:
+   `GOOGLE_CLIENT_IDS` on the API deploy (comma separated if there is more than
+   one) and `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` on every Android build.
+   A build without it shows "Google sign-in isn't set up on this build yet."
+   when the button is tapped, and the API answers 503 until its side is set.
+3. An **Android** client id per signing key, package name `cash.fliq.app`,
+   with that key's SHA-1. Google uses these to recognise the app; they are not
+   passed to the build. One for the debug key and one for the dApp Store
+   release key (and the Play key once it exists):
+
+   ```sh
+   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey \
+     -storepass android -keypass android | grep SHA1
+   keytool -list -v -keystore ~/.config/fliq/dapp-store-release.jks \
+     -alias fliq-dapp-store | grep SHA1
+   ```
+
+Client ids are not secrets, but keep them out of the repo all the same; the
+code has no default.
+
 ## Icons and launch screen
 
 Both come from `assets/icon/app_icon.png` (the official fliq icon). After
