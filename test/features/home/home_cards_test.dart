@@ -32,6 +32,11 @@ void main() {
       expect(HomeCards.cardsFor(history: const []), [HomeCard.cashOut]);
     });
 
+    test('Verify to add naira leads while the identity is still needed, as on the iPhone', () {
+      expect(HomeCards.cardsFor(history: const [], needsVerify: true), [HomeCard.verify, HomeCard.cashOut]);
+      expect(HomeCards.verifyWords, ('Verify to add naira', 'Level 1 of 2, about a minute'));
+    });
+
     test('all four, in the iPhone order', () {
       expect(HomeCards.cardsFor(history: history, fliqName: 'ada.fliq.near', earn: sampleOverview()), [
         HomeCard.cashOut,

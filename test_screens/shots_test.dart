@@ -66,6 +66,7 @@ import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
 import 'package:fliq/features/home/presentation/cubit/recipients_cubit.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/identity/presentation/cubit/kyc_cubit.dart';
 import 'package:fliq/features/identity/presentation/widgets/verify_identity_sheet.dart';
 import 'package:fliq/features/invite/domain/entities/referral.dart';
 import 'package:fliq/features/invite/domain/repositories/referral_repository.dart';
@@ -1026,8 +1027,10 @@ void main() {
     bool recipients = false,
     FlightCubit? flight,
     Future<void> Function()? act,
+    bool verify = false,
   }) async {
     final home = HomeCubit(_Balances());
+    final kyc = KycCubit(_TopUps(needsIdentity: verify));
     final activity = empty ? ActivityCubit(_EmptyActivity()) : _activity();
     final earnCubit = EarnCubit(
       earn: FakeEarn(overview: earn),
@@ -1047,9 +1050,11 @@ void main() {
         BlocProvider<EarnCubit>.value(value: earnCubit),
         BlocProvider<InviteCubit>.value(value: invite),
         BlocProvider<RecipientsCubit>.value(value: saved),
+        BlocProvider<KycCubit>.value(value: kyc),
         if (flight != null) BlocProvider<FlightCubit>.value(value: flight),
       ],
       drive: () => Future.wait([
+        kyc.load(),
         home.refresh(),
         activity.refresh(),
         earnCubit.load(),
@@ -1065,6 +1070,8 @@ void main() {
   testWidgets('home', (tester) => root(tester, 'home'));
 
   testWidgets('home-empty', (tester) => root(tester, 'home-empty', empty: true));
+
+  testWidgets('home-verify', (tester) => root(tester, 'home-verify', verify: true));
 
   testWidgets('recipients', (tester) => root(tester, 'recipients', recipients: true));
 

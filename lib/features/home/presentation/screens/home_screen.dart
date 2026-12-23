@@ -22,6 +22,9 @@ import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../../../earn/presentation/cubit/earn_cubit.dart';
 import '../../../flight/presentation/cubit/flight_cubit.dart';
 import '../../../flight/presentation/widgets/flight_pill.dart';
+import '../../../identity/domain/entities/kyc.dart';
+import '../../../identity/presentation/cubit/kyc_cubit.dart';
+import '../../../identity/presentation/widgets/verify_identity_sheet.dart';
 import '../../../invite/domain/entities/referral.dart';
 import '../../../invite/presentation/cubit/invite_cubit.dart';
 import '../../../plan/presentation/cubit/plan_cubit.dart';
@@ -311,8 +314,8 @@ class _Cards extends StatelessWidget {
       hidesBalance: state.hidesBalance,
       fliqName: user?.fliqName,
       nairaPerDollar: state.balance?.nairaPerDollar,
-      onSend: () => _open(context, Routes.send),
-      onGetPaid: () => _open(context, Routes.receive),
+      onSend: () => _payBank(context),
+      onGetPaid: () => _open(context, Routes.fliqName),
       earn: context.watch<EarnCubit>().state.overview,
       onEarn: () => RootTabs.select(context, RootTab.earn),
       plan: PlanCubit.maybeOf(context) == null ? null : context.watch<PlanCubit>().state.overview,
@@ -320,8 +323,19 @@ class _Cards extends StatelessWidget {
       referrals: context.select<InviteCubit?, ReferralOverview?>((invite) => invite?.state.overview),
       onInvite: () => RootTabs.select(context, RootTab.invite) ? null : _open(context, Routes.invite),
       displayName: user?.displayName,
+      needsVerify: KycCubit.maybeOf(context) != null && context.watch<KycCubit>().state == KycStatus.required,
+      onVerify: () {
+        final kyc = context.read<KycCubit>();
+        VerifyIdentitySheet.show(context, save: kyc.save, onSaved: kyc.saved);
+      },
     );
   }
+}
+
+/// "Pay any Nigerian bank": the paste card, then whatever it found.
+Future<void> _payBank(BuildContext context) async {
+  final pick = await MoneyChoiceCard.show(context, MoneyChoice.paste);
+  if (pick != null && context.mounted) await _open(context, pick.route, extra: pick.extra);
 }
 
 Future<void> _addMoney(BuildContext context) async {

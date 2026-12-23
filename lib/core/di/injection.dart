@@ -49,6 +49,7 @@ import '../../features/home/domain/repositories/rates_repository.dart';
 import '../../features/home/presentation/cubit/dollar_account_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/cubit/recipients_cubit.dart';
+import '../../features/identity/presentation/cubit/kyc_cubit.dart';
 import '../../features/invite/data/datasources/referral_remote_data_source.dart';
 import '../../features/invite/data/repositories/referral_repository_impl.dart';
 import '../../features/invite/domain/repositories/referral_repository.dart';
@@ -190,6 +191,7 @@ void configureDependencies({
     ..registerLazySingleton(() => TopUpRemoteDataSource(getIt()))
     ..registerLazySingleton<TopUpRepository>(() => TopUpRepositoryImpl(getIt()))
     ..registerFactory(() => AddMoneyCubit(getIt(), recipients: getIt(), balances: getIt()))
+    ..registerFactory(() => KycCubit(getIt()))
     ..registerLazySingleton(() => WalletRemoteDataSource(getIt()))
     ..registerLazySingleton<WalletRepository>(() => WalletRepositoryImpl(getIt()))
     ..registerLazySingleton(() => DepositRemoteDataSource(getIt()))

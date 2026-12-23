@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/format/day_title.dart';
-import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../add_money/presentation/widgets/add_money_choice.dart';
 import '../../domain/entities/activity_line.dart';
 import '../cubit/activity_cubit.dart';
 import '../widgets/activity_detail_sheet.dart';
@@ -90,7 +90,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       hasScrollBody: false,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: _Empty(onReceive: () => context.push(Routes.receive)),
+                        child: _Empty(
+                          // As the iPhone on the dollar account: the Add money card, then the way picked.
+                          onReceive: () async {
+                            final route = await AddMoneyChoice.show(context);
+                            if (route != null && context.mounted) await context.push(route);
+                          },
+                        ),
                       ),
                     )
                   else

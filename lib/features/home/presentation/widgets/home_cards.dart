@@ -21,7 +21,7 @@ import '../../../plan/presentation/widgets/plus_marks.dart';
 import '../../domain/entities/month_summary.dart';
 
 /// The cards Home can show, in the order they come.
-enum HomeCard { cashOut, getPaid, earn, invite, plus, month }
+enum HomeCard { verify, cashOut, getPaid, earn, invite, plus, month }
 
 /// Between the buttons and Recent: one short card at a time, each with a title, a line and a small moving picture.
 /// The whole card opens what it is about. It moves on by itself every six seconds; a swipe by hand restarts the wait.
@@ -43,6 +43,8 @@ class HomeCards extends StatefulWidget {
     this.referrals,
     this.onInvite,
     this.displayName,
+    this.needsVerify = false,
+    this.onVerify,
   });
 
   static const height = 104.0;
@@ -72,6 +74,10 @@ class HomeCards extends StatefulWidget {
   /// The person's own name, for the invite card's first avatar.
   final String? displayName;
 
+  /// The naira partner still needs the person's identity (`GET /kyc` says required).
+  final bool needsVerify;
+  final VoidCallback? onVerify;
+
   /// Which cards show: paying a bank always, getting paid once there is a name, Earn once it is open, inviting while
   /// referrals are on with a link, Plus while there is one to buy, and the month once there is something to sum up.
   static List<HomeCard> cardsFor({
@@ -80,7 +86,9 @@ class HomeCards extends StatefulWidget {
     EarnOverview? earn,
     PlanOverview? plan,
     ReferralOverview? referrals,
+    bool needsVerify = false,
   }) => [
+    if (needsVerify) HomeCard.verify,
     HomeCard.cashOut,
     if (fliqName != null) HomeCard.getPaid,
     if (earn?.enabled ?? false) HomeCard.earn,
@@ -101,6 +109,8 @@ class HomeCards extends StatefulWidget {
   static String display(String name) => '@${FliqHandle.of(name)}';
 
   static String rate(double perDollar) => '\$1 = ₦${NumberFormat('#,##0.00', 'en_US').format(perDollar)}';
+
+  static const verifyWords = ('Verify to add naira', 'Level 1 of 2, about a minute');
 
   static (String, String) cashOutWords(double? perDollar) =>
       ('Pay any Nigerian bank', perDollar == null ? 'Just paste the account number' : '${rate(perDollar)} right now');
@@ -149,6 +159,7 @@ class _HomeCardsState extends State<HomeCards> {
     earn: widget.earn,
     plan: widget.plan,
     referrals: widget.referrals,
+    needsVerify: widget.needsVerify,
   );
 
   @override
@@ -187,6 +198,22 @@ class _HomeCardsState extends State<HomeCards> {
   Widget _card(HomeCard card, bool shown) {
     final now = widget.now ?? DateTime.now();
     switch (card) {
+      case HomeCard.verify:
+        final (title, detail) = HomeCards.verifyWords;
+        return _tappable(
+          widget.onVerify,
+          _FlatCard(
+            title: title,
+            detail: detail,
+            art: const Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: EdgeInsets.only(right: 22),
+                child: SizedBox.square(dimension: 60, child: LevelRing(progress: 0.08, icon: 'checkmark.shield')),
+              ),
+            ),
+          ),
+        );
       case HomeCard.cashOut:
         final (title, detail) = HomeCards.cashOutWords(widget.nairaPerDollar);
         return _tappable(
@@ -550,4 +577,66 @@ class _DashedCircle extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedCircle old) => old.color != color;
+}
+
+/// How far through the levels the person is, with what the next one is about in the middle. The iPhone's LevelRing.
+class LevelRing extends StatefulWidget {
+  const LevelRing({super.key, required this.progress, required this.icon});
+
+  final double progress;
+  final String icon;
+
+  @override
+  State<LevelRing> createState() => _LevelRingState();
+}
+
+class _LevelRingState extends State<LevelRing> with SingleTickerProviderStateMixin {
+  // 0.2 s still, then 0.9 s to fill, as the iPhone's smooth(duration: 0.9).delay(0.2).
+  late final _shown = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..forward();
+  late final _fill = CurvedAnimation(parent: _shown, curve: const Interval(0.18, 1, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    _shown.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: _fill,
+        builder: (_, child) => CustomPaint(
+          painter: _RingPainter(track: c.wash(0.08), fill: c.warning, progress: widget.progress * _fill.value),
+          child: child,
+        ),
+        child: Center(child: FliqIcon(widget.icon, size: 24, color: c.textPrimary)),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.track, required this.fill, required this.progress});
+
+  final Color track;
+  final Color fill;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const width = 5.0;
+    final rect = (Offset.zero & size).deflate(width / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    canvas.drawOval(rect, paint..color = track);
+    if (progress > 0) canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * progress, false, paint..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.progress != progress || old.track != track || old.fill != fill;
 }
