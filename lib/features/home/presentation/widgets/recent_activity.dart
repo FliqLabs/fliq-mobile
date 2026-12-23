@@ -64,7 +64,12 @@ class RecentActivity extends StatelessWidget {
         if (recent.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(26)),
+            // Glass, as the iPhone's `fliqGlass`, the same as the empty card.
+            decoration: BoxDecoration(
+              color: context.colors.glassFill,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: context.colors.glassStroke),
+            ),
             child: Column(
               children: [
                 for (final line in recent)
@@ -78,7 +83,7 @@ class RecentActivity extends StatelessWidget {
             ),
           )
         else if (state.hasLoaded)
-          _NoTransactionsYet(isStarting: moving.isNotEmpty)
+          _NoTransactionsYet(isStarting: state.moving.isNotEmpty || (flight?.state.isOnHome ?? false))
         else
           Semantics(
             label: 'Loading activity',

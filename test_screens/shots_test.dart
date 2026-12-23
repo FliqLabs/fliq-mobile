@@ -65,7 +65,11 @@ import 'package:fliq/features/flight/presentation/widgets/send_flight_view.dart'
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
+import 'package:fliq/features/home/presentation/cubit/recipients_cubit.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/invite/domain/entities/referral.dart';
+import 'package:fliq/features/invite/domain/repositories/referral_repository.dart';
+import 'package:fliq/features/invite/presentation/cubit/invite_cubit.dart';
 import 'package:fliq/features/limits/domain/entities/limits.dart';
 import 'package:fliq/features/limits/domain/repositories/limits_repository.dart';
 import 'package:fliq/features/limits/presentation/cubit/daily_limit_cubit.dart';
@@ -309,6 +313,65 @@ class _People implements PeopleRepository {
   Future<Result<List<FliqPerson>>> find(String query) => recent();
   @override
   Future<Result<FliqPerson>> lookup(String handle) async => const Ok(FliqPerson(handle: 'ada'));
+}
+
+class _Referrals implements ReferralRepository {
+  @override
+  Future<Result<ReferralOverview>> overview() async => Ok(
+    ReferralOverview.fromJson(const {
+      'enabled': true,
+      'code': 'tobi',
+      'link': 'https://fliq.cash/i/tobi',
+      'qualify_usd': '5.00',
+      'window_days': 14,
+      'invited': 2,
+      'qualified': 1,
+      'inviter_points': 100,
+      'friend_points': 50,
+      'points': 100,
+      'this_month_points': 100,
+      'total_points': 150,
+      'friends': [
+        {
+          'name': 'ada',
+          'display_name': 'Ada Obi',
+          'status': 'paid',
+          'joined_at': '2026-12-20T09:12:00Z',
+          'earned_usd': '0.00',
+          'points': 100,
+        },
+      ],
+    }),
+  );
+  @override
+  Future<Result<ReferralJoined>> setInviter(String code) async => const Err(OfflineFailure());
+  @override
+  Future<Result<ReferralJoined>> lookup(String code) async => const Err(OfflineFailure());
+}
+
+class _NoRecipients implements RecipientsRepository {
+  @override
+  Future<Result<List<SavedBank>>> savedBanks() async => const Ok([]);
+  @override
+  Future<Result<List<Institution>>> institutions() async => const Ok([]);
+  @override
+  Future<Result<VerifiedAccount>> verify({required String bankCode, required String number}) async =>
+      const Err(ServerFailure('Not found', status: 404));
+  @override
+  Future<Result<SavedBank>> save(VerifiedAccount account) async => const Err(OfflineFailure());
+  @override
+  Future<Result<void>> markOwn(String recipientId, {required bool own}) async => const Ok(null);
+  @override
+  Future<Result<void>> remove(String recipientId) async => const Ok(null);
+}
+
+class _NoPeople implements PeopleRepository {
+  @override
+  Future<Result<List<FliqPerson>>> recent() async => const Ok([]);
+  @override
+  Future<Result<List<FliqPerson>>> find(String query) => recent();
+  @override
+  Future<Result<FliqPerson>> lookup(String handle) async => const Err(OfflineFailure());
 }
 
 class _Devices implements DevicesRepository {
@@ -833,6 +896,7 @@ void main() {
     RootTab tab = RootTab.home,
     EarnOverview? earn,
     bool empty = false,
+    bool recipients = false,
     FlightCubit? flight,
     Future<void> Function()? act,
   }) async {
@@ -842,17 +906,30 @@ void main() {
       earn: FakeEarn(overview: earn),
       balances: FakeBalances(),
     );
+    final invite = InviteCubit(_Referrals());
+    final saved = empty
+        ? RecipientsCubit(recipients: _NoRecipients(), people: _NoPeople())
+        : RecipientsCubit(recipients: _Recipients(), people: _People());
     await _shot(
       tester,
       name,
-      RootScreen(initial: tab),
+      RootScreen(initial: tab, recipientsOpen: ValueNotifier(recipients)),
       providers: [
         BlocProvider<HomeCubit>.value(value: home),
         BlocProvider<ActivityCubit>.value(value: activity),
         BlocProvider<EarnCubit>.value(value: earnCubit),
+        BlocProvider<InviteCubit>.value(value: invite),
+        BlocProvider<RecipientsCubit>.value(value: saved),
         if (flight != null) BlocProvider<FlightCubit>.value(value: flight),
       ],
-      drive: () => Future.wait([home.refresh(), activity.refresh(), earnCubit.load(), CoinImages.ensure()]),
+      drive: () => Future.wait([
+        home.refresh(),
+        activity.refresh(),
+        earnCubit.load(),
+        invite.load(),
+        saved.load(),
+        CoinImages.ensure(),
+      ]),
       act: act ?? () async {},
       settle: const Duration(milliseconds: 2400),
     );
@@ -861,6 +938,27 @@ void main() {
   testWidgets('home', (tester) => root(tester, 'home'));
 
   testWidgets('home-empty', (tester) => root(tester, 'home-empty', empty: true));
+
+  testWidgets('recipients', (tester) => root(tester, 'recipients', recipients: true));
+
+  testWidgets('recipients-empty', (tester) => root(tester, 'recipients-empty', empty: true, recipients: true));
+
+  testWidgets(
+    'recipients-search',
+    (tester) => root(
+      tester,
+      'recipients-search',
+      recipients: true,
+      act: () async {
+        await tester.tap(find.bySemanticsLabel('Search recipients'));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.enterText(find.byType(TextField).last, 'tunde');
+        await tester.pump(const Duration(milliseconds: 300));
+      },
+    ),
+  );
+
+  testWidgets('invite-tab', (tester) => root(tester, 'invite-tab', tab: RootTab.invite));
 
   FlightTrip sending() => FlightTrip(
     to: 'Tunde Bello',
@@ -975,15 +1073,17 @@ void main() {
   );
   testWidgets('earn-done', (tester) => earnMove(tester, 'earn-done', slide: true));
 
-  for (final (index, name) in [(1, 'home-get-paid'), (2, 'home-earn-card'), (3, 'home-month')]) {
+  for (final (index, name) in [(1, 'home-get-paid'), (2, 'home-earn-card'), (3, 'home-invite-card'), (4, 'home-month')]) {
     testWidgets(name, (tester) async {
       await root(
         tester,
         name,
         act: () async {
           for (var i = 0; i < index; i++) {
-            await tester.drag(find.byType(PageView), const Offset(-500, 0));
-            await tester.pump(const Duration(milliseconds: 600));
+            await tester.timedDrag(find.byType(PageView), const Offset(-300, 0), const Duration(milliseconds: 400));
+            for (var frame = 0; frame < 50; frame++) {
+              await tester.pump(const Duration(milliseconds: 16));
+            }
           }
         },
       );

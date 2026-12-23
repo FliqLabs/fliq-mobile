@@ -130,4 +130,72 @@ void main() {
       expect(find.textContaining(r'$1 = '), findsNothing);
     });
   });
+
+  group('show balance in', () {
+    test('naira at the live rate, rounded down; dollars until a rate is known', () {
+      const state = HomeState(balance: _balance, rates: [_ngn, _kes], shown: DisplayCurrency.ngn);
+      expect(state.localBalance, 15005);
+      expect(state.shown.symbol, '₦');
+      expect(const HomeState(balance: _balance, rates: [_kes], shown: DisplayCurrency.kes).localBalance, 1292);
+      expect(const HomeState(balance: _balance, rates: [_kes], shown: DisplayCurrency.ngn).localRate, isNull);
+      expect(DisplayCurrency.values.map((currency) => '${currency.title} (${currency.symbol})'), [
+        r'US dollar ($)',
+        'Naira (₦)',
+        'Kenyan shilling (KSh)',
+      ]);
+    });
+
+    testWidgets('the balance in naira, with the dollars on the pill, and the menu to change it', (tester) async {
+      DisplayCurrency? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: BalanceView(
+              state: const HomeState(balance: _balance, rates: [_ngn], shown: DisplayCurrency.ngn),
+              onToggleHidden: () {},
+              onShow: (currency) => picked = currency,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('15,005'), findsOneWidget);
+      expect(find.textContaining(r'$10.00 · $1 = '), findsOneWidget);
+
+      await tester.tap(find.textContaining('15,005'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(r'US dollar ($)'));
+      await tester.pumpAndSettle();
+      expect(picked, DisplayCurrency.usd);
+    });
+
+    blocTest<HomeCubit, HomeState>(
+      'the hidden balance and the currency are remembered on this phone',
+      build: () => HomeCubit(_Balances(), preferences: MemoryHomePreferences()),
+      act: (cubit) {
+        cubit
+          ..toggleHidden()
+          ..show(DisplayCurrency.kes);
+      },
+      expect: () => [
+        const HomeState(hidesBalance: true),
+        const HomeState(hidesBalance: true, shown: DisplayCurrency.kes),
+      ],
+      verify: (cubit) async {
+        final again = HomeCubit(_balancesThatAnswer(), preferences: _kept);
+        await again.refresh();
+        expect(again.state.hidesBalance, isTrue);
+        expect(again.state.shown, DisplayCurrency.ngn);
+      },
+    );
+  });
+}
+
+final _kept = MemoryHomePreferences(hidden: true, currency: DisplayCurrency.ngn);
+
+BalanceRepository _balancesThatAnswer() {
+  final balances = _Balances();
+  when(balances.balance).thenAnswer((_) async => const Ok(_balance));
+  return balances;
 }

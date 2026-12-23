@@ -10,15 +10,18 @@ import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/coins/coin.dart';
 import '../../../../core/widgets/coins/coin_scene.dart';
+import '../../../../core/widgets/fliq_icon.dart';
+import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../activity/domain/entities/activity_item.dart';
 import '../../../earn/domain/entities/earn_overview.dart';
+import '../../../invite/domain/entities/referral.dart';
 import '../../../plan/domain/entities/plan.dart';
 import '../../../plan/presentation/widgets/plus_marks.dart';
 import '../../domain/entities/month_summary.dart';
 
 /// The cards Home can show, in the order they come.
-enum HomeCard { cashOut, getPaid, earn, plus, month }
+enum HomeCard { cashOut, getPaid, earn, invite, plus, month }
 
 /// Between the buttons and Recent: one short card at a time, each with a title, a line and a small moving picture.
 /// The whole card opens what it is about. It moves on by itself every six seconds; a swipe by hand restarts the wait.
@@ -37,6 +40,9 @@ class HomeCards extends StatefulWidget {
     this.onEarn,
     this.plan,
     this.onPlus,
+    this.referrals,
+    this.onInvite,
+    this.displayName,
   });
 
   static const height = 104.0;
@@ -59,20 +65,32 @@ class HomeCards extends StatefulWidget {
   final PlanOverview? plan;
   final VoidCallback? onPlus;
 
-  /// Which cards show: paying a bank always, getting paid once there is a name, Earn once it is open, Plus while
-  /// there is one to buy, and the month once there is something to sum up.
+  /// Sells inviting while referrals are on and the person has a link to share.
+  final ReferralOverview? referrals;
+  final VoidCallback? onInvite;
+
+  /// The person's own name, for the invite card's first avatar.
+  final String? displayName;
+
+  /// Which cards show: paying a bank always, getting paid once there is a name, Earn once it is open, inviting while
+  /// referrals are on with a link, Plus while there is one to buy, and the month once there is something to sum up.
   static List<HomeCard> cardsFor({
     required List<ActivityItem> history,
     String? fliqName,
     EarnOverview? earn,
     PlanOverview? plan,
+    ReferralOverview? referrals,
   }) => [
     HomeCard.cashOut,
     if (fliqName != null) HomeCard.getPaid,
     if (earn?.enabled ?? false) HomeCard.earn,
+    if (referrals != null && referrals.enabled && referrals.link != null) HomeCard.invite,
     if (plan != null && plan.enabled && !plan.isOn) HomeCard.plus,
     if (history.isNotEmpty) HomeCard.month,
   ];
+
+  static (String, String) inviteWords(ReferralOverview referrals) =>
+      ('Earn ${Points.label(referrals.inviterPoints)} per friend', 'Share your link, you both get points');
 
   static (String, String) plusWords(PlanOverview plan) => (
     'Get fliq Plus',
@@ -125,8 +143,13 @@ class _HomeCardsState extends State<HomeCards> {
   Timer? _timer;
   int _page = 0;
 
-  List<HomeCard> get _cards =>
-      HomeCards.cardsFor(history: widget.history, fliqName: widget.fliqName, earn: widget.earn, plan: widget.plan);
+  List<HomeCard> get _cards => HomeCards.cardsFor(
+    history: widget.history,
+    fliqName: widget.fliqName,
+    earn: widget.earn,
+    plan: widget.plan,
+    referrals: widget.referrals,
+  );
 
   @override
   void initState() {
@@ -199,6 +222,19 @@ class _HomeCardsState extends State<HomeCards> {
               isRunning: shown,
               still: 4,
               draw: (canvas, size, t) => paintCoins(canvas, CoinStacks(size: size, radius: 19).coins(t)),
+            ),
+          ),
+        );
+      case HomeCard.invite:
+        final (title, detail) = HomeCards.inviteWords(widget.referrals!);
+        return _tappable(
+          widget.onInvite,
+          _FlatCard(
+            title: title,
+            detail: detail,
+            art: Padding(
+              padding: const EdgeInsets.only(right: 22),
+              child: _InviteArt(name: widget.displayName ?? widget.fliqName ?? 'you'),
             ),
           ),
         );
@@ -335,7 +371,7 @@ class _FlatCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(width: 128, child: art),
+          SizedBox(width: 158, child: art),
         ],
       ),
     );
@@ -437,4 +473,81 @@ class _MonthBars extends StatelessWidget {
     if (muted) return c.wash(0.16);
     return index == today - 1 ? c.textPrimary : c.wash(0.26);
   }
+}
+
+/// Two friends side by side, the second still an outline: the invite that has not been sent yet.
+class _InviteArt extends StatelessWidget {
+  const _InviteArt({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    // The iPhone's `Theme.card`, the ring that cuts the first avatar out of the second.
+    final ring = c.isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF2F2F2);
+    return ExcludeSemantics(
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: SizedBox(
+          width: 84,
+          height: 48,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 36,
+                child: CustomPaint(
+                  painter: _DashedCircle(color: c.textTertiary),
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(child: FliqIcon('plus', size: 18, color: c.textSecondary)),
+                  ),
+                ),
+              ),
+              Container(
+                width: 48,
+                height: 48,
+                foregroundDecoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: ring, width: 3),
+                ),
+                child: PersonAvatar(name: name, size: 48),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedCircle extends CustomPainter {
+  const _DashedCircle({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const width = 1.5;
+    final radius = size.width / 2 - width / 2;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    final circumference = 2 * math.pi * radius;
+    final dashes = (circumference / 8).floor();
+    final sweep = 2 * math.pi / dashes;
+    for (var i = 0; i < dashes; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: size.center(Offset.zero), radius: radius),
+        i * sweep,
+        sweep / 2,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedCircle old) => old.color != color;
 }
