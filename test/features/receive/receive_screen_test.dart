@@ -16,6 +16,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/inter_font.dart';
+
 class _Wallets extends Mock implements WalletRepository {}
 
 class _Deposits extends Mock implements DepositRepository {}
@@ -23,6 +25,8 @@ class _Deposits extends Mock implements DepositRepository {}
 class _Auth extends Mock implements AuthRepository {}
 
 void main() {
+  setUpAll(loadInter);
+
   const wallet = MoneyWallet(address: 'SoLanaWa11etAddre55000000000000000000000001', balance: '0', canReceive: true);
   final start = DateTime.now();
   const base = DepositSource(tokenId: 'usdc', chainId: 'base', group: DepositGroup.dollars, minimum: '1');
@@ -71,7 +75,7 @@ void main() {
     addTearDown(tester.view.reset);
     final auth = _Auth();
     when(() => auth.signedOut).thenAnswer((_) => const Stream.empty());
-    final session = SessionCubit(auth)..signedIn(const User(id: 'usr_1', fliqName: 'ada'));
+    final session = SessionCubit(auth)..signedIn(const User(id: 'usr_1', fliqName: 'ada.fliqaccount.near'));
     addTearDown(session.close);
     await tester.runAsync(() async {
       await receive.load();
@@ -142,7 +146,7 @@ void main() {
     verify(() => deposits.reserve(base)).called(2);
   });
 
-  testWidgets('follows the transfer once it is seen', (tester) async {
+  testWidgets('says on the address screen that the transfer is arriving, and offers a new address', (tester) async {
     when(() => deposits.status(any()))
         .thenAnswer((_) async => Ok(DepositStatus(stage: DepositStage.bridging, received: '25.00', seenAt: start)));
     await show(tester, () async {
@@ -150,11 +154,8 @@ void main() {
       await receive.tick();
     });
 
-    expect(find.text('Arriving'), findsOneWidget);
-    expect(find.text('Seen on Base'), findsOneWidget);
-    expect(find.text('Moving to your balance'), findsOneWidget);
-    expect(find.text('24.88'), findsOneWidget);
-    expect(find.text('Received. Arriving in your balance'), findsOneWidget);
+    expect(find.text('Arriving. It lands in about 35s.'), findsOneWidget);
+    expect(find.text('Closed'), findsOneWidget);
     expect(find.text('Get a new address'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -167,8 +168,16 @@ void main() {
       await receive.tick();
     });
 
-    expect(find.text('Not received'), findsNWidgets(2));
-    expect(find.text("The amount was below the minimum. Contact us and we'll sort it out."), findsOneWidget);
+    expect(find.text("Less than the minimum arrived, so it's being returned."), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('shows the fliq handle on the address card, never the account under it', (tester) async {
+    await show(tester);
+
+    expect(find.text('@ada'), findsOneWidget);
+    expect(find.textContaining('fliqaccount'), findsNothing);
+    expect(find.text('Request an amount'), findsNothing);
+    expect(find.textContaining('SoLana…'), findsOneWidget);
   });
 }

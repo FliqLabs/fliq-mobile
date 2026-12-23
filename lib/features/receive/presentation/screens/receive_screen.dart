@@ -3,32 +3,30 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../core/router/routes.dart';
+import '../../../../core/format/fliq_handle.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/detail_card.dart';
 import '../../../../core/widgets/fliq_icon.dart';
+import '../../../../core/widgets/fliq_qr.dart';
 import '../../../../core/widgets/fliq_screen.dart';
+import '../../../../core/widgets/fliq_user_mark.dart';
 import '../../../../core/widgets/glass.dart';
-import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../cubit/receive_cubit.dart';
-import '../widgets/arriving_view.dart';
 import '../widgets/chain_logo.dart';
 import '../widgets/network_picker.dart';
 
-/// Money in from another wallet or exchange: pick the network, then copy, share or scan the address. Once the
-/// transfer is seen, Arriving follows it into the balance.
+/// External wallet: money in from another wallet or exchange, as the iPhone's DollarReceiveView. Pick the network,
+/// then copy, share or scan the address. The network sits under the title, one card holds the address and its QR
+/// code, then what to know before sending.
 class ReceiveScreen extends StatefulWidget {
   const ReceiveScreen({super.key});
 
   static String short(String address) =>
-      address.length <= 16 ? address : '${address.substring(0, 8)}…${address.substring(address.length - 5)}';
+      address.length > 14 ? '${address.substring(0, 6)}…${address.substring(address.length - 5)}' : address;
 
   @override
   State<ReceiveScreen> createState() => _ReceiveScreenState();
@@ -68,25 +66,6 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       listener: (_, _) => setState(() => _copied = false),
       builder: (context, state) {
         final cubit = context.read<ReceiveCubit>();
-        if (state.arriving) {
-          return PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) cubit.backToAddress();
-            },
-            child: FliqScreen(
-              title: ArrivingView.title(state.stage),
-              actions: [
-                IconButton(tooltip: 'Close', icon: const FliqIcon('xmark'), onPressed: () => context.go(Routes.home)),
-              ],
-              body: ArrivingView(
-                state: state,
-                onDone: () => context.go(Routes.home),
-                onNewAddress: () => unawaited(cubit.newAddress()),
-              ),
-            ),
-          );
-        }
         final address = state.canCopy ? state.address : null;
         return FliqScreen(
           actions: [
@@ -100,29 +79,16 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
           bottom: switch (state.load) {
             ReceiveLoad.ready when state.addressClosed => PrimaryButton(
               label: 'Get a new address',
-              isLoading: state.isReserving,
-              onPressed: () => unawaited(cubit.newAddress()),
+              onPressed: state.isReserving ? null : () => unawaited(cubit.newAddress()),
             ),
-            ReceiveLoad.ready => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PrimaryButton(
-                  label: _copied ? 'Copied' : 'Copy address',
-                  onPressed: address == null ? null : () => _copy(address),
-                ),
-                const SizedBox(height: 10),
-                PrimaryButton(label: 'Request an amount', filled: false, onPressed: () => context.push(Routes.request)),
-              ],
+            ReceiveLoad.ready => PrimaryButton(
+              label: _copied ? 'Copied' : 'Copy address',
+              onPressed: address == null ? null : () => _copy(address),
             ),
             _ => null,
           },
           body: switch (state.load) {
-            ReceiveLoad.ready => _Address(
-              state: state,
-              copied: _copied,
-              onCopy: _copy,
-              onChoose: () => unawaited(_choose(state)),
-            ),
+            ReceiveLoad.ready => _Address(state: state, onChoose: () => unawaited(_choose(state))),
             ReceiveLoad.failed => Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -134,7 +100,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(color: context.colors.textSecondary),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     PrimaryButton(label: 'Try again', filled: false, onPressed: () => unawaited(cubit.load())),
                   ],
                 ),
@@ -149,32 +115,22 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
 }
 
 class _Address extends StatelessWidget {
-  const _Address({required this.state, required this.copied, required this.onCopy, required this.onChoose});
+  const _Address({required this.state, required this.onChoose});
 
   final ReceiveState state;
-  final bool copied;
-  final ValueChanged<String> onCopy;
   final VoidCallback onChoose;
 
   @override
   Widget build(BuildContext context) {
-    final user = switch (context.watch<SessionCubit>().state) {
-      SignedIn(:final user) => user,
-      _ => null,
-    };
-    final name = user?.displayName ?? user?.fliqName;
+    final c = context.colors;
     final source = state.source;
-    final address = state.canCopy ? state.address : null;
     final arrival = state.arrival;
     final problem = state.problem;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
-        Text(
-          'Receive ${source.token}',
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.7),
-        ),
-        const SizedBox(height: 8),
+        Text('Receive ${source.token}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
         Semantics(
           button: true,
           label: 'Network: ${source.chain}. Change network',
@@ -183,195 +139,187 @@ class _Address extends StatelessWidget {
             onTap: onChoose,
             child: Row(
               children: [
-                Text(
-                  'on the',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: context.colors.textSecondary),
-                ),
+                Text('on the', style: TextStyle(fontSize: 16, color: c.textSecondary)),
                 const SizedBox(width: 6),
-                ChainLogo(source: source),
+                ChainLogo(source: source, size: 18),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     '${source.chain} network',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary),
                   ),
                 ),
-                const SizedBox(width: 4),
-                FliqIcon('chevron.up.chevron.down', size: 18, color: context.colors.textSecondary),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 22),
-        Glass(
-          radius: 28,
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 132,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          PersonAvatar(name: name ?? 'f', size: 26),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              name ?? 'Your balance',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      const Text('Address', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 4),
-                      _AddressLine(state: state, copied: copied, onCopy: onCopy),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              SizedBox.square(
-                dimension: 132,
-                child: switch (address) {
-                  final address? => QrImageView(
-                    data: address,
-                    size: 132,
-                    padding: EdgeInsets.zero,
-                    eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: context.colors.textPrimary),
-                    dataModuleStyle: QrDataModuleStyle(
-                      dataModuleShape: QrDataModuleShape.square,
-                      color: context.colors.textPrimary,
-                    ),
-                  ),
-                  _ when state.addressClosed => FliqIcon('lock', size: 28, color: context.colors.textMuted),
-                  _ when state.isReserving => const Center(
-                    child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
-                  ),
-                  _ => const SizedBox.shrink(),
-                },
-              ),
-            ],
-          ),
-        ),
-        if (state.wallet?.canReceive == false)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Text(
-              'Your account is still being set up. Try again in a minute.',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.warning),
-            ),
-          ),
-        if (state.deposit?.memo case final memo? when address != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Text(
-              'Memo $memo',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.warning),
-            ),
-          ),
-        const SizedBox(height: 18),
-        DetailCard(
-          rows: [
-            DetailRow(label: 'USD equivalent', value: '1 ${source.token} ≈ \$1.00'),
-            DetailRow(label: 'Minimum amount', value: state.minimum),
-            DetailRow(label: 'Fees', value: state.fee),
-            DetailRow(label: 'Arrives in', value: state.arrivesIn),
-          ],
-        ),
-        if (arrival != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 18),
-            child: Row(
-              children: [
-                FliqIcon('arrow.down.circle', size: 18, color: context.colors.confirmed),
                 const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    arrival,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.confirmed),
-                  ),
-                ),
+                FliqIcon('chevron.up.chevron.down', size: 12, color: c.textPrimary),
               ],
             ),
           ),
-        if (problem != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 18),
-            child: Text(problem, style: TextStyle(fontSize: 14, color: context.colors.warning)),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        const SizedBox(height: 18),
+        _Card(state: state),
+        const SizedBox(height: 18),
+        _Details(state: state),
+        if (arrival != null) ...[
+          const SizedBox(height: 18),
+          Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: FliqIcon('exclamationmark.triangle.fill', size: 16, color: context.colors.warning),
-              ),
+              FliqIcon('arrow.down.circle', size: 16, color: c.confirmed),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  state.note,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.warning),
+                  arrival,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.confirmed),
                 ),
               ),
             ],
           ),
-        ),
+        ],
+        if (problem != null) ...[
+          const SizedBox(height: 18),
+          Text(problem, style: TextStyle(fontSize: 14, color: c.warning)),
+        ],
+        if (state.deposit?.memo case final memo? when state.address != null) ...[
+          const SizedBox(height: 18),
+          Text(
+            'Memo $memo',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.warning),
+          ),
+        ],
+        const SizedBox(height: 18),
+        Text(state.note, style: TextStyle(fontSize: 13, color: c.textMuted)),
       ],
     );
   }
 }
 
-class _AddressLine extends StatelessWidget {
-  const _AddressLine({required this.state, required this.copied, required this.onCopy});
+class _Card extends StatelessWidget {
+  const _Card({required this.state});
 
   final ReceiveState state;
-  final bool copied;
-  final ValueChanged<String> onCopy;
 
   @override
   Widget build(BuildContext context) {
-    final quiet = TextStyle(fontSize: 15, color: context.colors.textSecondary);
+    final c = context.colors;
+    final name = switch (context.watch<SessionCubit>().state) {
+      SignedIn(:final user) => user?.fliqName,
+      _ => null,
+    };
     final address = state.address;
-    if (address == null) {
-      if (state.addressClosed) {
-        return Text(
-          'Closed',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.colors.textSecondary),
-        );
-      }
-      if (state.isReserving) return Text('Getting your address…', style: quiet);
-      return Text('Pick a network', style: quiet);
-    }
-    return Pressable(
-      onTap: state.canCopy ? () => onCopy(address) : null,
+    final canReceive = state.wallet?.canReceive != false;
+    final quiet = TextStyle(fontSize: 15, color: c.textSecondary);
+    return Glass(
+      radius: 20,
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          Flexible(
-            child: Text(
-              ReceiveScreen.short(address),
-              maxLines: 1,
-              style: TextStyle(fontSize: 15, fontFamily: 'monospace', color: context.colors.textSecondary),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (name != null) ...[
+                  Row(
+                    children: [
+                      const FliqUserMark(),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '@${FliqHandle.of(name)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                Text('Address', style: TextStyle(fontSize: 13, color: c.textSecondary)),
+                const SizedBox(height: 4),
+                switch (address) {
+                  final address? => Text(
+                    ReceiveScreen.short(address),
+                    style: TextStyle(fontSize: 15, fontFamily: 'monospace', color: c.textPrimary),
+                  ),
+                  _ when state.addressClosed => Text(
+                    'Closed',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textSecondary),
+                  ),
+                  _ when state.isReserving => Text('Getting your address…', style: quiet),
+                  _ => Text('Pick a network', style: quiet),
+                },
+                if (!canReceive) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'Your account is still being set up. Try again in a minute.',
+                    style: TextStyle(fontSize: 13, color: c.warning),
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          FliqIcon(
-            copied ? 'checkmark' : 'doc.on.doc',
-            size: 17,
-            color: context.colors.textSecondary,
-            semanticLabel: copied ? 'Address copied' : 'Copy address',
+          const SizedBox(width: 14),
+          SizedBox.square(
+            dimension: 112,
+            child: switch (address) {
+              final address? when canReceive => FliqQr(
+                text: address,
+                color: c.textPrimary,
+                center: ChainLogo(source: state.source, size: 24),
+              ),
+              _ when state.addressClosed => Center(child: FliqIcon('lock', size: 28, color: c.textMuted)),
+              _ => const Center(
+                child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+            },
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Details extends StatelessWidget {
+  const _Details({required this.state});
+
+  final ReceiveState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = [
+      ('USD equivalent', '1 ${state.source.token} ≈ \$1.00'),
+      ('Minimum amount', state.minimum),
+      ('Fees', state.fee),
+      ('Arrives in', state.arrivesIn),
+    ];
+    return Glass(
+      radius: 16,
+      child: Column(
+        children: [
+          for (final (index, (title, value)) in rows.indexed)
+            Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                border: index == rows.length - 1 ? null : Border(bottom: BorderSide(color: context.colors.hairline)),
+              ),
+              child: Row(
+                children: [
+                  Text(title, style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
