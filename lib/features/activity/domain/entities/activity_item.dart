@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/format/fliq_handle.dart';
+
 enum ActivityKind {
   payout,
   deposit,
@@ -104,7 +106,7 @@ final class ActivityItem extends Equatable {
 
   bool get isBankDeposit => kind == ActivityKind.deposit && partyName == bankPartyName;
 
-  String? get handle => nearAccount?.split('.').first;
+  String? get handle => FliqHandle.orNull(nearAccount);
 
   ActivityItem withStatus(String status) => ActivityItem(
     id: id,

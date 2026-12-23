@@ -84,7 +84,7 @@ void main() {
       expect(receipt.kind, 'TRANSFER');
       expect(receipt.amount, '\$5.00');
       expect(receipt.caption, 'Sent to Kemi Ade');
-      expect(receipt.party.last, const ReceiptItem('fliq account', 'kemi.fliqaccount.near', mono: true));
+      expect(receipt.party.last, const ReceiptItem('fliq account', '@kemi', mono: true));
       expect(receipt.details.last, const ReceiptItem('Transaction', 'HASH1', mono: true));
       expect(receipt.proof, ExplorerProof(Uri.parse('https://nearblocks.io/txns/HASH1'), network: 'NEAR'));
     });
@@ -127,13 +127,15 @@ void main() {
 
     blocTest<ActivityDetailCubit, ActivityDetailState>(
       'reads the bank reference of a paid cash-out',
-      setUp: () => when(() => cashOuts.cashOut('coo_1')).thenAnswer(
-        (_) async => const Ok(CashOut(id: 'coo_1', stage: CashOutStage.settled, reference: 'NIP1')),
-      ),
+      setUp: () =>
+          when(() => cashOuts.cashOut('coo_1'))
+              .thenAnswer((_) async => const Ok(CashOut(id: 'coo_1', stage: CashOutStage.settled, reference: 'NIP1'))),
       build: () => ActivityDetailCubit(cashOuts),
       act: (cubit) => cubit.watch(_payout),
       expect: () => [
-        const ActivityDetailState(cashOut: CashOut(id: 'coo_1', stage: CashOutStage.settled, reference: 'NIP1')),
+        const ActivityDetailState(
+          cashOut: CashOut(id: 'coo_1', stage: CashOutStage.settled, reference: 'NIP1'),
+        ),
       ],
     );
 

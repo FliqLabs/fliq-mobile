@@ -61,7 +61,7 @@ void main() {
       expect(document.headlineBank, isNull);
       expect(document.kindTitle, 'Transfer');
       expect(document.cardRows[1], const ReceiptItem('From', 'fliq account'));
-      expect(document.cardRows[2], const ReceiptItem('To', 'Dapper · dapper.fliqaccount.near'));
+      expect(document.cardRows[2], const ReceiptItem('To', 'Dapper · @dapper'));
       expect(document.cardRows[3], const ReceiptItem('Fee', 'Free'));
       expect(document.shortReference, 'tr_01j…y8z9');
     });

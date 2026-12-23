@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/format/fliq_handle.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/coins/coin.dart';
@@ -78,14 +79,8 @@ class HomeCards extends StatefulWidget {
     '${plan.plus.coveredSends} covered sends and ${plan.plus.pointsMultiplier}× points for ${plan.price}',
   );
 
-  /// "@ada" from "ada.fliq.near".
-  static String display(String name) {
-    const suffix = '.fliq.near';
-    if (name.endsWith(suffix) && name.length > suffix.length) {
-      return '@${name.substring(0, name.length - suffix.length)}';
-    }
-    return name.contains('.') ? '@${name.split('.').first}' : '@$name';
-  }
+  /// "@ada": the handle only, never the account under the hood.
+  static String display(String name) => '@${FliqHandle.of(name)}';
 
   static String rate(double perDollar) => '\$1 = ₦${NumberFormat('#,##0.00', 'en_US').format(perDollar)}';
 

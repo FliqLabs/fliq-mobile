@@ -302,7 +302,7 @@ final class ActivityLine extends Equatable {
                 )
               : PersonBadge(name: item.partyName, photoUrl: item.photoUrl, incoming: incoming),
           title: title,
-          subtitle: join([item.nearAccount == null ? null : readable(item.nearAccount!)]),
+          subtitle: join([item.handle == null ? null : '@${item.handle}']),
           amount: headline,
           statusText: statusText,
           tone: tone,
@@ -318,7 +318,7 @@ final class ActivityLine extends Equatable {
           facts: _filled([
             ('Status', statusText),
             ('Amount', dollarsMoved ?? ''),
-            (incoming ? 'From' : 'To', item.nearAccount ?? item.partyName),
+            (incoming ? 'From' : 'To', item.handle == null ? item.partyName : '@${item.handle}'),
             ('Reference', item.refId),
           ]),
         );

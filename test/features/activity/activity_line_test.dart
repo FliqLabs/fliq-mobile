@@ -52,19 +52,14 @@ void main() {
       );
 
       expect(line.title, 'Kemi Ade');
-      expect(line.subtitle, '10:30 · kemi.fliqaccount.near');
+      expect(line.subtitle, '10:30 · @kemi');
       expect(line.amount, '+\$5.00');
       expect(line.statusText, 'Received');
       expect(line.tone, StatusTone.good);
       expect(line.category, 'Received');
       expect(line.badge, const PersonBadge(name: 'Kemi Ade', incoming: true));
       expect(line.steps.single.title, 'Received from Kemi Ade');
-      expect(line.facts, [
-        ('Status', 'Received'),
-        ('Amount', '\$5.00'),
-        ('From', 'kemi.fliqaccount.near'),
-        ('Reference', 'ref_1'),
-      ]);
+      expect(line.facts, [('Status', 'Received'), ('Amount', '\$5.00'), ('From', '@kemi'), ('Reference', 'ref_1')]);
       expect(line.txHash, 'H1');
     });
 

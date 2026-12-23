@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/format/fliq_handle.dart';
+
 /// A payment request link. The shared link is `https://fliq.cash/pay/{name}/{code}`, and the web page's
 /// "Open fliq" button opens `fliq://pay/{name}/{code}`.
 final class PayLink extends Equatable {
@@ -66,7 +68,9 @@ final class PublicRequest extends Equatable {
   String? problem({String? me}) {
     if (state == 'paid') return 'This request has already been paid.';
     if (state != 'open') return 'This request was cancelled.';
-    if (me != null && me == nearAccount) return 'This is your own request. Send the link to the person paying you.';
+    if (me != null && FliqHandle.of(me) == FliqHandle.of(nearAccount)) {
+      return 'This is your own request. Send the link to the person paying you.';
+    }
     return null;
   }
 
