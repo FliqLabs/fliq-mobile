@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/fliq_icon.dart';
+import '../../../../core/widgets/glass_surface.dart';
 import '../../../../core/widgets/ground.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -30,82 +33,165 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Ground(
-        child: SafeArea(
-          child: BlocListener<ActivityCubit, ActivityState>(
-            listener: (context, activity) => FlightCubit.maybeOf(context)?.sync(activity.lines),
-            child: BlocBuilder<HomeCubit, HomeState>(
-              builder: (context, state) => Stack(
-                children: [
-                  RefreshIndicator(
-                    color: context.colors.textPrimary,
-                    backgroundColor: context.colors.surface,
-                    onRefresh: () =>
-                        Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
-                    child: ListView(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      children: [
-                        const _Header(),
-                        const SizedBox(height: 56),
-                        BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
-                        const SizedBox(height: 36),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: PrimaryButton(
-                                  label: 'Add money',
-                                  icon: 'plus',
-                                  onPressed: () => _addMoney(context),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: PrimaryButton(
-                                  label: 'Send',
-                                  icon: 'paperplane',
-                                  filled: false,
-                                  onPressed: () => _open(context, Routes.send),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 36),
-                        _Cards(state: state),
-                        const SizedBox(height: 28),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            children: [
-                              PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
-                              const RecentActivity(),
-                            ],
-                          ),
-                        ),
-                        if (state.error != null)
+    final safeTop = MediaQuery.paddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The panel under the status bar is dark glass in both modes, so its icons stay light.
+      value: AppTheme.overlayFor(context.colors)
+          .copyWith(statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
+      child: Scaffold(
+        body: Ground(
+          child: SafeArea(
+            // The glass panel runs edge to edge from the top of the screen; it takes the status bar's room itself.
+            top: false,
+            child: BlocListener<ActivityCubit, ActivityState>(
+              listener: (context, activity) => FlightCubit.maybeOf(context)?.sync(activity.lines),
+              child: BlocBuilder<HomeCubit, HomeState>(
+                builder: (context, state) => Stack(
+                  children: [
+                    RefreshIndicator(
+                      color: context.colors.textPrimary,
+                      backgroundColor: context.colors.surface,
+                      edgeOffset: safeTop,
+                      onRefresh: () =>
+                          Future.wait([context.read<HomeCubit>().refresh(), context.read<ActivityCubit>().refresh()]),
+                      child: ListView(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        children: [
+                          _WalletPanel(state: state, safeTop: safeTop),
+                          const SizedBox(height: 20),
+                          _Cards(state: state),
+                          const SizedBox(height: 28),
                           Padding(
-                            padding: const EdgeInsets.only(top: 24),
-                            child: Text(
-                              state.error!,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 14, color: context.colors.warning),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: [
+                                PeopleRow(onOpen: (route, {extra}) => _open(context, route, extra: extra)),
+                                const RecentActivity(),
+                              ],
                             ),
                           ),
+                          if (state.error != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 24),
+                              child: Text(
+                                state.error!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 14, color: context.colors.warning),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: safeTop + 8,
+                      left: 0,
+                      right: 0,
+                      child: Center(child: ArrivalBanner(usd: state.arrivedUsd)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The top of Home is one glass panel (23 Dec 2026), as on the iPhone: edge to edge from the top of the screen down
+/// past the two buttons, with the header, the balance, the rate, Add money and Send on it, and 64 point bottom
+/// corners. It stays dark glass in light mode too, so everything on it takes the dark colours.
+class _WalletPanel extends StatelessWidget {
+  const _WalletPanel({required this.state, required this.safeTop});
+
+  final HomeState state;
+  final double safeTop;
+
+  static const cornerRadius = 64.0;
+
+  /// The same dark tint in both modes, so the panel is the one deep glass whatever the page behind it.
+  static const tint = Color(0x99000000);
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.vertical(bottom: Radius.circular(cornerRadius));
+    return Theme(
+      data: AppTheme.dark,
+      child: Builder(
+        builder: (context) => GlassSurface(
+          borderRadius: radius,
+          tint: tint,
+          highlight: 0.16,
+          child: Stack(
+            children: [
+              // The light the inspo has: a soft highlight in the top left corner and a sheen that fades out by the
+              // buttons, so the panel is not one flat shade.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ClipRRect(
+                    borderRadius: radius,
+                    child: Stack(
+                      children: [
+                        const Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment(0, 0.4),
+                                colors: [Color(0x12FFFFFF), Color(0x00FFFFFF)],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: -120,
+                          top: -140,
+                          child: Container(
+                            width: 320,
+                            height: 320,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(colors: [Color(0x1FFFFFFF), Color(0x00FFFFFF)]),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Positioned(
-                    top: 8,
-                    left: 0,
-                    right: 0,
-                    child: Center(child: ArrivalBanner(usd: state.arrivedUsd)),
-                  ),
-                ],
+                ),
               ),
-            ),
+              Padding(
+                padding: EdgeInsets.only(top: safeTop, bottom: 52),
+                child: Column(
+                  children: [
+                    const _Header(),
+                    const SizedBox(height: 64),
+                    BalanceView(state: state, onToggleHidden: context.read<HomeCubit>().toggleHidden),
+                    const SizedBox(height: 52),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: PrimaryButton(label: 'Add money', icon: 'plus', onPressed: () => _addMoney(context)),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: PrimaryButton(
+                              label: 'Send',
+                              icon: 'paperplane',
+                              filled: false,
+                              onPressed: () => _open(context, Routes.send),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

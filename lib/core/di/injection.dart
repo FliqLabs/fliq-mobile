@@ -39,8 +39,15 @@ import '../../features/earn/presentation/cubit/earn_cubit.dart';
 import '../../features/earn/presentation/cubit/earn_move_cubit.dart';
 import '../../features/flight/presentation/cubit/flight_cubit.dart';
 import '../../features/home/data/datasources/balance_remote_data_source.dart';
+import '../../features/home/data/datasources/dollar_account_remote_data_source.dart';
+import '../../features/home/data/datasources/rates_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
+import '../../features/home/data/repositories/dollar_account_repository_impl.dart';
+import '../../features/home/data/repositories/rates_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
+import '../../features/home/domain/repositories/dollar_account_repository.dart';
+import '../../features/home/domain/repositories/rates_repository.dart';
+import '../../features/home/presentation/cubit/dollar_account_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/limits/data/datasources/limits_remote_data_source.dart';
 import '../../features/limits/data/repositories/limits_repository_impl.dart';
@@ -131,7 +138,9 @@ void configureDependencies({
     ..registerFactory(() => ClaimNameCubit(getIt()))
     ..registerLazySingleton(() => BalanceRemoteDataSource(getIt()))
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
-    ..registerFactory(() => HomeCubit(getIt()))
+    ..registerLazySingleton(() => RatesRemoteDataSource(getIt()))
+    ..registerLazySingleton<RatesRepository>(() => RatesRepositoryImpl(getIt()))
+    ..registerFactory(() => HomeCubit(getIt(), rates: getIt()))
     ..registerLazySingleton(() => ActivityRemoteDataSource(getIt()))
     ..registerLazySingleton<ActivityCache>(() => activityCache ?? SecureActivityCache())
     ..registerLazySingleton<ActivityRepository>(() => ActivityRepositoryImpl(getIt(), getIt()))
@@ -145,6 +154,11 @@ void configureDependencies({
     ..registerLazySingleton(() => DepositRemoteDataSource(getIt()))
     ..registerLazySingleton<DepositRepository>(() => DepositRepositoryImpl(getIt()))
     ..registerFactory(() => ReceiveCubit(getIt(), getIt()))
+    ..registerLazySingleton(() => DollarAccountRemoteDataSource(getIt()))
+    ..registerLazySingleton<DollarAccountRepository>(() => DollarAccountRepositoryImpl(getIt()))
+    ..registerLazySingleton(
+      () => DollarAccountCubit(wallets: getIt(), accounts: getIt(), passkeys: getIt(), memory: getIt()),
+    )
     ..registerLazySingleton(() => SendRemoteDataSource(getIt()))
     ..registerLazySingleton<RecipientsRepository>(() => RecipientsRepositoryImpl(getIt()))
     ..registerLazySingleton<PeopleRepository>(() => PeopleRepositoryImpl(getIt()))

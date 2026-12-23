@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/format/money.dart';
@@ -6,25 +8,74 @@ import '../../../../core/theme/app_type.dart';
 import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../domain/entities/home_rate.dart';
 import '../cubit/home_cubit.dart';
 
-class BalanceView extends StatelessWidget {
-  const BalanceView({super.key, required this.state, required this.onToggleHidden});
+class BalanceView extends StatefulWidget {
+  const BalanceView({super.key, required this.state, required this.onToggleHidden, this.dwell = walk});
 
   static const hidden = '••••';
 
+  /// Every three seconds the next corridor, so Home shows Kenya and Ghana as well as Nigeria.
+  static const walk = Duration(seconds: 3);
+
   final HomeState state;
   final VoidCallback onToggleHidden;
+  final Duration dwell;
+
+  @override
+  State<BalanceView> createState() => _BalanceViewState();
+}
+
+class _BalanceViewState extends State<BalanceView> {
+  Timer? _walk;
+  var _pillIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _keepWalking();
+  }
+
+  @override
+  void didUpdateWidget(BalanceView old) {
+    super.didUpdateWidget(old);
+    _keepWalking();
+  }
+
+  /// The pill walks only when there is more than one corridor to show.
+  void _keepWalking() {
+    final many = widget.state.pillRates.length > 1;
+    if (many && _walk == null) {
+      _walk = Timer.periodic(widget.dwell, (_) => setState(() => _pillIndex++));
+    } else if (!many && _walk != null) {
+      _walk?.cancel();
+      _walk = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _walk?.cancel();
+    super.dispose();
+  }
+
+  /// The corridor the pill quotes now.
+  HomeRate? get _pillRate {
+    final rates = widget.state.pillRates;
+    return rates.isEmpty ? null : rates[_pillIndex % rates.length];
+  }
 
   @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final balance = state.balance;
-    final rate = balance?.nairaPerDollar;
+    final rate = _pillRate;
     final amount = balance == null ? '0.00' : Money.dollars(balance.usd).substring(1);
     return Column(
       children: [
         Pressable(
-          onTap: onToggleHidden,
+          onTap: widget.onToggleHidden,
           child: Container(
             constraints: const BoxConstraints(minHeight: 36),
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -55,7 +106,7 @@ class BalanceView extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    state.hidesBalance ? hidden : amount,
+                    state.hidesBalance ? BalanceView.hidden : amount,
                     maxLines: 1,
                     style: AppType.hero(context)
                         .copyWith(color: balance == null ? context.colors.textDisabled : context.colors.textPrimary),
@@ -76,17 +127,32 @@ class BalanceView extends StatelessWidget {
           Glass(
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text.rich(
-              TextSpan(
-                style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
-                children: [
-                  if (balance!.hasMoneyOnTheWay && !state.hidesBalance) ...[
-                    TextSpan(text: Money.dollars(balance.onTheWayUsd), style: _value(context)),
-                    const TextSpan(text: ' on the way · '),
-                  ],
-                  const TextSpan(text: '\$1 = '),
-                  TextSpan(text: Money.naira(rate), style: _value(context)),
-                ],
+            // Only the words change; the capsule stays put and eases to the new width.
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeInOutCubic,
+              alignment: Alignment.center,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 450),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                layoutBuilder: (current, previous) =>
+                    Stack(alignment: Alignment.center, children: [...previous, ?current]),
+                child: Text.rich(
+                  key: ValueKey(rate.currency),
+                  TextSpan(
+                    style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
+                    children: [
+                      if (balance != null && balance.hasMoneyOnTheWay && !state.hidesBalance) ...[
+                        TextSpan(text: Money.dollars(balance.onTheWayUsd), style: _value(context)),
+                        const TextSpan(text: ' on the way · '),
+                      ],
+                      const TextSpan(text: '\$1 = '),
+                      TextSpan(text: Money.rate(rate.perDollar, rate.symbol), style: _value(context)),
+                    ],
+                  ),
+                  maxLines: 1,
+                ),
               ),
             ),
           ),

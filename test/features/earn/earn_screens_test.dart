@@ -241,11 +241,12 @@ void main() {
     }
     expect(find.text('Add money'), findsOneWidget);
 
-    await tester.tap(find.text('Earn').last);
+    // The bar is icons only (23 Dec 2026), so a tab is found by the label it reads out.
+    await tester.tap(find.bySemanticsLabel('Earn').last);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text(EarnScreen.disclaimer), findsOneWidget);
 
-    await tester.tap(find.text('Activity').last);
+    await tester.tap(find.bySemanticsLabel('Activity').last);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Activity'), findsWidgets);
   });
