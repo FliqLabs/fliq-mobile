@@ -87,6 +87,7 @@ import '../../features/send/domain/repositories/recipients_repository.dart';
 import '../../features/send/domain/services/bank_finder.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
+import '../google/google_sign_in_gateway.dart';
 import '../network/api_client.dart';
 import '../network/session_store.dart';
 import '../passkey/passkey_ceremony.dart';
@@ -125,7 +126,8 @@ void configureDependencies({
     ..registerFactory(() => SignInCubit(getIt()))
     ..registerLazySingleton<PasskeyCeremony>(DevicePasskeyCeremony.new)
     ..registerLazySingleton<PasskeyMemory>(SecurePasskeyMemory.new)
-    ..registerFactory(() => WelcomeCubit(auth: getIt(), passkeys: getIt(), memory: getIt()))
+    ..registerLazySingleton<GoogleSignInGateway>(DeviceGoogleSignIn.new)
+    ..registerFactory(() => WelcomeCubit(auth: getIt(), passkeys: getIt(), memory: getIt(), google: getIt()))
     ..registerLazySingleton(() => NamesRemoteDataSource(getIt()))
     ..registerLazySingleton<NamesRepository>(() => NamesRepositoryImpl(getIt()))
     ..registerFactory(() => ClaimNameCubit(getIt()))

@@ -7,6 +7,8 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/fliq_icon.dart';
+import '../../../../core/widgets/glass_surface.dart';
+import '../../../../core/widgets/google_mark.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../bloc/session_cubit.dart';
 import '../bloc/welcome_cubit.dart';
@@ -72,7 +74,17 @@ class WelcomeScreen extends StatelessWidget {
                       style: TextStyle(fontSize: 16, height: 1.45, color: context.colors.textSecondary),
                     ),
                     const SizedBox(height: 34),
-                    _PasskeyButton(isWorking: state.isWorking, onTap: context.read<WelcomeCubit>().continueWithPasskey),
+                    _PasskeyButton(
+                      isWorking: state.working == SignInMethod.passkey,
+                      enabled: !state.isWorking,
+                      onTap: context.read<WelcomeCubit>().continueWithPasskey,
+                    ),
+                    const SizedBox(height: 12),
+                    _GoogleButton(
+                      isWorking: state.working == SignInMethod.google,
+                      enabled: !state.isWorking,
+                      onTap: context.read<WelcomeCubit>().continueWithGoogle,
+                    ),
                     Container(
                       constraints: const BoxConstraints(minHeight: 36),
                       width: double.infinity,
@@ -145,9 +157,10 @@ class _Backdrop extends StatelessWidget {
 }
 
 class _PasskeyButton extends StatelessWidget {
-  const _PasskeyButton({required this.isWorking, required this.onTap});
+  const _PasskeyButton({required this.isWorking, required this.enabled, required this.onTap});
 
   final bool isWorking;
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
@@ -155,7 +168,7 @@ class _PasskeyButton extends StatelessWidget {
     const ink = Color(0xFF0B0B14);
     return Pressable(
       scale: 0.97,
-      onTap: isWorking ? null : onTap,
+      onTap: enabled ? onTap : null,
       child: Container(
         height: 58,
         width: double.infinity,
@@ -174,6 +187,50 @@ class _PasskeyButton extends StatelessWidget {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: ink),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The passkey button's quieter twin: clear glass with an outline, so the passkey stays the first choice.
+class _GoogleButton extends StatelessWidget {
+  const _GoogleButton({required this.isWorking, required this.enabled, required this.onTap});
+
+  final bool isWorking;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Pressable(
+      scale: 0.97,
+      onTap: enabled ? onTap : null,
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(29),
+        tint: c.clearGlass,
+        outline: c.wash(0.35),
+        highlight: 0.3,
+        child: SizedBox(
+          height: 58,
+          width: double.infinity,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isWorking)
+                  SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.textPrimary))
+                else
+                  const GoogleMark(size: 22),
+                const SizedBox(width: 12),
+                Text(
+                  'Continue with Google',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: c.textPrimary),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
