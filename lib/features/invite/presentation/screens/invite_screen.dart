@@ -132,6 +132,19 @@ class _Hero extends StatelessWidget {
               width: 72 * 2 - 14,
               child: Stack(
                 children: [
+                  // As on the iPhone, the dashed circle sits over the edge of the photo.
+                  Positioned(
+                    left: 0,
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      foregroundDecoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.canvas, width: 3),
+                      ),
+                      child: PersonAvatar(name: name, photoUrl: photoUrl, size: 72),
+                    ),
+                  ),
                   Positioned(
                     right: 0,
                     child: Container(
@@ -142,16 +155,6 @@ class _Hero extends StatelessWidget {
                         painter: _DashedRing(c.textTertiary),
                         child: Center(child: FliqIcon('plus', size: 24, color: c.textSecondary)),
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: c.canvas, width: 3),
-                      ),
-                      child: PersonAvatar(name: name, photoUrl: photoUrl, size: 72),
                     ),
                   ),
                 ],
