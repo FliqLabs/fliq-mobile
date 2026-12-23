@@ -49,6 +49,7 @@ import '../../features/home/domain/repositories/dollar_account_repository.dart';
 import '../../features/home/domain/repositories/rates_repository.dart';
 import '../../features/home/presentation/cubit/dollar_account_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/home/presentation/cubit/recipients_cubit.dart';
 import '../../features/invite/data/datasources/referral_remote_data_source.dart';
 import '../../features/invite/data/repositories/referral_repository_impl.dart';
 import '../../features/invite/domain/repositories/referral_repository.dart';
@@ -174,7 +175,7 @@ void configureDependencies({
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
     ..registerLazySingleton(() => RatesRemoteDataSource(getIt()))
     ..registerLazySingleton<RatesRepository>(() => RatesRepositoryImpl(getIt()))
-    ..registerFactory(() => HomeCubit(getIt(), rates: getIt()))
+    ..registerFactory(() => HomeCubit(getIt(), rates: getIt(), preferences: SecureHomePreferences()))
     ..registerLazySingleton(() => ActivityRemoteDataSource(getIt()))
     ..registerLazySingleton<ActivityCache>(() => activityCache ?? SecureActivityCache())
     ..registerLazySingleton<ActivityRepository>(() => ActivityRepositoryImpl(getIt(), getIt()))
@@ -200,6 +201,7 @@ void configureDependencies({
     ..registerFactory(() => SettingsCubit(recipients: getIt(), finder: getIt()))
     ..registerFactory(() => OwnAccountCubit(recipients: getIt(), finder: getIt()))
     ..registerFactory(() => SendCubit(recipients: getIt(), people: getIt(), finder: getIt()))
+    ..registerFactory(() => RecipientsCubit(recipients: getIt(), people: getIt()))
     ..registerLazySingleton(() => DollarSendRemoteDataSource(getIt()))
     ..registerLazySingleton<DollarSendRepository>(() => DollarSendRepositoryImpl(getIt()))
     ..registerLazySingleton<PasskeyStamper>(DevicePasskeyStamper.new)

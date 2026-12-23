@@ -2,6 +2,7 @@ import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/features/activity/domain/entities/activity_item.dart';
 import 'package:fliq/features/home/domain/entities/month_summary.dart';
 import 'package:fliq/features/home/presentation/widgets/home_cards.dart';
+import 'package:fliq/features/invite/domain/entities/referral.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,6 +54,26 @@ void main() {
 
     test('the Plus card names the price and what it buys', () {
       expect(HomeCards.plusWords(freePlan()), ('Get fliq Plus', r'50 covered sends and 2× points for $9.99'));
+    });
+
+    test('Invite while referrals are on with a link, between Earn and Plus', () {
+      final on = ReferralOverview.fromJson(const {
+        'enabled': true,
+        'link': 'https://fliq.cash/i/ada',
+        'inviter_points': 100,
+      });
+      expect(HomeCards.cardsFor(history: history, earn: sampleOverview(), plan: freePlan(), referrals: on), [
+        HomeCard.cashOut,
+        HomeCard.earn,
+        HomeCard.invite,
+        HomeCard.plus,
+        HomeCard.month,
+      ]);
+      final off = ReferralOverview.fromJson(const {'enabled': false, 'link': 'https://fliq.cash/i/ada'});
+      expect(HomeCards.cardsFor(history: const [], referrals: off), [HomeCard.cashOut]);
+      final noLink = ReferralOverview.fromJson(const {'enabled': true});
+      expect(HomeCards.cardsFor(history: const [], referrals: noLink), [HomeCard.cashOut]);
+      expect(HomeCards.inviteWords(on), ('Earn 100 points per friend', 'Share your link, you both get points'));
     });
 
     test('Earn only once it is open to the account', () {

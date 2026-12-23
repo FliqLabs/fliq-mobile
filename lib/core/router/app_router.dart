@@ -18,6 +18,7 @@ import '../../features/cash_out/presentation/screens/new_account_screen.dart';
 import '../../features/devices/presentation/cubit/devices_cubit.dart';
 import '../../features/earn/presentation/cubit/earn_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/home/presentation/cubit/recipients_cubit.dart';
 import '../../features/invite/presentation/cubit/invite_cubit.dart';
 import '../../features/invite/presentation/screens/invite_screen.dart';
 import '../../features/limits/presentation/cubit/daily_limit_cubit.dart';
@@ -115,6 +116,8 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
           BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh()),
           BlocProvider(create: (_) => getIt<EarnCubit>()..load()),
           BlocProvider.value(value: getIt<PlanCubit>()..load()),
+          BlocProvider(create: (_) => getIt<RecipientsCubit>()),
+          BlocProvider(create: (_) => getIt<InviteCubit>()..load()),
         ],
         child: const RootScreen(),
       ),

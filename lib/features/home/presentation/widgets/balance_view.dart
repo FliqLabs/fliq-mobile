@@ -12,7 +12,7 @@ import '../../domain/entities/home_rate.dart';
 import '../cubit/home_cubit.dart';
 
 class BalanceView extends StatefulWidget {
-  const BalanceView({super.key, required this.state, required this.onToggleHidden, this.dwell = walk});
+  const BalanceView({super.key, required this.state, required this.onToggleHidden, this.onShow, this.dwell = walk});
 
   static const hidden = '••••';
 
@@ -21,6 +21,9 @@ class BalanceView extends StatefulWidget {
 
   final HomeState state;
   final VoidCallback onToggleHidden;
+
+  /// Picks the currency the balance is shown in. The iPhone's "Show balance in" menu.
+  final ValueChanged<DisplayCurrency>? onShow;
   final Duration dwell;
 
   @override
@@ -43,9 +46,9 @@ class _BalanceViewState extends State<BalanceView> {
     _keepWalking();
   }
 
-  /// The pill walks only when there is more than one corridor to show.
+  /// The pill walks only while dollars are shown and there is more than one corridor to show.
   void _keepWalking() {
-    final many = widget.state.pillRates.length > 1;
+    final many = widget.state.localRate == null && widget.state.pillRates.length > 1;
     if (many && _walk == null) {
       _walk = Timer.periodic(widget.dwell, (_) => setState(() => _pillIndex++));
     } else if (!many && _walk != null) {
@@ -60,8 +63,9 @@ class _BalanceViewState extends State<BalanceView> {
     super.dispose();
   }
 
-  /// The corridor the pill quotes now.
+  /// The corridor the pill quotes now: the currency on screen, or each corridor in turn while dollars are shown.
   HomeRate? get _pillRate {
+    if (widget.state.localRate case final local?) return local;
     final rates = widget.state.pillRates;
     return rates.isEmpty ? null : rates[_pillIndex % rates.length];
   }
@@ -71,7 +75,13 @@ class _BalanceViewState extends State<BalanceView> {
     final state = widget.state;
     final balance = state.balance;
     final rate = _pillRate;
-    final amount = balance == null ? '0.00' : Money.dollars(balance.usd).substring(1);
+    final local = state.localBalance;
+    final symbol = local == null ? r'$' : state.shown.symbol;
+    final amount = local != null
+        ? Money.grouped(local)
+        : balance == null
+        ? '0.00'
+        : Money.dollars(balance.usd).substring(1);
     return Column(
       children: [
         Pressable(
@@ -90,30 +100,55 @@ class _BalanceViewState extends State<BalanceView> {
           ),
         ),
         const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '\$',
-                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w300, color: context.colors.textSecondary),
-              ),
-              const SizedBox(width: 2),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    state.hidesBalance ? BalanceView.hidden : amount,
-                    maxLines: 1,
-                    style: AppType.hero(context)
-                        .copyWith(color: balance == null ? context.colors.textDisabled : context.colors.textPrimary),
-                  ),
+        Semantics(
+          button: true,
+          label: state.hidesBalance ? 'Balance hidden' : '$symbol$amount',
+          hint: 'Change the currency',
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onShow == null ? null : () => _pick(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      symbol,
+                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w300, color: context.colors.textSecondary),
+                    ),
+                    const SizedBox(width: 2),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text.rich(
+                          TextSpan(
+                            text: state.hidesBalance ? BalanceView.hidden : amount,
+                            children: [
+                              // The chevron sits on the figures' baseline, as the iPhone's firstTextBaseline does.
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.baseline,
+                                baseline: TextBaseline.alphabetic,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: FliqIcon('chevron.down', size: 14, color: context.colors.textTertiary),
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          style: AppType.hero(
+                            context,
+                          ).copyWith(color: balance == null ? context.colors.textDisabled : context.colors.textPrimary),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -143,7 +178,10 @@ class _BalanceViewState extends State<BalanceView> {
                   TextSpan(
                     style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
                     children: [
-                      if (balance != null && balance.hasMoneyOnTheWay && !state.hidesBalance) ...[
+                      if (balance != null && state.localRate != null && !state.hidesBalance) ...[
+                        TextSpan(text: Money.dollars(balance.usd), style: _value(context)),
+                        const TextSpan(text: ' · '),
+                      ] else if (balance != null && balance.hasMoneyOnTheWay && !state.hidesBalance) ...[
                         TextSpan(text: Money.dollars(balance.onTheWayUsd), style: _value(context)),
                         const TextSpan(text: ' on the way · '),
                       ],
@@ -158,6 +196,42 @@ class _BalanceViewState extends State<BalanceView> {
           ),
       ],
     );
+  }
+
+  /// "Show balance in": dollars, or a local currency at the live payout rate.
+  Future<void> _pick(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final center = box.localToGlobal(box.size.center(Offset.zero), ancestor: overlay);
+    final c = context.colors;
+    final picked = await showMenu<DisplayCurrency>(
+      context: context,
+      color: c.surfaceRaised,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      position: RelativeRect.fromLTRB(center.dx - 120, center.dy + 40, center.dx - 120, 0),
+      items: [
+        for (final currency in DisplayCurrency.values)
+          PopupMenuItem(
+            value: currency,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: currency == widget.state.shown ? FliqIcon('checkmark', size: 16, color: c.textPrimary) : null,
+                ),
+                Flexible(
+                  child: Text(
+                    '${currency.title} (${currency.symbol})',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, color: c.textPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (picked != null) widget.onShow?.call(picked);
   }
 
   static TextStyle _value(BuildContext context) =>
