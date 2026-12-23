@@ -167,6 +167,47 @@ void main() {
     expect(pay.state.error, 'Nothing was sent.');
     verifyNever(() => sends.approve(any(), any()));
   });
+
+  test('the chat sends straight away and clears the amount for the next one', () async {
+    when(() => sends.draft(payee, '5.00')).thenAnswer((_) async => const Ok(draft));
+    when(() => stamper.stamp(approval)).thenAnswer((_) async => 'stamp');
+    when(() => sends.approve('sos_1', const PasskeyProof('stamp')))
+        .thenAnswer((_) async => const Ok(DollarSendState.sending));
+    final pay = cubit();
+    addTearDown(pay.close);
+    await pay.loadBalance();
+    pay.amountChanged('5');
+
+    expect(await pay.send(), isTrue);
+    expect(pay.state.amount, isEmpty);
+    expect(pay.state.stage, PayStage.entering);
+    expect(pay.state.availableCents, 500);
+    expect(pay.state.error, isNull);
+  });
+
+  test('a cancelled passkey in the chat keeps the amount and says nothing', () async {
+    when(() => sends.draft(payee, '5.00')).thenAnswer((_) async => const Ok(draft));
+    when(() => stamper.stamp(any())).thenThrow(const PasskeyCancelled());
+    final pay = cubit();
+    addTearDown(pay.close);
+    pay.amountChanged('5');
+
+    expect(await pay.send(), isFalse);
+    expect(pay.state.amount, '5');
+    expect(pay.state.error, isNull);
+    verifyNever(() => sends.approve(any(), any()));
+  });
+
+  test('a short balance in the chat says so', () async {
+    when(() => sends.draft(payee, '5.00'))
+        .thenAnswer((_) async => const Err(ServerFailure('Not enough', status: 409, code: 'insufficient_balance')));
+    final pay = cubit();
+    addTearDown(pay.close);
+    pay.amountChanged('5');
+
+    expect(await pay.send(), isFalse);
+    expect(pay.state.error, "Your balance doesn't have enough for this.");
+  });
 }
 
 final class _DeviceSigner implements SendSigner {

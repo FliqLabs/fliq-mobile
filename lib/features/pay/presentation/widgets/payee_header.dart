@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/format/names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_type.dart';
+import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import '../../domain/entities/payee.dart';
@@ -21,6 +22,13 @@ class PayeeMark extends StatelessWidget {
       size: size,
     ),
     BankPayee(:final bankName, :final logoKey) => InstitutionLogo(name: bankName, logoKey: logoKey, size: size),
+    WalletPayee() => Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+      child: FliqIcon('wallet.bifold', size: size * 0.42, color: context.colors.textPrimary),
+    ),
   };
 }
 

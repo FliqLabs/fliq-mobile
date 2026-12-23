@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/format/names.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../cash_out/domain/entities/payout_country.dart';
 import '../../../send/domain/entities/saved_bank.dart';
 
+/// One account on Your accounts: its first letter, the name the bank gave, the bank and the last four digits.
 class AccountCard extends StatelessWidget {
-  const AccountCard({super.key, required this.bank, required this.onTap, this.badge});
+  const AccountCard({super.key, required this.bank, this.onHold, this.badge});
 
   final SavedBank bank;
-  final VoidCallback onTap;
+  final VoidCallback? onHold;
   final String? badge;
 
   @override
@@ -18,15 +18,23 @@ class AccountCard extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Pressable(
       scale: 0.98,
-      onTap: onTap,
-      onLongPress: onTap,
+      onLongPress: onHold,
       child: Container(
         height: 66,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(14)),
         child: Row(
           children: [
-            InstitutionLogo(name: bank.bankName, logoKey: bank.logoKey, size: 38),
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: context.colors.surfaceRaised, shape: BoxShape.circle),
+              child: Text(
+                bank.accountName.isEmpty ? '' : bank.accountName[0],
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.colors.textPrimary),
+              ),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -34,14 +42,16 @@ class AccountCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    Names.titleCase(bank.accountName),
+                    bank.accountName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: context.colors.textPrimary),
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${bank.bankName} ···${bank.last4} · Nigeria',
+                    '${bank.bankName} ···${bank.last4} · ${PayoutCountry.of(bank.country).name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
                   ),
                 ],

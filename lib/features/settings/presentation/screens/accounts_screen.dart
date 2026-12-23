@@ -1,20 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/format/names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/fliq_screen.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/grouped.dart';
-import '../../../../core/widgets/institution_logo.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/sheet_row.dart';
 import '../../../send/domain/entities/saved_bank.dart';
 import '../cubit/settings_cubit.dart';
 import '../widgets/account_card.dart';
-import '../widgets/add_account_field.dart';
+import 'add_account_screen.dart';
 
+/// Your own bank account and the ones you saved, as the iPhone's AccountsView. Press and hold a saved one to make it
+/// yours or remove it.
 class AccountsScreen extends StatelessWidget {
   const AccountsScreen({super.key});
 
@@ -39,12 +41,18 @@ class AccountsScreen extends StatelessWidget {
               children: [
                 const SectionLabel('Yours'),
                 if (state.ownBank case final own?)
-                  AccountCard(bank: own, badge: 'Default', onTap: () => _options(context, own))
+                  AccountCard(bank: own, badge: 'Default')
                 else
-                  const _Note('Add your own account so cashing out is one tap. Tap a saved one to make it yours.'),
+                  _Note(
+                    state.otherBanks.isEmpty
+                        ? 'Add your own account so cashing out is one tap.'
+                        : 'Add your own account, or press and hold a saved one and pick This is my account.',
+                  ),
                 const SectionLabel('Saved'),
-                if (state.otherBanks.isEmpty) const _Note('Accounts you pay show up here.'),
-                for (final bank in state.otherBanks) AccountCard(bank: bank, onTap: () => _options(context, bank)),
+                if (state.otherBanks.isEmpty)
+                  const _Note('Accounts you pay with "Save this account" on show up here.')
+                else
+                  for (final bank in state.otherBanks) AccountCard(bank: bank, onHold: () => _options(context, bank)),
                 if (state.error case final error?)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -56,7 +64,7 @@ class AccountsScreen extends StatelessWidget {
               right: 16,
               bottom: 12,
               child: Pressable(
-                onTap: () => _add(context),
+                onTap: () => unawaited(_add(context)),
                 child: Container(
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -85,99 +93,47 @@ class AccountsScreen extends StatelessWidget {
     );
   }
 
-  void _add(BuildContext context) {
+  /// Saving an account is not a payment: confirm it with the bank, keep it, and come back to the list.
+  Future<void> _add(BuildContext context) async {
     final cubit = context.read<SettingsCubit>();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => BlocProvider.value(
-        value: cubit,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.viewInsetsOf(sheet).bottom + 24),
-          child: BlocConsumer<SettingsCubit, SettingsState>(
-            listenWhen: (before, now) => before.isSaving && !now.isSaving && now.error == null,
-            listener: (_, _) => Navigator.of(sheet).pop(),
-            builder: (_, state) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Add a bank account', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Text(
-                  'Type the account number. We find the bank.',
-                  style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
-                ),
-                const SizedBox(height: 10),
-                AddAccountField(state: state),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    final saved = await AddAccountScreen.open(context);
+    if (saved != null) await cubit.added(saved);
   }
 
   void _options(BuildContext context, SavedBank bank) {
     final cubit = context.read<SettingsCubit>();
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: context.colors.sheet,
       builder: (sheet) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  InstitutionLogo(name: bank.bankName, logoKey: bank.logoKey, size: 44),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          Names.titleCase(bank.accountName),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          '${bank.bankName} ···${bank.last4}',
-                          style: TextStyle(fontSize: 15, color: context.colors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Glass(
-                radius: 24,
-                child: Column(
-                  children: [
-                    if (!bank.isOwn) ...[
-                      SheetRow(
-                        title: 'This is my account',
-                        detail: 'Shown first, and used for refunds',
-                        mark: FliqIcon('person', size: 24, color: context.colors.textPrimary),
-                        onTap: () {
-                          Navigator.of(sheet).pop();
-                          cubit.makeOwn(bank);
-                        },
-                      ),
-                      const SheetDivider(),
-                    ],
-                    SheetRow(
-                      title: 'Remove',
-                      detail: 'You can add it again any time',
-                      mark: FliqIcon('trash', size: 24, color: context.colors.danger),
-                      onTap: () {
-                        Navigator.of(sheet).pop();
-                        cubit.remove(bank);
-                      },
-                    ),
-                  ],
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Glass(
+            radius: 24,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SheetRow(
+                  title: 'This is my account',
+                  detail: 'Shown first, and used for refunds',
+                  mark: FliqIcon('person.crop.circle', size: 24, color: context.colors.textPrimary),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    unawaited(cubit.makeOwn(bank));
+                  },
                 ),
-              ),
-            ],
+                const SheetDivider(),
+                SheetRow(
+                  title: 'Remove',
+                  detail: 'You can add it again any time',
+                  mark: FliqIcon('trash', size: 24, color: context.colors.danger),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    unawaited(cubit.remove(bank));
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

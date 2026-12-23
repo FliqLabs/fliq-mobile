@@ -12,9 +12,7 @@ import '../../features/auth/presentation/bloc/welcome_cubit.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/cash_out/presentation/cubit/cash_out_cubit.dart';
-import '../../features/cash_out/presentation/cubit/new_account_cubit.dart';
 import '../../features/cash_out/presentation/screens/cash_out_screen.dart';
-import '../../features/cash_out/presentation/screens/new_account_screen.dart';
 import '../../features/devices/presentation/cubit/devices_cubit.dart';
 import '../../features/earn/presentation/cubit/earn_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
@@ -42,6 +40,7 @@ import '../../features/request/presentation/screens/request_screen.dart';
 import '../../features/request/presentation/screens/requests_screen.dart';
 import '../../features/root/presentation/screens/root_screen.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
+import '../../features/send/presentation/screens/new_recipient_screens.dart';
 import '../../features/send/presentation/screens/send_screen.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
@@ -180,15 +179,15 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
         child: const CashOutScreen(),
       ),
     ),
-    GoRoute(
-      path: Routes.newAccount,
-      builder: (_, _) => BlocProvider(create: (_) => getIt<NewAccountCubit>()..load(), child: const NewAccountScreen()),
-    ),
+    GoRoute(path: Routes.newAccount, builder: (_, _) => const RecipientCurrencyScreen()),
     GoRoute(
       path: Routes.person,
       redirect: (_, state) => state.extra is PersonPayee ? null : Routes.send,
-      builder: (_, state) => BlocProvider(
-        create: (_) => getIt<ActivityCubit>()..refresh(),
+      builder: (_, state) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh()),
+          BlocProvider(create: (_) => getIt<PayCubit>(param1: state.extra! as PersonPayee)..loadBalance()),
+        ],
         child: PersonScreen(person: state.extra! as PersonPayee),
       ),
     ),
@@ -212,14 +211,14 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
           SignedIn(:final user) => user?.fliqName,
           _ => null,
         };
+        final person = PersonPayee(handle: link.name);
         return MultiBlocProvider(
           providers: [
-            BlocProvider(
-              create: (_) => getIt<PayCubit>(param1: PersonPayee(handle: link.name))..loadBalance(),
-            ),
+            BlocProvider(create: (_) => getIt<PayCubit>(param1: person)..loadBalance()),
             BlocProvider(create: (_) => getIt<PayLinkCubit>()..open(link, me: me)),
+            BlocProvider(create: (_) => getIt<ActivityCubit>()..refresh()),
           ],
-          child: const PayLinkScreen(),
+          child: PayLinkScreen(person: person),
         );
       },
     ),

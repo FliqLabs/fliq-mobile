@@ -55,7 +55,7 @@ void main() {
 
     expect(find.byType(BankRow), findsNWidgets(3));
     expect(find.byType(SavedStrip), findsNothing);
-    expect(find.text('New bank account'), findsOneWidget);
+    expect(find.text('Send to a new bank account'), findsOneWidget);
   });
 
   testWidgets('past three they become a sideways row of chips with New at the end', (tester) async {
@@ -72,7 +72,7 @@ void main() {
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('Oyeyipo'), findsOneWidget);
     expect(find.text('New'), findsWidgets);
-    expect(find.text('New bank account'), findsNothing);
+    expect(find.text('Send to a new bank account'), findsNothing);
     final strip = find.descendant(of: find.byType(SavedStrip), matching: find.byType(ListView));
     expect(tester.widget<ListView>(strip).scrollDirection, Axis.horizontal);
   });

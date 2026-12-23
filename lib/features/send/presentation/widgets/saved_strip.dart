@@ -43,22 +43,57 @@ class SavedStrip extends StatelessWidget {
               onTap: () => onPick(bank),
               onLongPress: onHold == null || bank.isOwn ? null : () => onHold!(bank),
             ),
-          SavedChip(
-            label: 'New',
-            mark: Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              child: CustomPaint(
-                painter: _DashedRing(context.colors.hairline),
-                child: Center(child: FliqIcon('plus', size: 22, color: context.colors.textSecondary)),
-              ),
-            ),
-            onTap: onNew,
-          ),
+          NewChip(onTap: onNew),
         ],
       ),
     ),
+  );
+}
+
+/// Any saved things as a sideways row of chips, ending in New.
+class ChipStrip extends StatelessWidget {
+  const ChipStrip({super.key, required this.chips, required this.onNew});
+
+  final List<Widget> chips;
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 4),
+    child: SizedBox(
+      height: 84,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        children: [
+          ...chips,
+          NewChip(onTap: onNew),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The dashed New chip at the end of a strip.
+class NewChip extends StatelessWidget {
+  const NewChip({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SavedChip(
+    label: 'New',
+    mark: Container(
+      width: 56,
+      height: 56,
+      alignment: Alignment.center,
+      child: CustomPaint(
+        painter: _DashedRing(context.colors.hairline),
+        child: Center(child: FliqIcon('plus', size: 22, color: context.colors.textSecondary)),
+      ),
+    ),
+    onTap: onTap,
   );
 }
 

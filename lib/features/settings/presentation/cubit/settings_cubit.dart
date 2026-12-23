@@ -85,6 +85,13 @@ final class SettingsCubit extends Cubit<SettingsState> {
     if (removed case Err(:final failure)) emit(state.copyWith(banks: before, error: failure.message));
   }
 
+  /// An account just added on Add account. With no account of your own yet, the first one saved becomes yours.
+  Future<void> added(SavedBank bank) async {
+    final isFirst = state.ownBank == null;
+    emit(state.copyWith(banks: [...state.banks.where((saved) => saved.recipientId != bank.recipientId), bank]));
+    if (isFirst) await makeOwn(bank);
+  }
+
   Future<void> numberChanged(String text) async {
     final number = text.replaceAll(RegExp(r'\D'), '');
     emit(state.copyWith(number: number, search: AccountSearch.idle, found: () => null));

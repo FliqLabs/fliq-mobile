@@ -52,3 +52,23 @@ final class BankPayee extends Payee {
   @override
   List<Object?> get props => [recipientId, accountName, bankName, last4, logoKey, country];
 }
+
+/// A wallet on any network fliq reaches, sent to from the dollar balance.
+final class WalletPayee extends Payee {
+  const WalletPayee({required this.address, required this.chain, this.label});
+
+  final String address;
+
+  /// The network, as `GET /sends/networks` names it.
+  final String chain;
+  final String? label;
+
+  @override
+  String get name => label ?? address;
+
+  @override
+  String get detail => address;
+
+  @override
+  List<Object?> get props => [address, chain, label];
+}

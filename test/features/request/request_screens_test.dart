@@ -3,6 +3,9 @@ import 'package:fliq/core/error/result.dart';
 import 'package:fliq/core/passkey/passkey_stamper.dart';
 import 'package:fliq/core/passkey/send_signer.dart';
 import 'package:fliq/core/theme/app_theme.dart';
+import 'package:fliq/features/activity/domain/entities/activity_item.dart';
+import 'package:fliq/features/activity/domain/repositories/activity_repository.dart';
+import 'package:fliq/features/activity/presentation/cubit/activity_cubit.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/pay/domain/entities/payee.dart';
@@ -30,6 +33,17 @@ class _Sends extends Mock implements DollarSendRepository {}
 class _Balances extends Mock implements BalanceRepository {}
 
 class _Stamper extends Mock implements PasskeyStamper {}
+
+class _Activity implements ActivityRepository {
+  @override
+  Future<Result<ActivityPage>> page({String? cursor, int limit = 25}) async => const Ok(ActivityPage(items: []));
+  @override
+  ActivityPage? get last => null;
+  @override
+  Future<ActivityPage?> remembered() async => null;
+  @override
+  Future<void> forget() async {}
+}
 
 void main() {
   late _Requests requests;
@@ -174,7 +188,7 @@ void main() {
       return PayCubit(payee: person, sends: _Sends(), balances: balances, signer: PasskeySendSigner(_Stamper()));
     }
 
-    testWidgets('opens Pay on the person and fills in the amount', (tester) async {
+    testWidgets('opens the chat with the person and fills in the amount', (tester) async {
       when(() => requests.public(any())).thenAnswer(
         (_) async => const Ok(PublicRequest(nearAccount: 'ada.fliq.near', amount: '12.5', note: '', state: 'open')),
       );
@@ -182,11 +196,14 @@ void main() {
       final link = PayLinkCubit(requests);
       addTearDown(payCubit.close);
       addTearDown(link.close);
-      await show(tester, const PayLinkScreen(), [
+      final activity = ActivityCubit(_Activity());
+      addTearDown(activity.close);
+      await show(tester, const PayLinkScreen(person: person), [
         BlocProvider<PayCubit>.value(value: payCubit),
         BlocProvider<PayLinkCubit>.value(value: link),
+        BlocProvider<ActivityCubit>.value(value: activity),
       ]);
-      expect(find.text('Send'), findsOneWidget);
+      expect(find.text('@ada'), findsWidgets);
 
       await link.open(
         const PayLink(name: 'ada', code: 'ab12'),
@@ -194,6 +211,7 @@ void main() {
       );
       await tester.pump();
       expect(payCubit.state.amount, '12.50');
+      expect(find.widgetWithText(TextField, '12.50'), findsOneWidget);
     });
 
     testWidgets('a paid request says so', (tester) async {
@@ -204,9 +222,12 @@ void main() {
       final link = PayLinkCubit(requests);
       addTearDown(payCubit.close);
       addTearDown(link.close);
-      await show(tester, const PayLinkScreen(), [
+      final activity = ActivityCubit(_Activity());
+      addTearDown(activity.close);
+      await show(tester, const PayLinkScreen(person: person), [
         BlocProvider<PayCubit>.value(value: payCubit),
         BlocProvider<PayLinkCubit>.value(value: link),
+        BlocProvider<ActivityCubit>.value(value: activity),
       ]);
       await link.open(const PayLink(name: 'ada', code: 'ab12'));
       await tester.pumpAndSettle();
