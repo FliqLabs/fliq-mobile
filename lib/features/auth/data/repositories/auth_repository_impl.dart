@@ -24,7 +24,8 @@ final class AuthRepositoryImpl implements AuthRepository {
   Future<Result<User>> verifyLink(String token) => guard(() => _remote.verifyLink(token));
 
   @override
-  Future<Result<User>> signInWithGoogle(String idToken) => guard(() => _remote.signInWithGoogle(idToken));
+  Future<Result<User>> signInWithGoogle(String idToken, {required String publicKey}) =>
+      guard(() => _remote.signInWithGoogle(idToken, publicKey: publicKey));
 
   @override
   Future<Result<PasskeyChallenge>> passkeyChallenge(PasskeyPurpose purpose) =>

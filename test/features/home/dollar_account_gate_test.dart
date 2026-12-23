@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
@@ -229,6 +231,24 @@ void main() {
       expect(tester.widget<ExcludeSemantics>(gateBlind).excluding, isTrue);
       // The back button does not close it.
       expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isFalse);
+    });
+
+    testWidgets('while the first wallet check is in flight, Home shows and the gate never flashes', (tester) async {
+      // A Google account's dollar account is made at sign-in, so the answer is 200; the gate must not show before it.
+      final answer = Completer<Result<MoneyWallet>>();
+      when(wallets.wallet).thenAnswer((_) => answer.future);
+      final (_, cubit) = await show(tester, session: const SignedIn(user));
+      await tester.pump();
+
+      expect(cubit.state.account, DollarAccount.unknown);
+      expect(cubit.state.needsSetUp, isFalse);
+      expect(find.text(DollarAccountGateScreen.title), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      expect(tester.widget<IgnorePointer>(gateShield).ignoring, isFalse);
+
+      answer.complete(const Ok(_wallet));
+      await tester.pumpAndSettle();
+      expect(find.text(DollarAccountGateScreen.title), findsNothing);
     });
 
     testWidgets('an account with its dollar wallet goes straight to Home', (tester) async {
