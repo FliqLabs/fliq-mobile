@@ -20,8 +20,13 @@ final class AuthRemoteDataSource {
     return UserModel.fromJson(session['user'] as Json);
   }
 
-  Future<User> signInWithGoogle(String idToken) async {
-    final session = await _api.post('/auth/google', body: {'id_token': idToken}, auth: false);
+  /// [publicKey] is this phone's key, which the ID token's nonce names; the API makes the dollar account guarded by it.
+  Future<User> signInWithGoogle(String idToken, {required String publicKey}) async {
+    final session = await _api.post(
+      '/auth/google',
+      body: {'id_token': idToken, 'public_key': publicKey},
+      auth: false,
+    );
     await _api.startSession(session);
     return UserModel.fromJson(session['user'] as Json);
   }

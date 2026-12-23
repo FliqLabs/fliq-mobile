@@ -17,8 +17,9 @@ abstract interface class GoogleSignInGateway {
   bool get isConfigured;
 
   /// Shows Google's account picker and returns the ID token for the chosen account, or null when the person closed
-  /// the picker. Throws [GoogleSignInFailed] for anything else.
-  Future<String?> idToken();
+  /// the picker. The token carries [nonce], which binds it to this phone's key. Throws [GoogleSignInFailed] for
+  /// anything else.
+  Future<String?> idToken({required String nonce});
 }
 
 final class DeviceGoogleSignIn implements GoogleSignInGateway {
@@ -26,16 +27,23 @@ final class DeviceGoogleSignIn implements GoogleSignInGateway {
 
   final String serverClientId;
   Future<void>? _ready;
+  String? _readyNonce;
 
   @override
   bool get isConfigured => serverClientId.isNotEmpty;
 
   @override
-  Future<String?> idToken() async {
+  Future<String?> idToken({required String nonce}) async {
+    // The nonce goes in at initialise time, so a different one (a new key) starts over.
+    if (_readyNonce != nonce) {
+      _ready = null;
+      _readyNonce = nonce;
+    }
     try {
-      await (_ready ??= GoogleSignIn.instance.initialize(serverClientId: serverClientId));
+      await (_ready ??= GoogleSignIn.instance.initialize(serverClientId: serverClientId, nonce: nonce));
     } catch (error) {
       _ready = null;
+      _readyNonce = null;
       throw GoogleSignInFailed('initialize: $error');
     }
     try {

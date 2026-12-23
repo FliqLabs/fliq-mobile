@@ -35,7 +35,7 @@ class _Auth implements AuthRepository {
   @override
   Future<Result<User>> verifyLink(String token) => throw UnimplementedError();
   @override
-  Future<Result<User>> signInWithGoogle(String idToken) => throw UnimplementedError();
+  Future<Result<User>> signInWithGoogle(String idToken, {required String publicKey}) => throw UnimplementedError();
   @override
   Future<Result<PasskeyChallenge>> passkeyChallenge(PasskeyPurpose purpose) => throw UnimplementedError();
   @override

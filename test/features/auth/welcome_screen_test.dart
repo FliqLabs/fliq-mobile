@@ -1,3 +1,4 @@
+import 'package:fliq/core/google/google_account_memory.dart';
 import 'package:fliq/core/google/google_sign_in_gateway.dart';
 import 'package:fliq/core/passkey/passkey_ceremony.dart';
 import 'package:fliq/core/passkey/passkey_memory.dart';
@@ -9,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../core/google/google_fakes.dart';
 
 class _Auth extends Mock implements AuthRepository {}
 
@@ -25,7 +28,14 @@ void main() {
   });
 
   Widget app() => BlocProvider(
-    create: (_) => WelcomeCubit(auth: _Auth(), passkeys: _Passkeys(), memory: MemoryPasskeyMemory(), google: google),
+    create: (_) => WelcomeCubit(
+      auth: _Auth(),
+      passkeys: _Passkeys(),
+      memory: MemoryPasskeyMemory(),
+      google: google,
+      googleKey: FakeGoogleAccountKey(),
+      googleMemory: MemoryGoogleAccountMemory(),
+    ),
     child: const MaterialApp(home: WelcomeScreen(playsVideo: false)),
   );
 
@@ -49,6 +59,6 @@ void main() {
     await tester.pump();
 
     expect(find.text(WelcomeCubit.googleNotSetUp), findsOneWidget);
-    verifyNever(google.idToken);
+    verifyNever(() => google.idToken(nonce: any(named: 'nonce')));
   });
 }

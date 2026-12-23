@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/google/google_account_key.dart';
+import '../../../../core/google/google_account_memory.dart';
 import '../../../../core/google/google_sign_in_gateway.dart';
 import '../../../../core/passkey/passkey_ceremony.dart';
 import '../../../../core/passkey/passkey_memory.dart';
@@ -28,8 +30,14 @@ final class WelcomeState extends Equatable {
 }
 
 final class WelcomeCubit extends Cubit<WelcomeState> {
-  WelcomeCubit({required this._auth, required this._passkeys, required this._memory, required this._google})
-    : super(const WelcomeState());
+  WelcomeCubit({
+    required this._auth,
+    required this._passkeys,
+    required this._memory,
+    required this._google,
+    required this._googleKey,
+    required this._googleMemory,
+  }) : super(const WelcomeState());
 
   static const unreachable = "We couldn't reach fliq. Check your connection and try again.";
   static const couldNotCreate = "We couldn't create your passkey. Try again.";
@@ -41,6 +49,8 @@ final class WelcomeCubit extends Cubit<WelcomeState> {
   final PasskeyCeremony _passkeys;
   final PasskeyMemory _memory;
   final GoogleSignInGateway _google;
+  final GoogleAccountKey _googleKey;
+  final GoogleAccountMemory _googleMemory;
 
   Future<void> continueWithPasskey() async {
     if (state.isWorking) return;
@@ -73,22 +83,29 @@ final class WelcomeCubit extends Cubit<WelcomeState> {
     }
   }
 
-  /// One tap on a Google account signs in, for people with no passkey and no wish to type an email.
+  /// One tap on a Google account signs in, for people with no passkey and no wish to type an email. The ID token
+  /// is bound to this phone's own key, which then guards the dollar account and signs each send: no screen lock
+  /// or passkey is ever needed.
   Future<void> continueWithGoogle() async {
     if (state.isWorking) return;
     if (!_google.isConfigured) return _stop(googleNotSetUp);
     emit(const WelcomeState(working: SignInMethod.google));
 
+    final String publicKey;
     final String? idToken;
     try {
-      idToken = await _google.idToken();
+      publicKey = await _googleKey.publicKeyHex();
+      idToken = await _google.idToken(nonce: GoogleNonce.of(publicKey));
     } on GoogleSignInFailed {
+      return _stop(couldNotGoogle);
+    } on Exception {
       return _stop(couldNotGoogle);
     }
     if (idToken == null) return _stop(null);
 
-    switch (await _auth.signInWithGoogle(idToken)) {
+    switch (await _auth.signInWithGoogle(idToken, publicKey: publicKey)) {
       case Ok(:final value):
+        await _googleMemory.remember();
         _done(value);
       case Err(failure: ServerFailure(status: 503)):
         _stop(googleNotSetUp);

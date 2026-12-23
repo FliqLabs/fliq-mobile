@@ -106,6 +106,9 @@ import '../../features/send/domain/repositories/recipients_repository.dart';
 import '../../features/send/domain/services/bank_finder.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
+import '../google/google_account_key.dart';
+import '../google/google_account_memory.dart';
+import '../google/google_send_signer.dart';
 import '../google/google_sign_in_gateway.dart';
 import '../network/api_client.dart';
 import '../network/session_store.dart';
@@ -126,6 +129,8 @@ void configureDependencies({
   Biometrics? biometrics,
   DeviceSendKey? deviceSendKey,
   DeviceKeyMemory? deviceKeyMemory,
+  GoogleAccountKey? googleAccountKey,
+  GoogleAccountMemory? googleAccountMemory,
 }) {
   getIt
     ..registerLazySingleton(() => ApiClient(http: client ?? http.Client(), sessions: sessions ?? SecureSessionStore()))
@@ -134,10 +139,12 @@ void configureDependencies({
     ..registerLazySingleton(
       () => SessionCubit(
         getIt(),
-        // Signing out clears everything, this phone's send key included, as on the iPhone.
+        // Signing out clears everything, this phone's send key included, as on the iPhone. The Google key pair
+        // stays, so the same phone comes back with the same key; only the "this is a Google account" flag goes.
         forget: () async {
           await getIt<ActivityRepository>().forget();
           await getIt<DeviceSendSigner>().turnOff();
+          await getIt<GoogleAccountMemory>().forget();
           getIt<FlightCubit>().forget();
           getIt<PlanCubit>().forget();
         },
@@ -147,7 +154,18 @@ void configureDependencies({
     ..registerLazySingleton<PasskeyCeremony>(DevicePasskeyCeremony.new)
     ..registerLazySingleton<PasskeyMemory>(SecurePasskeyMemory.new)
     ..registerLazySingleton<GoogleSignInGateway>(DeviceGoogleSignIn.new)
-    ..registerFactory(() => WelcomeCubit(auth: getIt(), passkeys: getIt(), memory: getIt(), google: getIt()))
+    ..registerLazySingleton<GoogleAccountKey>(() => googleAccountKey ?? SecureGoogleAccountKey())
+    ..registerLazySingleton<GoogleAccountMemory>(() => googleAccountMemory ?? SecureGoogleAccountMemory())
+    ..registerFactory(
+      () => WelcomeCubit(
+        auth: getIt(),
+        passkeys: getIt(),
+        memory: getIt(),
+        google: getIt(),
+        googleKey: getIt(),
+        googleMemory: getIt(),
+      ),
+    )
     ..registerLazySingleton(() => NamesRemoteDataSource(getIt()))
     ..registerLazySingleton<StartKey>(SecureStartKey.new)
     ..registerLazySingleton<NamesRepository>(() => NamesRepositoryImpl(getIt(), getIt()))
@@ -190,7 +208,9 @@ void configureDependencies({
     ..registerLazySingleton<DeviceSendKey>(() => deviceSendKey ?? const ChannelDeviceSendKey())
     ..registerLazySingleton<DeviceKeyMemory>(() => deviceKeyMemory ?? SecureDeviceKeyMemory())
     ..registerLazySingleton(() => DeviceSendSigner(key: getIt(), memory: getIt(), devices: getIt(), stamper: getIt()))
-    ..registerLazySingleton<SendSigner>(() => getIt<DeviceSendSigner>())
+    ..registerLazySingleton<SendSigner>(
+      () => GoogleSendSigner(key: getIt(), memory: getIt(), otherwise: getIt<DeviceSendSigner>()),
+    )
     ..registerFactory(() => DevicesCubit(signer: getIt(), devices: getIt()))
     ..registerFactoryParam<PayCubit, Payee, void>(
       (payee, _) => PayCubit(payee: payee, sends: getIt(), balances: getIt(), signer: getIt()),

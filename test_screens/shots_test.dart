@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:fliq/core/di/injection.dart';
 import 'package:fliq/core/error/failure.dart';
 import 'package:fliq/core/error/result.dart';
+import 'package:fliq/core/google/google_account_key.dart';
+import 'package:fliq/core/google/google_account_memory.dart';
 import 'package:fliq/core/google/google_sign_in_gateway.dart';
 import 'package:fliq/core/passkey/approval.dart';
 import 'package:fliq/core/passkey/passkey_ceremony.dart';
@@ -138,7 +140,7 @@ class _Auth implements AuthRepository {
   @override
   Future<Result<User>> verifyLink(String token) async => const Ok(_user);
   @override
-  Future<Result<User>> signInWithGoogle(String idToken) async => const Ok(_user);
+  Future<Result<User>> signInWithGoogle(String idToken, {required String publicKey}) async => const Ok(_user);
   @override
   Future<Result<User>> currentUser() async => const Ok(_user);
   @override
@@ -162,11 +164,18 @@ class _Passkeys implements PasskeyCeremony {
       throw const PasskeyCancelled();
 }
 
+class _GoogleKey implements GoogleAccountKey {
+  @override
+  Future<String> publicKeyHex() async => '0394e549c71fa99dd5cf752fba623090be314949b74e4cdf7ca72031dd638e281a';
+  @override
+  Future<String> sign(String body) async => '3045';
+}
+
 class _Google implements GoogleSignInGateway {
   @override
   bool get isConfigured => true;
   @override
-  Future<String?> idToken() async => null;
+  Future<String?> idToken({required String nonce}) async => null;
 }
 
 class _Balances implements BalanceRepository {
@@ -724,7 +733,14 @@ void main() {
       const WelcomeScreen(playsVideo: false),
       providers: [
         BlocProvider<WelcomeCubit>(
-          create: (_) => WelcomeCubit(auth: _Auth(), passkeys: _Passkeys(), memory: MemoryPasskeyMemory(), google: _Google()),
+          create: (_) => WelcomeCubit(
+            auth: _Auth(),
+            passkeys: _Passkeys(),
+            memory: MemoryPasskeyMemory(),
+            google: _Google(),
+            googleKey: _GoogleKey(),
+            googleMemory: MemoryGoogleAccountMemory(),
+          ),
         ),
       ],
     );

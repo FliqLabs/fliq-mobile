@@ -52,7 +52,7 @@ class _Auth implements AuthRepository {
   @override
   Future<Result<User>> verifyLink(String token) async => const Ok(user);
   @override
-  Future<Result<User>> signInWithGoogle(String idToken) async => const Ok(user);
+  Future<Result<User>> signInWithGoogle(String idToken, {required String publicKey}) async => const Ok(user);
   @override
   Future<Result<User>> currentUser() async => const Ok(user);
   @override
