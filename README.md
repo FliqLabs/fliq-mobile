@@ -43,3 +43,8 @@ available.
 server add
 `--dart-define=FLIQ_API_BASE_URL=https://api-mainnet-64d65ef4.up.railway.app/v1`.
 Publishing steps are in [RELEASING.md](RELEASING.md).
+
+## Libraries
+
+- `cryptography` makes the ed25519 start key a new account is created with, on the phone, in pure Dart.
+- `bs58` writes that key the way NEAR expects it, `ed25519:<base58>`.
