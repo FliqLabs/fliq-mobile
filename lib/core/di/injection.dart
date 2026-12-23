@@ -61,6 +61,11 @@ import '../../features/pay/data/repositories/dollar_send_repository_impl.dart';
 import '../../features/pay/domain/entities/payee.dart';
 import '../../features/pay/domain/repositories/dollar_send_repository.dart';
 import '../../features/pay/presentation/cubit/pay_cubit.dart';
+import '../../features/plan/data/datasources/plan_remote_data_source.dart';
+import '../../features/plan/data/repositories/plan_repository_impl.dart';
+import '../../features/plan/domain/repositories/plan_repository.dart';
+import '../../features/plan/presentation/cubit/plan_cubit.dart';
+import '../../features/plan/presentation/cubit/plus_cubit.dart';
 import '../../features/receive/data/datasources/deposit_remote_data_source.dart';
 import '../../features/receive/data/datasources/wallet_remote_data_source.dart';
 import '../../features/receive/data/repositories/deposit_repository_impl.dart';
@@ -119,6 +124,7 @@ void configureDependencies({
           await getIt<ActivityRepository>().forget();
           await getIt<DeviceSendSigner>().turnOff();
           getIt<FlightCubit>().forget();
+          getIt<PlanCubit>().forget();
         },
       ),
     )
@@ -164,6 +170,12 @@ void configureDependencies({
     ..registerFactory(() => DevicesCubit(signer: getIt(), devices: getIt()))
     ..registerFactoryParam<PayCubit, Payee, void>(
       (payee, _) => PayCubit(payee: payee, sends: getIt(), balances: getIt(), signer: getIt()),
+    )
+    ..registerLazySingleton(() => PlanRemoteDataSource(getIt()))
+    ..registerLazySingleton<PlanRepository>(() => PlanRepositoryImpl(getIt()))
+    ..registerLazySingleton(() => PlanCubit(getIt()))
+    ..registerFactoryParam<PlusCubit, Future<void> Function(), void>(
+      (onJoined, _) => PlusCubit(plans: getIt(), signer: getIt(), onJoined: onJoined),
     )
     ..registerLazySingleton(() => CashOutRemoteDataSource(getIt()))
     ..registerLazySingleton(() => CashOutRepositoryImpl(getIt()))

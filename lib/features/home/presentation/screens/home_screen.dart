@@ -17,6 +17,9 @@ import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../../../earn/presentation/cubit/earn_cubit.dart';
 import '../../../flight/presentation/cubit/flight_cubit.dart';
 import '../../../flight/presentation/widgets/flight_pill.dart';
+import '../../../plan/presentation/cubit/plan_cubit.dart';
+import '../../../plan/presentation/screens/plus_sheet.dart';
+import '../../../plan/presentation/widgets/plus_marks.dart';
 import '../../../root/presentation/screens/root_screen.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/arrival_banner.dart';
@@ -133,6 +136,8 @@ class _Cards extends StatelessWidget {
       onGetPaid: () => _open(context, Routes.receive),
       earn: context.watch<EarnCubit>().state.overview,
       onEarn: () => RootTabs.select(context, RootTab.earn),
+      plan: PlanCubit.maybeOf(context) == null ? null : context.watch<PlanCubit>().state.overview,
+      onPlus: () => PlusSheet.show(context),
     );
   }
 }
@@ -156,7 +161,7 @@ class _Middle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flight = FlightCubit.maybeOf(context);
-    if (flight == null) return const Wordmark();
+    if (flight == null) return const _Brand();
     return BlocBuilder<FlightCubit, FlightState>(
       bloc: flight,
       buildWhen: (old, now) => old.isOnHome != now.isOnHome,
@@ -168,7 +173,7 @@ class _Middle extends StatelessWidget {
                 hidesAmount: context.select((HomeCubit home) => home.state.hidesBalance),
                 onTap: () => _openFlight(context, flight),
               )
-            : const Wordmark(),
+            : const _Brand(),
       ),
     );
   }
@@ -181,6 +186,24 @@ class _Middle extends StatelessWidget {
     } else if (!RootTabs.select(context, RootTab.activity)) {
       context.push(Routes.activity);
     }
+  }
+}
+
+/// The wordmark, with the Plus tag beside it once the person is a member.
+class _Brand extends StatelessWidget {
+  const _Brand();
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = PlanCubit.maybeOf(context);
+    final isOn = plan == null ? false : context.select((PlanCubit plan) => plan.state.isOn);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Wordmark(),
+        if (isOn) ...[const SizedBox(width: 6), const PlusTag()],
+      ],
+    );
   }
 }
 

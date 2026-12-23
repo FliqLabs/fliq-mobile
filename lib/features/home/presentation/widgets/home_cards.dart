@@ -12,10 +12,12 @@ import '../../../../core/widgets/coins/coin_scene.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../activity/domain/entities/activity_item.dart';
 import '../../../earn/domain/entities/earn_overview.dart';
+import '../../../plan/domain/entities/plan.dart';
+import '../../../plan/presentation/widgets/plus_marks.dart';
 import '../../domain/entities/month_summary.dart';
 
 /// The cards Home can show, in the order they come.
-enum HomeCard { cashOut, getPaid, earn, month }
+enum HomeCard { cashOut, getPaid, earn, plus, month }
 
 /// Between the buttons and Recent: one short card at a time, each with a title, a line and a small moving picture.
 /// The whole card opens what it is about. It moves on by itself every six seconds; a swipe by hand restarts the wait.
@@ -32,6 +34,8 @@ class HomeCards extends StatefulWidget {
     this.now,
     this.earn,
     this.onEarn,
+    this.plan,
+    this.onPlus,
   });
 
   static const height = 104.0;
@@ -50,14 +54,29 @@ class HomeCards extends StatefulWidget {
   final EarnOverview? earn;
   final VoidCallback? onEarn;
 
-  /// Which cards show: paying a bank always, getting paid once there is a name, Earn once it is open, and the month
-  /// once there is something to sum up.
-  static List<HomeCard> cardsFor({required List<ActivityItem> history, String? fliqName, EarnOverview? earn}) => [
+  /// Sells fliq Plus while the plan is enabled and the person is not on it.
+  final PlanOverview? plan;
+  final VoidCallback? onPlus;
+
+  /// Which cards show: paying a bank always, getting paid once there is a name, Earn once it is open, Plus while
+  /// there is one to buy, and the month once there is something to sum up.
+  static List<HomeCard> cardsFor({
+    required List<ActivityItem> history,
+    String? fliqName,
+    EarnOverview? earn,
+    PlanOverview? plan,
+  }) => [
     HomeCard.cashOut,
     if (fliqName != null) HomeCard.getPaid,
     if (earn?.enabled ?? false) HomeCard.earn,
+    if (plan != null && plan.enabled && !plan.isOn) HomeCard.plus,
     if (history.isNotEmpty) HomeCard.month,
   ];
+
+  static (String, String) plusWords(PlanOverview plan) => (
+    'Get fliq Plus',
+    '${plan.plus.coveredSends} covered sends and ${plan.plus.pointsMultiplier}× points for ${plan.price}',
+  );
 
   /// "@ada" from "ada.fliq.near".
   static String display(String name) {
@@ -112,7 +131,7 @@ class _HomeCardsState extends State<HomeCards> {
   int _page = 0;
 
   List<HomeCard> get _cards =>
-      HomeCards.cardsFor(history: widget.history, fliqName: widget.fliqName, earn: widget.earn);
+      HomeCards.cardsFor(history: widget.history, fliqName: widget.fliqName, earn: widget.earn, plan: widget.plan);
 
   @override
   void initState() {
@@ -185,6 +204,19 @@ class _HomeCardsState extends State<HomeCards> {
               isRunning: shown,
               still: 4,
               draw: (canvas, size, t) => paintCoins(canvas, CoinStacks(size: size, radius: 19).coins(t)),
+            ),
+          ),
+        );
+      case HomeCard.plus:
+        final (title, detail) = HomeCards.plusWords(widget.plan!);
+        return _tappable(
+          widget.onPlus,
+          _FlatCard(
+            title: title,
+            detail: detail,
+            art: const Align(
+              alignment: Alignment.centerRight,
+              child: Padding(padding: EdgeInsets.only(right: 22), child: PlusMark.card()),
             ),
           ),
         );

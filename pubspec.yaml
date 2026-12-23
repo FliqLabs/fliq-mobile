@@ -43,6 +43,7 @@ flutter:
     - assets/logos/chains/
     - assets/logos/tokens/
     - assets/images/fliq_symbol_green.png
+    - assets/images/fliq_mark.png
     - assets/videos/welcome.mp4
   # Inter stands in for the iPhone's SF Pro, which can't ship on Android (SIL Open Font License, assets/fonts/Inter-OFL.txt).
   fonts:
