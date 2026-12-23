@@ -39,9 +39,21 @@ import '../../features/earn/presentation/cubit/earn_cubit.dart';
 import '../../features/earn/presentation/cubit/earn_move_cubit.dart';
 import '../../features/flight/presentation/cubit/flight_cubit.dart';
 import '../../features/home/data/datasources/balance_remote_data_source.dart';
+import '../../features/home/data/datasources/dollar_account_remote_data_source.dart';
+import '../../features/home/data/datasources/rates_remote_data_source.dart';
 import '../../features/home/data/repositories/balance_repository_impl.dart';
+import '../../features/home/data/repositories/dollar_account_repository_impl.dart';
+import '../../features/home/data/repositories/rates_repository_impl.dart';
 import '../../features/home/domain/repositories/balance_repository.dart';
+import '../../features/home/domain/repositories/dollar_account_repository.dart';
+import '../../features/home/domain/repositories/rates_repository.dart';
+import '../../features/home/presentation/cubit/dollar_account_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/invite/data/datasources/referral_remote_data_source.dart';
+import '../../features/invite/data/repositories/referral_repository_impl.dart';
+import '../../features/invite/domain/repositories/referral_repository.dart';
+import '../../features/invite/presentation/cubit/invite_code_cubit.dart';
+import '../../features/invite/presentation/cubit/invite_cubit.dart';
 import '../../features/limits/data/datasources/limits_remote_data_source.dart';
 import '../../features/limits/data/repositories/limits_repository_impl.dart';
 import '../../features/limits/domain/repositories/limits_repository.dart';
@@ -61,6 +73,11 @@ import '../../features/pay/data/repositories/dollar_send_repository_impl.dart';
 import '../../features/pay/domain/entities/payee.dart';
 import '../../features/pay/domain/repositories/dollar_send_repository.dart';
 import '../../features/pay/presentation/cubit/pay_cubit.dart';
+import '../../features/plan/data/datasources/plan_remote_data_source.dart';
+import '../../features/plan/data/repositories/plan_repository_impl.dart';
+import '../../features/plan/domain/repositories/plan_repository.dart';
+import '../../features/plan/presentation/cubit/plan_cubit.dart';
+import '../../features/plan/presentation/cubit/plus_cubit.dart';
 import '../../features/receive/data/datasources/deposit_remote_data_source.dart';
 import '../../features/receive/data/datasources/wallet_remote_data_source.dart';
 import '../../features/receive/data/repositories/deposit_repository_impl.dart';
@@ -120,6 +137,7 @@ void configureDependencies({
           await getIt<ActivityRepository>().forget();
           await getIt<DeviceSendSigner>().turnOff();
           getIt<FlightCubit>().forget();
+          getIt<PlanCubit>().forget();
         },
       ),
     )
@@ -133,7 +151,9 @@ void configureDependencies({
     ..registerFactory(() => ClaimNameCubit(getIt()))
     ..registerLazySingleton(() => BalanceRemoteDataSource(getIt()))
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
-    ..registerFactory(() => HomeCubit(getIt()))
+    ..registerLazySingleton(() => RatesRemoteDataSource(getIt()))
+    ..registerLazySingleton<RatesRepository>(() => RatesRepositoryImpl(getIt()))
+    ..registerFactory(() => HomeCubit(getIt(), rates: getIt()))
     ..registerLazySingleton(() => ActivityRemoteDataSource(getIt()))
     ..registerLazySingleton<ActivityCache>(() => activityCache ?? SecureActivityCache())
     ..registerLazySingleton<ActivityRepository>(() => ActivityRepositoryImpl(getIt(), getIt()))
@@ -147,6 +167,11 @@ void configureDependencies({
     ..registerLazySingleton(() => DepositRemoteDataSource(getIt()))
     ..registerLazySingleton<DepositRepository>(() => DepositRepositoryImpl(getIt()))
     ..registerFactory(() => ReceiveCubit(getIt(), getIt()))
+    ..registerLazySingleton(() => DollarAccountRemoteDataSource(getIt()))
+    ..registerLazySingleton<DollarAccountRepository>(() => DollarAccountRepositoryImpl(getIt()))
+    ..registerLazySingleton(
+      () => DollarAccountCubit(wallets: getIt(), accounts: getIt(), passkeys: getIt(), memory: getIt()),
+    )
     ..registerLazySingleton(() => SendRemoteDataSource(getIt()))
     ..registerLazySingleton<RecipientsRepository>(() => RecipientsRepositoryImpl(getIt()))
     ..registerLazySingleton<PeopleRepository>(() => PeopleRepositoryImpl(getIt()))
@@ -166,6 +191,12 @@ void configureDependencies({
     ..registerFactory(() => DevicesCubit(signer: getIt(), devices: getIt()))
     ..registerFactoryParam<PayCubit, Payee, void>(
       (payee, _) => PayCubit(payee: payee, sends: getIt(), balances: getIt(), signer: getIt()),
+    )
+    ..registerLazySingleton(() => PlanRemoteDataSource(getIt()))
+    ..registerLazySingleton<PlanRepository>(() => PlanRepositoryImpl(getIt()))
+    ..registerLazySingleton(() => PlanCubit(getIt()))
+    ..registerFactoryParam<PlusCubit, Future<void> Function(), void>(
+      (onJoined, _) => PlusCubit(plans: getIt(), signer: getIt(), onJoined: onJoined),
     )
     ..registerLazySingleton(() => CashOutRemoteDataSource(getIt()))
     ..registerLazySingleton(() => CashOutRepositoryImpl(getIt()))
@@ -190,6 +221,10 @@ void configureDependencies({
         signer: getIt(),
       ),
     )
+    ..registerLazySingleton(() => ReferralRemoteDataSource(getIt()))
+    ..registerLazySingleton<ReferralRepository>(() => ReferralRepositoryImpl(getIt()))
+    ..registerFactory(() => InviteCubit(getIt()))
+    ..registerFactory(() => InviteCodeCubit(getIt()))
     ..registerLazySingleton(() => RequestRemoteDataSource(getIt()))
     ..registerLazySingleton<RequestRepository>(() => RequestRepositoryImpl(getIt()))
     ..registerFactoryParam<RequestCubit, PaymentRequest?, void>((opened, _) => RequestCubit(getIt(), opened: opened))

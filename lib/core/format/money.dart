@@ -40,4 +40,9 @@ abstract final class Money {
   static String grouped(int whole) => _whole.format(whole);
 
   static String naira(double amount) => '₦${_whole.format(amount.round())}';
+
+  static final _twoPlaces = NumberFormat('#,##0.00', 'en_US');
+
+  /// A payout rate as the iPhone's `Money.rate`: the currency's symbol and two decimals, "₦1,500.50".
+  static String rate(double perDollar, String symbol) => '$symbol${_twoPlaces.format(perDollar)}';
 }

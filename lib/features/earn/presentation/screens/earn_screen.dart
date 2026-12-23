@@ -13,6 +13,7 @@ import '../../domain/entities/earn_overview.dart';
 import '../cubit/earn_cubit.dart';
 import '../cubit/earn_move_cubit.dart';
 import '../widgets/earn_parts.dart';
+import '../widgets/earn_simulator.dart';
 import 'earn_move_screen.dart';
 
 typedef EarnMoveFactory = EarnMoveCubit Function(EarnMoveRequest request);
@@ -115,10 +116,17 @@ class EarnScreen extends StatelessWidget {
                                 onMove: (direction) => _open(context, state, direction),
                               ),
                             ),
-                            const SizedBox(height: 44),
+                            const SizedBox(height: 28),
+                            EarnRise(
+                              order: 3,
+                              child: EarnSimulator(
+                                apy: double.tryParse(overview.hasMoney ? overview.apy : (overview.bestApy ?? '0')) ?? 0,
+                              ),
+                            ),
+                            const SizedBox(height: 32),
                             for (final (index, product) in overview.sorted.indexed)
                               EarnRise(
-                                order: 3 + index,
+                                order: 4 + index,
                                 child: _Lender(
                                   product: product,
                                   hidden: hidesBalance,

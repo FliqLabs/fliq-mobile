@@ -13,6 +13,7 @@ import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/hero_amount.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../plan/presentation/cubit/plan_cubit.dart';
 import '../../domain/entities/dollar_amount.dart';
 import '../../domain/entities/dollar_send.dart';
 import '../../domain/entities/payee.dart';
@@ -149,6 +150,9 @@ class _Review extends StatelessWidget {
     final draft = state.draft!;
     final (symbol, value) = ReviewCard.receives(draft);
     final isBank = state.payee is BankPayee;
+    final fee = ReviewCard.fee(draft);
+    final plan = PlanCubit.maybeOf(context) == null ? null : context.watch<PlanCubit>().state.overview;
+    final feeNote = plan?.feeNote(draft);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -174,12 +178,25 @@ class _Review extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          isBank ? 'usually in minutes · can take up to an hour' : 'instant · no fee',
+          isBank
+              ? 'usually in minutes · can take up to an hour'
+              : fee == 'Free'
+              ? 'instant · no fee'
+              : 'instant · $fee fee',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: context.colors.textSecondary),
         ),
         const SizedBox(height: 32),
         ReviewCard(draft: draft),
+        if (feeNote != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(
+              feeNote,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
+            ),
+          ),
         const Spacer(),
         if (state.error case final error?)
           Padding(

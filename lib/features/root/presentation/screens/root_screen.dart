@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -44,9 +45,11 @@ class RootScreen extends StatefulWidget {
     FliqTab(label: 'Activity', icon: _activityIcon),
   ];
 
-  static Widget _homeIcon(Color color) => FliqIcon('house.fill', size: 26, color: color);
-  static Widget _earnIcon(Color color) => EarnTabIcon(color: color);
-  static Widget _activityIcon(Color color) => FliqIcon('clock.arrow.circlepath', size: 26, color: color);
+  static Widget _homeIcon(Color color) => FliqIcon('house.fill', size: FliqTabBar.iconSize, color: color);
+  static Widget _earnIcon(Color color) =>
+      FliqIcon('chart.line.uptrend.xyaxis', size: FliqTabBar.iconSize, color: color);
+  static Widget _activityIcon(Color color) =>
+      FliqIcon('clock.arrow.circlepath', size: FliqTabBar.iconSize, color: color);
 
   @override
   State<RootScreen> createState() => _RootScreenState();
@@ -54,6 +57,21 @@ class RootScreen extends StatefulWidget {
 
 class _RootScreenState extends State<RootScreen> {
   late final _tab = ValueNotifier(widget.initial);
+
+  /// True while a tab's list is being scrolled, so the tab bar shrinks out of the way and grows back after.
+  var _scrolling = false;
+
+  bool _onScroll(ScrollNotification scroll) {
+    // Only a list that fills the tab, not a row of cards or chips scrolling sideways.
+    if (scroll.metrics.axis != Axis.vertical) return false;
+    final now = switch (scroll) {
+      ScrollStartNotification() || UserScrollNotification(direction: != ScrollDirection.idle) => true,
+      ScrollEndNotification() || UserScrollNotification() => false,
+      _ => _scrolling,
+    };
+    if (now != _scrolling) setState(() => _scrolling = now);
+    return false;
+  }
 
   @override
   void initState() {
@@ -94,32 +112,37 @@ class _RootScreenState extends State<RootScreen> {
       child: Scaffold(
         body: Stack(
           children: [
+            // Each tab root keeps the bar's room clear above the bottom inset, so its own bottom bar sits above it.
             MediaQuery(
               data: media.copyWith(padding: media.padding.copyWith(bottom: media.padding.bottom + FliqTabBar.reserve)),
-              child: IndexedStack(
-                index: _tab.value.index,
-                children: [
-                  const HomeScreen(),
-                  EarnScreen(
-                    hidesBalance: hidesBalance,
-                    moves: widget.earnMoves,
-                    onAddMoney: _addMoney,
-                    onMoved: () => context.read<HomeCubit>()
-                      ..expectOwnMoney()
-                      ..refresh(),
-                  ),
-                  const ActivityScreen(),
-                ],
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: IndexedStack(
+                  index: _tab.value.index,
+                  children: [
+                    const HomeScreen(),
+                    EarnScreen(
+                      hidesBalance: hidesBalance,
+                      moves: widget.earnMoves,
+                      onAddMoney: _addMoney,
+                      onMoved: () => context.read<HomeCubit>()
+                        ..expectOwnMoney()
+                        ..refresh(),
+                    ),
+                    const ActivityScreen(),
+                  ],
+                ),
               ),
             ),
             Positioned(
               left: 0,
               right: 0,
-              bottom: media.padding.bottom + 8,
+              bottom: media.padding.bottom + FliqTabBar.lift,
               child: Center(
                 child: FliqTabBar(
                   tabs: RootScreen.tabs,
                   selected: _tab.value.index,
+                  compact: _scrolling,
                   onSelect: (index) => _tab.value = RootTab.values[index],
                 ),
               ),

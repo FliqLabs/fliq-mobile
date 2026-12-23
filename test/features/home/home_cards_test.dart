@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../earn/earn_fakes.dart';
+import '../plan/plan_fixtures.dart';
 
 ActivityItem _item(ActivityKind kind, String usd, int day, {String status = 'sent', int? naira}) => ActivityItem(
   id: '$kind$day$usd',
@@ -37,6 +38,21 @@ void main() {
         HomeCard.earn,
         HomeCard.month,
       ]);
+    });
+
+    test('Plus only while there is one to buy, between Earn and the month', () {
+      expect(HomeCards.cardsFor(history: history, earn: sampleOverview(), plan: freePlan()), [
+        HomeCard.cashOut,
+        HomeCard.earn,
+        HomeCard.plus,
+        HomeCard.month,
+      ]);
+      expect(HomeCards.cardsFor(history: const [], plan: plusPlan()), [HomeCard.cashOut]);
+      expect(HomeCards.cardsFor(history: const [], plan: pendingPlan()), [HomeCard.cashOut]);
+    });
+
+    test('the Plus card names the price and what it buys', () {
+      expect(HomeCards.plusWords(freePlan()), ('Get fliq Plus', r'50 covered sends and 2× points for $9.99'));
     });
 
     test('Earn only once it is open to the account', () {
