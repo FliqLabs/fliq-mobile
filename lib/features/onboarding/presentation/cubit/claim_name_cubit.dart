@@ -13,7 +13,7 @@ import '../../domain/repositories/names_repository.dart';
 
 enum NameStatus { empty, invalid, checking, available, taken, unreachable }
 
-enum ClaimStep { name, profile, ownAccount }
+enum ClaimStep { name, invite, profile, ownAccount }
 
 final class ClaimNameState extends Equatable {
   const ClaimNameState({
@@ -134,7 +134,7 @@ final class ClaimNameCubit extends Cubit<ClaimNameState> {
       if (isClosed) return;
       switch (result) {
         case Ok(value: NameClaimed(:final user)):
-          return emit(state.copyWith(isWorking: false, claimed: user, step: ClaimStep.profile));
+          return emit(state.copyWith(isWorking: false, claimed: user, step: ClaimStep.invite));
         case Ok(value: NameClaimPending()):
           await Future<void>.delayed(pendingDelay);
         case Err(failure: ServerFailure(status: 409)):
@@ -150,6 +150,11 @@ final class ClaimNameCubit extends Cubit<ClaimNameState> {
   void displayNameChanged(String value) => emit(state.copyWith(displayName: value));
 
   void occupationChanged(String value) => emit(state.copyWith(occupation: value));
+
+  void toProfile() {
+    if (state.claimed == null) return;
+    emit(state.copyWith(step: ClaimStep.profile));
+  }
 
   void toOwnAccount() {
     if (state.claimed == null) return;
