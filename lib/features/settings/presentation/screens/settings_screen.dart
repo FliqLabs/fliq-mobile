@@ -12,6 +12,8 @@ import '../../../auth/presentation/bloc/session_cubit.dart';
 import '../../../devices/presentation/widgets/devices_row.dart';
 import '../../../limits/presentation/widgets/limits_settings.dart';
 import '../../../lock/presentation/widgets/app_lock_settings.dart';
+import '../../../plan/presentation/cubit/plan_cubit.dart';
+import '../../../plan/presentation/screens/plus_sheet.dart';
 import '../../../recovery/presentation/widgets/security_settings.dart';
 import '../cubit/settings_cubit.dart';
 import '../widgets/appearance_settings.dart';
@@ -43,6 +45,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              const _PlanSettings(),
               const LimitsSettings(),
               const SecuritySettings(more: [DevicesRow()]),
               const AppLockSettings(),
@@ -98,6 +101,35 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The fliq Plus row, once the server is handing out covered sends. Invite friends joins it, as on the iPhone.
+class _PlanSettings extends StatelessWidget {
+  const _PlanSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    if (PlanCubit.maybeOf(context) == null) return const SizedBox.shrink();
+    final plan = context.watch<PlanCubit>().state.overview;
+    if (plan == null || !plan.enabled) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionLabel('Plan and friends'),
+        GroupCard(
+          children: [
+            LinkRow(
+              icon: 'sparkles',
+              iconColor: context.colors.warning,
+              title: 'fliq Plus',
+              value: plan.settingsLabel,
+              onTap: () => PlusSheet.show(context),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
