@@ -65,7 +65,9 @@ import '../../features/lock/domain/services/biometrics.dart';
 import '../../features/lock/presentation/cubit/app_lock_cubit.dart';
 import '../../features/onboarding/data/datasources/names_remote_data_source.dart';
 import '../../features/onboarding/data/repositories/names_repository_impl.dart';
+import '../../features/onboarding/data/secure_start_key.dart';
 import '../../features/onboarding/domain/repositories/names_repository.dart';
+import '../../features/onboarding/domain/services/start_key.dart';
 import '../../features/onboarding/presentation/cubit/claim_name_cubit.dart';
 import '../../features/onboarding/presentation/cubit/own_account_cubit.dart';
 import '../../features/pay/data/datasources/dollar_send_remote_data_source.dart';
@@ -145,7 +147,8 @@ void configureDependencies({
     ..registerLazySingleton<PasskeyMemory>(SecurePasskeyMemory.new)
     ..registerFactory(() => WelcomeCubit(auth: getIt(), passkeys: getIt(), memory: getIt()))
     ..registerLazySingleton(() => NamesRemoteDataSource(getIt()))
-    ..registerLazySingleton<NamesRepository>(() => NamesRepositoryImpl(getIt()))
+    ..registerLazySingleton<StartKey>(SecureStartKey.new)
+    ..registerLazySingleton<NamesRepository>(() => NamesRepositoryImpl(getIt(), getIt()))
     ..registerFactory(() => ClaimNameCubit(getIt()))
     ..registerLazySingleton(() => BalanceRemoteDataSource(getIt()))
     ..registerLazySingleton<BalanceRepository>(() => BalanceRepositoryImpl(getIt()))
