@@ -18,6 +18,7 @@ import '../../domain/entities/saved_bank.dart';
 import '../../domain/entities/send_target.dart';
 import '../../domain/entities/verified_account.dart';
 import '../cubit/send_cubit.dart';
+import '../widgets/saved_strip.dart';
 import '../widgets/search_bar.dart';
 import '../widgets/send_lists.dart';
 
@@ -129,28 +130,37 @@ class _SendScreenState extends State<SendScreen> {
       'Bank accounts',
       trailing: GlassPill(label: 'Manage', onTap: () => context.push(Routes.settings)),
     ),
-    if (state.ownBank case final own?) BankRow(bank: own, onTap: () => _pay(SendPayees.bank(own))),
-    for (final bank in state.otherBanks)
-      BankRow(bank: bank, onTap: () => _pay(SendPayees.bank(bank)), onLongPress: () => _bankOptions(bank)),
-    ListRow(
-      title: 'New bank account',
-      detail: const Row(
-        children: [
-          LogoStack(
-            assets: [
-              'assets/logos/banks/opay.png',
-              'assets/logos/banks/gtbank.png',
-              'assets/logos/banks/access-bank.png',
-            ],
-          ),
-          SizedBox(width: 8),
-          Flexible(child: Text('Any Nigerian bank')),
-        ],
+    if (state.banks.length > savedRowLimit)
+      SavedStrip(
+        banks: [?state.ownBank, ...state.otherBanks],
+        onPick: (bank) => _pay(SendPayees.bank(bank)),
+        onHold: _bankOptions,
+        onNew: () => context.push(Routes.newAccount),
+      )
+    else ...[
+      if (state.ownBank case final own?) BankRow(bank: own, onTap: () => _pay(SendPayees.bank(own))),
+      for (final bank in state.otherBanks)
+        BankRow(bank: bank, onTap: () => _pay(SendPayees.bank(bank)), onLongPress: () => _bankOptions(bank)),
+      ListRow(
+        title: 'New bank account',
+        detail: const Row(
+          children: [
+            LogoStack(
+              assets: [
+                'assets/logos/banks/opay.png',
+                'assets/logos/banks/gtbank.png',
+                'assets/logos/banks/access-bank.png',
+              ],
+            ),
+            SizedBox(width: 8),
+            Flexible(child: Text('Any Nigerian bank')),
+          ],
+        ),
+        leading: const RoundMark(child: FliqIcon('plus', size: 18)),
+        onTap: () => context.push(Routes.newAccount),
+        showsDivider: false,
       ),
-      leading: const RoundMark(child: FliqIcon('plus', size: 18)),
-      onTap: () => context.push(Routes.newAccount),
-      showsDivider: false,
-    ),
+    ],
     const SectionHeader('New'),
     ListRow(
       title: 'Username',

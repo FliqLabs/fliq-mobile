@@ -49,6 +49,11 @@ import '../../features/home/domain/repositories/dollar_account_repository.dart';
 import '../../features/home/domain/repositories/rates_repository.dart';
 import '../../features/home/presentation/cubit/dollar_account_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/invite/data/datasources/referral_remote_data_source.dart';
+import '../../features/invite/data/repositories/referral_repository_impl.dart';
+import '../../features/invite/domain/repositories/referral_repository.dart';
+import '../../features/invite/presentation/cubit/invite_code_cubit.dart';
+import '../../features/invite/presentation/cubit/invite_cubit.dart';
 import '../../features/limits/data/datasources/limits_remote_data_source.dart';
 import '../../features/limits/data/repositories/limits_repository_impl.dart';
 import '../../features/limits/domain/repositories/limits_repository.dart';
@@ -214,6 +219,10 @@ void configureDependencies({
         signer: getIt(),
       ),
     )
+    ..registerLazySingleton(() => ReferralRemoteDataSource(getIt()))
+    ..registerLazySingleton<ReferralRepository>(() => ReferralRepositoryImpl(getIt()))
+    ..registerFactory(() => InviteCubit(getIt()))
+    ..registerFactory(() => InviteCodeCubit(getIt()))
     ..registerLazySingleton(() => RequestRemoteDataSource(getIt()))
     ..registerLazySingleton<RequestRepository>(() => RequestRepositoryImpl(getIt()))
     ..registerFactoryParam<RequestCubit, PaymentRequest?, void>((opened, _) => RequestCubit(getIt(), opened: opened))

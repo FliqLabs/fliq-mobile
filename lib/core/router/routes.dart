@@ -15,4 +15,5 @@ abstract final class Routes {
   static const request = '/request';
   static const requests = '/requests';
   static const settings = '/settings';
+  static const invite = '/invite';
 }

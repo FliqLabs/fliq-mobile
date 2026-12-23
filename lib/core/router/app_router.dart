@@ -18,6 +18,8 @@ import '../../features/cash_out/presentation/screens/new_account_screen.dart';
 import '../../features/devices/presentation/cubit/devices_cubit.dart';
 import '../../features/earn/presentation/cubit/earn_cubit.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/invite/presentation/cubit/invite_cubit.dart';
+import '../../features/invite/presentation/screens/invite_screen.dart';
 import '../../features/limits/presentation/cubit/daily_limit_cubit.dart';
 import '../../features/onboarding/presentation/cubit/claim_name_cubit.dart';
 import '../../features/onboarding/presentation/screens/claim_name_screen.dart';
@@ -141,6 +143,10 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
         ],
         child: const SettingsScreen(),
       ),
+    ),
+    GoRoute(
+      path: Routes.invite,
+      builder: (_, _) => BlocProvider(create: (_) => getIt<InviteCubit>()..load(), child: const InviteScreen()),
     ),
     GoRoute(
       path: Routes.addMoney,

@@ -60,6 +60,7 @@ final class ReceiptDocument extends Equatable {
     required this.details,
     required this.reference,
     this.proof,
+    this.bankLogoKey,
   });
 
   /// A row from Activity, as the iPhone builds it.
@@ -125,6 +126,10 @@ final class ReceiptDocument extends Equatable {
               line.bankReference!,
               label: value('Bank reference') == null ? 'NIP session ID' : 'Bank reference',
             ),
+      bankLogoKey: switch (line.badge) {
+        BankBadge(:final logoKey) => logoKey,
+        _ => null,
+      },
     );
   }
 
@@ -143,6 +148,9 @@ final class ReceiptDocument extends Equatable {
   final List<ReceiptItem> details;
   final String reference;
   final ReceiptProof? proof;
+
+  /// The bank's logo, when the app ships one, for the card's headline.
+  final String? bankLogoKey;
 
   String get fileName {
     final safe = reference.replaceAll(RegExp('[^A-Za-z0-9_-]'), '');
@@ -211,5 +219,6 @@ final class ReceiptDocument extends Equatable {
     details,
     reference,
     proof,
+    bankLogoKey,
   ];
 }
