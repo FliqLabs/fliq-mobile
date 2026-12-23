@@ -9,9 +9,13 @@ import '../screens/secure_fliq_screen.dart';
 /// Sits above the app's navigator (MaterialApp.builder), so the lock covers every screen, bottom sheet and dialog.
 /// Tells the lock when fliq goes to the background and comes back, and hides balances while fliq is off screen.
 class AppLockGate extends StatefulWidget {
-  const AppLockGate({super.key, required this.child});
+  const AppLockGate({super.key, required this.child, this.holdsSetup = false});
 
   final Widget child;
+
+  /// True while something under the lock must finish first (the dollar account gate), so the lock's own set-up
+  /// cover waits its turn.
+  final bool holdsSetup;
 
   @override
   State<AppLockGate> createState() => _AppLockGateState();
@@ -74,7 +78,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     // Signed in, past onboarding, or still loading the profile of a session that was already here.
     final inApp = session is SignedIn && (user == null || user.hasName);
     final locked = inApp && lock.loaded && lock.isLocked;
-    final setup = !locked && session is SignedIn && user != null && user.hasName && lock.needsSetup;
+    final setup =
+        !locked && session is SignedIn && user != null && user.hasName && lock.needsSetup && !widget.holdsSetup;
     final cover = !locked && lock.isEnabled && _lifecycle != null && _lifecycle != AppLifecycleState.resumed;
     _covering = locked || setup;
 
