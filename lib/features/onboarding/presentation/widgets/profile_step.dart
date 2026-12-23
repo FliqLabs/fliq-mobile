@@ -19,7 +19,6 @@ class ProfileStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<ClaimNameCubit>();
     final handle = state.claimedHandle;
-    final account = state.claimed?.fliqName;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -72,19 +71,6 @@ class ProfileStep extends StatelessWidget {
                           initial: state.occupation,
                           capitalization: TextCapitalization.sentences,
                           onChanged: cubit.occupationChanged,
-                        ),
-                      ),
-                      _Row(
-                        label: 'Account',
-                        child: Text(
-                          account ?? 'Assigned when you claim a name',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontFamily: 'monospace',
-                            color: account == null ? context.colors.textTertiary : context.colors.textPrimary,
-                          ),
                         ),
                       ),
                     ],
