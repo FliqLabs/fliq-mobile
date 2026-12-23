@@ -54,7 +54,6 @@ import 'package:fliq/features/devices/domain/repositories/devices_repository.dar
 import 'package:fliq/features/devices/domain/services/device_send_key.dart';
 import 'package:fliq/features/devices/domain/services/device_send_signer.dart';
 import 'package:fliq/features/devices/presentation/cubit/devices_cubit.dart';
-import 'package:fliq/features/devices/presentation/screens/devices_screen.dart';
 import 'package:fliq/features/earn/domain/entities/earn_overview.dart';
 import 'package:fliq/features/earn/presentation/cubit/earn_cubit.dart';
 import 'package:fliq/features/earn/presentation/cubit/earn_move_cubit.dart';
@@ -66,6 +65,10 @@ import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/invite/domain/entities/referral.dart';
+import 'package:fliq/features/invite/domain/repositories/referral_repository.dart';
+import 'package:fliq/features/invite/presentation/cubit/invite_cubit.dart';
+import 'package:fliq/features/invite/presentation/screens/invite_screen.dart';
 import 'package:fliq/features/limits/domain/entities/limits.dart';
 import 'package:fliq/features/limits/domain/repositories/limits_repository.dart';
 import 'package:fliq/features/limits/presentation/cubit/daily_limit_cubit.dart';
@@ -101,7 +104,6 @@ import 'package:fliq/features/recovery/domain/entities/passkey.dart';
 import 'package:fliq/features/recovery/domain/repositories/recovery_repository.dart';
 import 'package:fliq/features/recovery/presentation/cubit/backup_cubit.dart';
 import 'package:fliq/features/recovery/presentation/screens/backup_screen.dart';
-import 'package:fliq/features/recovery/presentation/screens/passkeys_screen.dart';
 import 'package:fliq/features/request/domain/entities/pay_link.dart';
 import 'package:fliq/features/request/domain/entities/payment_request.dart';
 import 'package:fliq/features/request/domain/repositories/request_repository.dart';
@@ -119,9 +121,19 @@ import 'package:fliq/features/send/domain/repositories/recipients_repository.dar
 import 'package:fliq/features/send/domain/services/bank_finder.dart';
 import 'package:fliq/features/send/presentation/cubit/send_cubit.dart';
 import 'package:fliq/features/send/presentation/screens/send_screen.dart';
+import 'package:fliq/features/settings/domain/entities/live_rate.dart';
+import 'package:fliq/features/settings/domain/entities/notification_settings.dart';
+import 'package:fliq/features/settings/domain/repositories/profile_repository.dart';
+import 'package:fliq/features/settings/presentation/cubit/live_rate_cubit.dart';
+import 'package:fliq/features/settings/presentation/cubit/notifications_cubit.dart';
 import 'package:fliq/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:fliq/features/settings/presentation/screens/accounts_screen.dart';
+import 'package:fliq/features/settings/presentation/screens/notifications_screen.dart';
+import 'package:fliq/features/settings/presentation/screens/security_screen.dart';
 import 'package:fliq/features/settings/presentation/screens/settings_screen.dart';
+import 'package:fliq/features/settings/presentation/widgets/custody_sheet.dart';
+import 'package:fliq/features/settings/presentation/widgets/edit_avatar_sheet.dart';
+import 'package:fliq/features/settings/presentation/widgets/live_rates_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -636,6 +648,67 @@ class _Requests implements RequestRepository {
   @override
   Future<Result<PublicRequest>> public(PayLink link) async =>
       const Ok(PublicRequest(nearAccount: 'ada.fliq.near', amount: '25', note: '', state: 'open'));
+}
+
+
+class _Referrals implements ReferralRepository {
+  @override
+  Future<Result<ReferralOverview>> overview() async => Ok(
+    ReferralOverview.fromJson({
+      'enabled': true,
+      'code': 'sample',
+      'link': 'https://fliq.cash/i/sample',
+      'qualify_usd': '5.00',
+      'window_days': 14,
+      'invited': 2,
+      'qualified': 1,
+      'inviter_points': 100,
+      'friend_points': 50,
+      'points': 100,
+      'this_month_points': 100,
+      'total_points': 150,
+      'can_set_inviter': true,
+      'friends': [
+        {
+          'name': 'ada',
+          'display_name': 'Ada Obi',
+          'status': 'paid',
+          'joined_at': '2026-12-20T09:12:00Z',
+          'earned_usd': '0.00',
+          'points': 100,
+        },
+        {
+          'name': 'femi',
+          'display_name': 'Femi Ajayi',
+          'status': 'joined',
+          'joined_at': '2026-12-22T18:40:00Z',
+          'earned_usd': '0.00',
+          'points': 0,
+        },
+      ],
+    }),
+  );
+
+  @override
+  Future<Result<ReferralJoined>> lookup(String code) async => const Err(OfflineFailure());
+
+  @override
+  Future<Result<ReferralJoined>> setInviter(String code) async => const Err(OfflineFailure());
+}
+
+class _Profile implements ProfileRepository {
+  @override
+  Future<Result<User>> removePhoto() async => const Ok(_user);
+  @override
+  Future<Result<NotificationSettings>> notificationSettings() async => Ok(
+    NotificationSettings.newUser.turned(Notice.rateAlert, true).withRate(1460, 'NGN'),
+  );
+  @override
+  Future<Result<NotificationSettings>> saveNotificationSettings(NotificationSettings settings) async => Ok(settings);
+  @override
+  Future<Result<LiveRate>> rate(String currency) async => const Ok(
+    LiveRate(currency: 'NGN', rate: 1452.3, beforeFees: 1468.1, provider: 'paycrest', official: 1471.25, p2p: 1489.5, change24h: 0.0042),
+  );
 }
 
 Future<void> _loadFonts() async {
@@ -1258,44 +1331,115 @@ void main() {
     );
   });
 
-  for (final (name, scrolled) in [('settings', false), ('settings-appearance', true)]) {
+  for (final (name, scrolled) in [('settings', false), ('settings-bottom', true)]) {
     testWidgets(name, (tester) async {
       final settings = SettingsCubit(recipients: _Recipients(), finder: BankFinder(_Recipients()));
-      final lock = _lock({'asked': 'true', 'biometrics': 'true'});
       final backup = BackupCubit(const _Recovery());
       final limit = DailyLimitCubit(limits: const _Limits(), biometrics: _Biometrics());
       final devices = _devices();
+      final invite = InviteCubit(_Referrals());
       await _shot(
         tester,
         name,
         const SettingsScreen(),
         providers: [
           BlocProvider<SettingsCubit>.value(value: settings),
-          BlocProvider<AppLockCubit>.value(value: lock),
           BlocProvider<BackupCubit>.value(value: backup),
           BlocProvider<DailyLimitCubit>.value(value: limit),
           BlocProvider<DevicesCubit>.value(value: devices),
+          BlocProvider<InviteCubit>.value(value: invite),
         ],
         drive: () async {
           await devices.load();
           await settings.load();
-          await lock.load();
           await backup.load();
           await limit.load();
+          await invite.load();
         },
         act: scrolled ? () => tester.drag(find.byType(ListView), const Offset(0, -2000)) : null,
       );
     });
   }
 
-  testWidgets('devices', (tester) async {
-    final devices = _devices();
+  for (final (name, scrolled) in [('security', false), ('security-bottom', true)]) {
+    testWidgets(name, (tester) async {
+      final lock = _lock({'asked': 'true', 'biometrics': 'true'});
+      final backup = BackupCubit(const _Recovery());
+      final devices = _devices();
+      await _shot(
+        tester,
+        name,
+        const SecurityScreen(),
+        providers: [
+          BlocProvider<AppLockCubit>.value(value: lock),
+          BlocProvider<BackupCubit>.value(value: backup),
+          BlocProvider<DevicesCubit>.value(value: devices),
+        ],
+        drive: () async {
+          await devices.load();
+          await lock.load();
+          await backup.load();
+        },
+        act: scrolled ? () => tester.drag(find.byType(ListView), const Offset(0, -2000)) : null,
+      );
+    });
+  }
+
+  testWidgets('notifications', (tester) async {
+    final notifications = NotificationsCubit(_Profile());
     await _shot(
       tester,
-      'devices',
-      const DevicesScreen(),
-      providers: [BlocProvider<DevicesCubit>.value(value: devices)],
-      drive: devices.load,
+      'notifications',
+      const NotificationsScreen(),
+      providers: [BlocProvider<NotificationsCubit>.value(value: notifications)],
+      drive: notifications.load,
+    );
+  });
+
+  Widget sheet(Widget child, {double height = 0.5}) => Builder(
+    builder: (context) => Scaffold(
+      backgroundColor: Colors.black54,
+      body: Align(
+        alignment: Alignment.bottomCenter,
+        child: FractionallySizedBox(
+          heightFactor: height,
+          child: Container(
+            decoration: BoxDecoration(
+              color: context.colors.sheet,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            ),
+            child: SafeArea(top: false, child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  testWidgets('live-rates', (tester) async {
+    final rates = LiveRateCubit(_Profile());
+    await _shot(
+      tester,
+      'live-rates',
+      sheet(const LiveRatesSheet()),
+      providers: [BlocProvider<LiveRateCubit>.value(value: rates)],
+      drive: rates.load,
+    );
+  });
+
+  testWidgets('edit-avatar', (tester) => _shot(tester, 'edit-avatar', sheet(EditAvatarSheet(profile: _Profile()))));
+
+  testWidgets('custody', (tester) => _shot(tester, 'custody', sheet(const CustodySheet(), height: 0.4)));
+
+  testWidgets('invite', (tester) async {
+    final invite = InviteCubit(_Referrals());
+    await _shot(
+      tester,
+      'invite',
+      const InviteScreen(),
+      providers: [BlocProvider<InviteCubit>.value(value: invite)],
+      drive: invite.load,
+      settle: const Duration(seconds: 2),
+      act: () async {},
     );
   });
 
@@ -1325,17 +1469,6 @@ void main() {
   });
 
   testWidgets('backup', (tester) => _shot(tester, 'backup', const BackupScreen()));
-
-  testWidgets('passkeys', (tester) async {
-    final backup = BackupCubit(const _Recovery());
-    await _shot(
-      tester,
-      'passkeys',
-      const PasskeysScreen(),
-      providers: [BlocProvider<BackupCubit>.value(value: backup)],
-      drive: backup.load,
-    );
-  });
 
   testWidgets('secure-fliq', (tester) async {
     final lock = _lock({});

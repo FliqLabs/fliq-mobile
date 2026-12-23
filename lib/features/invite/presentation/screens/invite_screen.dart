@@ -423,7 +423,13 @@ class _Friends extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Friends', style: AppType.header(context)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+          child: Text(
+            'FRIENDS',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.7, color: c.textSecondary),
+          ),
+        ),
         const SizedBox(height: 4),
         for (final friend in overview.friends)
           ConstrainedBox(

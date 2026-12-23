@@ -8,5 +8,7 @@ extension UserModel on User {
     fliqName: FliqHandle.orNull(json['near_account'] as String?),
     displayName: json['display_name'] as String?,
     photoUrl: json['photo_url'] as String?,
+    homeCurrency: json['home_currency'] as String? ?? 'NGN',
+    verified: json['verified'] as bool? ?? false,
   );
 }
