@@ -70,6 +70,7 @@ import 'package:fliq/features/identity/presentation/cubit/kyc_cubit.dart';
 import 'package:fliq/features/identity/presentation/widgets/verify_identity_sheet.dart';
 import 'package:fliq/features/invite/domain/entities/referral.dart';
 import 'package:fliq/features/invite/domain/repositories/referral_repository.dart';
+import 'package:fliq/features/invite/presentation/cubit/invite_code_cubit.dart';
 import 'package:fliq/features/invite/presentation/cubit/invite_cubit.dart';
 import 'package:fliq/features/invite/presentation/screens/invite_screen.dart';
 import 'package:fliq/features/limits/domain/entities/limits.dart';
@@ -950,6 +951,7 @@ void main() {
       tester,
       name,
       ClaimNameScreen(
+        invite: () => InviteCodeCubit(_Referrals(), checkDelay: Duration.zero),
         ownAccount: () => OwnAccountCubit(recipients: _Recipients(), finder: _FoundFinder()),
       ),
       providers: [BlocProvider<ClaimNameCubit>.value(value: claim)],
@@ -1001,7 +1003,19 @@ void main() {
     ),
   );
 
-  testWidgets('profile', (tester) => onboard(tester, 'profile', after: () => tapText(tester, 'Continue')));
+  testWidgets('invite-step', (tester) => onboard(tester, 'invite-step', after: () => tapText(tester, 'Continue')));
+
+  testWidgets(
+    'profile',
+    (tester) => onboard(
+      tester,
+      'profile',
+      after: () async {
+        await tapText(tester, 'Continue');
+        await tapText(tester, 'Skip');
+      },
+    ),
+  );
 
   testWidgets(
     'own-account',
@@ -1010,6 +1024,7 @@ void main() {
       'own-account',
       after: () async {
         await tapText(tester, 'Continue');
+        await tapText(tester, 'Skip');
         await tapText(tester, 'Continue');
         await tester.enterText(find.byType(TextField).last, '0123456789');
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/format/fliq_handle.dart';
 import '../../../../core/format/money.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -334,9 +335,13 @@ class _Card extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            paid.payer == null
-                ? '${paid.token} on ${paid.chain}'
-                : 'from ${paid.payer} · ${paid.token} on ${paid.chain}',
+            switch (paid.payer) {
+              null => '${paid.token} on ${paid.chain}',
+              // A fliq account shows as its handle, never the account under the hood.
+              final payer when payer.endsWith('.near') =>
+                'from @${FliqHandle.of(payer)} · ${paid.token} on ${paid.chain}',
+              final payer => 'from $payer · ${paid.token} on ${paid.chain}',
+            },
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
           ),

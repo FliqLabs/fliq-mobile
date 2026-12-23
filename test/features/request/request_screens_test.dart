@@ -129,7 +129,8 @@ void main() {
 
     expect(find.text('Paid'), findsOneWidget);
     expect(find.text(r'$24.90 landed in your balance'), findsOneWidget);
-    expect(find.text('from tunde.fliq.near · USDC on base'), findsOneWidget);
+    expect(find.text('from @tunde · USDC on base'), findsOneWidget);
+    expect(find.textContaining('.near'), findsNothing);
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('Copy link'), findsNothing);
   });
