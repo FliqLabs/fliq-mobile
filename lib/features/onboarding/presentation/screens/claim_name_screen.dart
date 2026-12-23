@@ -5,17 +5,20 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/aurora.dart';
 import '../../../auth/presentation/bloc/session_cubit.dart';
+import '../../../invite/presentation/cubit/invite_code_cubit.dart';
 import '../cubit/claim_name_cubit.dart';
 import '../cubit/own_account_cubit.dart';
 import '../widgets/claim_name_step.dart';
+import '../widgets/invite_step.dart';
 import '../widgets/own_account_step.dart';
 import '../widgets/profile_step.dart';
 
 class ClaimNameScreen extends StatelessWidget {
-  const ClaimNameScreen({super.key, this.ownAccount});
+  const ClaimNameScreen({super.key, this.invite, this.ownAccount});
 
   static const push = Duration(milliseconds: 380);
 
+  final InviteCodeCubit Function()? invite;
   final OwnAccountCubit Function()? ownAccount;
 
   @override
@@ -52,6 +55,11 @@ class ClaimNameScreen extends StatelessWidget {
                   transitionBuilder: (child, animation) => _push(child, animation, state.step),
                   child: switch (state.step) {
                     ClaimStep.name => ClaimNameStep(key: const ValueKey(ClaimStep.name), state: state),
+                    ClaimStep.invite => BlocProvider(
+                      key: const ValueKey(ClaimStep.invite),
+                      create: (_) => invite?.call() ?? getIt<InviteCodeCubit>(),
+                      child: const InviteStep(),
+                    ),
                     ClaimStep.profile => ProfileStep(key: const ValueKey(ClaimStep.profile), state: state),
                     ClaimStep.ownAccount => BlocProvider(
                       key: const ValueKey(ClaimStep.ownAccount),
@@ -69,7 +77,7 @@ class ClaimNameScreen extends StatelessWidget {
   }
 
   static Color? _accent(BuildContext context, ClaimNameState state) => switch (state.step) {
-    ClaimStep.profile => context.colors.confirmed,
+    ClaimStep.invite || ClaimStep.profile => context.colors.confirmed,
     ClaimStep.ownAccount => null,
     ClaimStep.name => switch (state.status) {
       NameStatus.available => context.colors.confirmed,

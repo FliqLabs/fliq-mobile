@@ -48,7 +48,7 @@ void main() {
   );
 
   blocTest<ClaimNameCubit, ClaimNameState>(
-    'waits while the account is created, then asks for a display name',
+    'waits while the account is created, then asks who invited you',
     setUp: () {
       var calls = 0;
       when(() => names.claim(kemi, idempotencyKey: any(named: 'idempotencyKey')))
@@ -59,7 +59,7 @@ void main() {
     act: (cubit) => cubit.claim(),
     expect: () => [
       const ClaimNameState(text: 'kemi', status: NameStatus.available, isWorking: true),
-      const ClaimNameState(text: 'kemi', status: NameStatus.available, claimed: claimed, step: ClaimStep.profile),
+      const ClaimNameState(text: 'kemi', status: NameStatus.available, claimed: claimed, step: ClaimStep.invite),
     ],
     verify: (_) {
       final keys = verify(() => names.claim(kemi, idempotencyKey: captureAny(named: 'idempotencyKey'))).captured
@@ -121,6 +121,14 @@ void main() {
         occupation: any(named: 'occupation'),
       ),
     ),
+  );
+
+  blocTest<ClaimNameCubit, ClaimNameState>(
+    'the invite step moves on to the profile',
+    build: build,
+    seed: () => const ClaimNameState(step: ClaimStep.invite, claimed: claimed),
+    act: (cubit) => cubit.toProfile(),
+    expect: () => [const ClaimNameState(step: ClaimStep.profile, claimed: claimed)],
   );
 
   blocTest<ClaimNameCubit, ClaimNameState>(
