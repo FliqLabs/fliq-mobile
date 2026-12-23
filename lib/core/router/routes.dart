@@ -16,4 +16,5 @@ abstract final class Routes {
   static const requests = '/requests';
   static const settings = '/settings';
   static const invite = '/invite';
+  static const fliqName = '/fliq-name';
 }

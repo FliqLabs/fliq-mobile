@@ -31,6 +31,7 @@ import 'package:fliq/features/add_money/domain/repositories/top_up_repository.da
 import 'package:fliq/features/add_money/presentation/cubit/add_money_cubit.dart';
 import 'package:fliq/features/add_money/presentation/screens/add_money_screen.dart';
 import 'package:fliq/features/add_money/presentation/widgets/add_money_choice.dart';
+import 'package:fliq/features/add_money/presentation/widgets/own_bank_sheet.dart';
 import 'package:fliq/features/auth/domain/entities/passkey_challenge.dart';
 import 'package:fliq/features/auth/domain/entities/user.dart';
 import 'package:fliq/features/auth/domain/repositories/auth_repository.dart';
@@ -67,6 +68,7 @@ import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/home/presentation/cubit/home_cubit.dart';
 import 'package:fliq/features/home/presentation/cubit/recipients_cubit.dart';
 import 'package:fliq/features/identity/domain/entities/kyc.dart';
+import 'package:fliq/features/identity/presentation/widgets/verify_identity_sheet.dart';
 import 'package:fliq/features/invite/domain/entities/referral.dart';
 import 'package:fliq/features/invite/domain/repositories/referral_repository.dart';
 import 'package:fliq/features/invite/presentation/cubit/invite_cubit.dart';
@@ -100,6 +102,7 @@ import 'package:fliq/features/receive/domain/entities/money_wallet.dart';
 import 'package:fliq/features/receive/domain/repositories/deposit_repository.dart';
 import 'package:fliq/features/receive/domain/repositories/wallet_repository.dart';
 import 'package:fliq/features/receive/presentation/cubit/receive_cubit.dart';
+import 'package:fliq/features/receive/presentation/screens/fliq_name_screen.dart';
 import 'package:fliq/features/receive/presentation/screens/receive_screen.dart';
 import 'package:fliq/features/recovery/domain/entities/passkey.dart';
 import 'package:fliq/features/recovery/domain/repositories/recovery_repository.dart';
@@ -251,6 +254,33 @@ class _TopUps implements TopUpRepository {
             payBy: DateTime.now().add(const Duration(minutes: 29)),
           ),
         );
+  @override
+  Future<Result<BankTopUp>> status(String id) => create(5000);
+  @override
+  Future<Result<KycStatus>> kycStatus() async => Ok(needsIdentity ? KycStatus.required : KycStatus.done);
+  @override
+  Future<Result<void>> saveKyc(Kyc kyc) async => const Ok(null);
+}
+
+/// A top-up as Paycrest returns it: the exact naira with its fee, in one state.
+class _TopUpIn extends _TopUps {
+  _TopUpIn(this.state);
+
+  final TopUpState state;
+
+  @override
+  Future<Result<BankTopUp>> create(int naira, {Kyc? kyc}) async => Ok(
+    BankTopUp(
+      id: 't1',
+      naira: '${naira + 30}.14',
+      usd: '3.28',
+      bankName: 'Sample Bank',
+      accountNumber: '0000000001',
+      accountName: 'Sample Paycrest Account',
+      payBy: DateTime.now().add(const Duration(minutes: 29, seconds: 41)),
+      state: state,
+    ),
+  );
   @override
   Future<Result<BankTopUp>> status(String id) => create(5000);
 }
@@ -1228,48 +1258,200 @@ void main() {
     );
   });
 
-  testWidgets('add-money-choice', (tester) async {
-    await _shot(
-      tester,
-      'add-money-choice',
-      Scaffold(
-        backgroundColor: _light ? Colors.black26 : Colors.black,
-        body: const Align(alignment: Alignment.bottomCenter, child: AddMoneyChoice()),
-      ),
-    );
-  });
+  for (final choice in MoneyChoice.values) {
+    testWidgets('money-choice-${choice.name}', (tester) async {
+      final send = SendCubit(
+        recipients: _Recipients(),
+        people: _People(),
+        finder: _FoundFinder(),
+        debounce: Duration.zero,
+      );
+      await _shot(
+        tester,
+        'money-choice-${choice.name}',
+        Scaffold(
+          backgroundColor: _light ? Colors.black26 : Colors.black,
+          body: Align(alignment: Alignment.bottomCenter, child: MoneyChoiceCard(choice: choice)),
+        ),
+        providers: [BlocProvider<SendCubit>.value(value: send)],
+        drive: send.load,
+      );
+    });
+  }
+
+  for (final (name, typed) in [('number', '0123456789'), ('part', '01234'), ('person', '@ada')]) {
+    testWidgets('money-choice-paste-$name', (tester) async {
+      final send = SendCubit(
+        recipients: _Recipients(),
+        people: _People(),
+        finder: _FoundFinder(),
+        debounce: Duration.zero,
+      );
+      await _shot(
+        tester,
+        'money-choice-paste-$name',
+        Scaffold(
+          backgroundColor: _light ? Colors.black26 : Colors.black,
+          body: const Align(alignment: Alignment.bottomCenter, child: MoneyChoiceCard(choice: MoneyChoice.paste)),
+        ),
+        providers: [BlocProvider<SendCubit>.value(value: send)],
+        drive: send.load,
+        act: () async {
+          await tester.enterText(find.byKey(const ValueKey('send.box')), typed);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+          await tester.pump();
+        },
+      );
+    });
+  }
 
   testWidgets('add-money', (tester) async {
-    final add = AddMoneyCubit(_TopUps())..amountChanged('5000');
+    final add = AddMoneyCubit(_TopUps(), recipients: _Recipients(), balances: _Balances())..amountChanged('5000');
     await _shot(
       tester,
       'add-money',
       const AddMoneyScreen(),
       providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
+      drive: add.load,
     );
   });
 
-  testWidgets('add-money-paying', (tester) async {
-    final add = AddMoneyCubit(_TopUps(), pollEvery: const Duration(days: 1))..amountChanged('5000');
+  testWidgets('add-money-no-bank', (tester) async {
+    final add = AddMoneyCubit(_TopUps(needsIdentity: true))..amountChanged('1000');
     await _shot(
       tester,
-      'add-money-paying',
+      'add-money-no-bank',
       const AddMoneyScreen(),
       providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
-      drive: add.start,
+      drive: add.load,
     );
-    await add.close();
   });
 
+  for (final (name, state, sent) in [
+    ('paying', TopUpState.created, false),
+    ('paying-sent', TopUpState.created, true),
+    ('paying-received', TopUpState.paidIn, false),
+  ]) {
+    testWidgets('add-money-$name', (tester) async {
+      final add = AddMoneyCubit(_TopUpIn(state), recipients: _Recipients(), pollEvery: const Duration(days: 1))
+        ..amountChanged('5000');
+      await _shot(
+        tester,
+        'add-money-$name',
+        const AddMoneyScreen(),
+        providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
+        drive: () async {
+          await add.load();
+          add.identitySaved('Sample User');
+          await add.start();
+        },
+        act: sent
+            ? () async {
+                await tester.tap(find.text("I've sent it"));
+                await tester.pump();
+              }
+            : null,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await add.close();
+    });
+  }
+
+  for (final state in [TopUpState.delivered, TopUpState.refunded, TopUpState.expired]) {
+    testWidgets('add-money-${state.name}', (tester) async {
+      final add = AddMoneyCubit(_TopUpIn(state), recipients: _Recipients(), pollEvery: const Duration(days: 1))
+        ..amountChanged('5000');
+      await _shot(
+        tester,
+        'add-money-${state.name}',
+        const AddMoneyScreen(),
+        providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
+        drive: () async {
+          await add.load();
+          await add.start();
+          await add.check();
+        },
+      );
+      await add.close();
+    });
+  }
+
   testWidgets('add-money-identity', (tester) async {
-    final add = AddMoneyCubit(_TopUps(needsIdentity: true))..amountChanged('5000');
+    final add = AddMoneyCubit(_TopUps(needsIdentity: true), recipients: _Recipients())..amountChanged('5000');
     await _shot(
       tester,
       'add-money-identity',
       const AddMoneyScreen(),
       providers: [BlocProvider<AddMoneyCubit>.value(value: add)],
-      drive: add.start,
+      drive: () async {
+        await add.load();
+        add.identitySaved('');
+        await add.start();
+      },
     );
+  });
+
+  for (final step in ['about', 'check']) {
+    testWidgets('verify-identity-$step', (tester) async {
+      await _shot(
+        tester,
+        'verify-identity-$step',
+        Scaffold(
+          backgroundColor: _light ? Colors.black26 : Colors.black,
+          body: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () => VerifyIdentitySheet.show(context, save: (_) async => const Ok(null), onSaved: (_) {}),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+        act: () async {
+          await tester.tap(find.text('open'));
+          await _frames(tester, const Duration(milliseconds: 500));
+          if (step == 'check') {
+            await tester.enterText(find.byType(TextField).at(0), 'Sample');
+            await tester.enterText(find.byType(TextField).at(1), 'User');
+            await tester.enterText(find.byKey(const ValueKey('identity.number')), '00000000001');
+            await tester.pump();
+            await tester.tap(find.text('Continue'));
+          }
+        },
+      );
+    });
+  }
+
+  testWidgets('own-bank', (tester) async {
+    await _shot(
+      tester,
+      'own-bank',
+      Scaffold(
+        backgroundColor: _light ? Colors.black26 : Colors.black,
+        body: Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => OwnBankSheet.show(
+                context,
+                cubit: () => OwnAccountCubit(recipients: _Recipients(), finder: _FoundFinder()),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+      act: () async {
+        await tester.tap(find.text('open'));
+        await _frames(tester, const Duration(milliseconds: 500));
+        await tester.enterText(find.byType(TextField), '0123456789');
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      },
+    );
+  });
+
+  testWidgets('fliq-name', (tester) async {
+    await _shot(tester, 'fliq-name', const FliqNameScreen());
   });
 
   testWidgets('receive', (tester) async {

@@ -31,6 +31,7 @@ import '../../features/pay/presentation/screens/pay_screen.dart';
 import '../../features/person/presentation/screens/person_screen.dart';
 import '../../features/plan/presentation/cubit/plan_cubit.dart';
 import '../../features/receive/presentation/cubit/receive_cubit.dart';
+import '../../features/receive/presentation/screens/fliq_name_screen.dart';
 import '../../features/receive/presentation/screens/receive_screen.dart';
 import '../../features/recovery/presentation/cubit/backup_cubit.dart';
 import '../../features/request/domain/entities/pay_link.dart';
@@ -134,6 +135,7 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
       path: Routes.receive,
       builder: (_, _) => BlocProvider(create: (_) => getIt<ReceiveCubit>()..load(), child: const ReceiveScreen()),
     ),
+    GoRoute(path: Routes.fliqName, builder: (_, _) => const FliqNameScreen()),
     GoRoute(
       path: Routes.settings,
       builder: (_, _) => MultiBlocProvider(
@@ -153,7 +155,7 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
     ),
     GoRoute(
       path: Routes.addMoney,
-      builder: (_, _) => BlocProvider(create: (_) => getIt<AddMoneyCubit>(), child: const AddMoneyScreen()),
+      builder: (_, _) => BlocProvider(create: (_) => getIt<AddMoneyCubit>()..load(), child: const AddMoneyScreen()),
     ),
     GoRoute(
       path: Routes.pay,
