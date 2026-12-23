@@ -140,6 +140,9 @@ final class ActivityLine extends Equatable {
   /// The bank's own reference for a cash-out, such as a NIP session ID.
   final String? bankReference;
 
+  /// Paid or refused by one of the owner's agents, for Activity's Agents filter.
+  bool get isAgent => item.agentName != null;
+
   String get id => item.id;
   DateTime get date => item.at;
   bool get isMoving => outcome == ActivityOutcome.moving;

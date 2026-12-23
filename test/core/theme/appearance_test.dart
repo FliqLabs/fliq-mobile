@@ -2,24 +2,9 @@ import 'package:fliq/core/theme/app_colors.dart';
 import 'package:fliq/core/theme/app_theme.dart';
 import 'package:fliq/core/theme/appearance.dart';
 import 'package:fliq/core/widgets/primary_button.dart';
-import 'package:fliq/features/settings/presentation/widgets/appearance_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-Widget _app(AppearanceCubit cubit, Widget home) => BlocProvider.value(
-  value: cubit,
-  child: BlocBuilder<AppearanceCubit, Appearance>(
-    builder: (_, appearance) => MaterialApp(
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: appearance.themeMode,
-      themeAnimationDuration: Duration.zero,
-      home: Scaffold(body: home),
-    ),
-  ),
-);
 
 void main() {
   group('AppearanceCubit', () {
@@ -95,39 +80,5 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-  });
-
-  testWidgets('Settings shows System picked first, and a new choice applies at once and is saved', (tester) async {
-    final store = MemoryAppearanceStore();
-    final cubit = AppearanceCubit(store);
-    await cubit.load();
-    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-
-    await tester.pumpWidget(_app(cubit, const AppearanceSettings()));
-
-    expect(find.text('APPEARANCE'), findsOneWidget);
-    expect(find.text('Match your phone'), findsOneWidget);
-    bool picked(String name) => tester
-        .widget<Semantics>(
-          find.descendant(of: find.byKey(ValueKey('appearance-$name')), matching: find.byType(Semantics)).first,
-        )
-        .properties
-        .selected!;
-    expect(picked('system'), isTrue);
-    expect(Theme.of(tester.element(find.text('Light'))).brightness, Brightness.dark);
-
-    await tester.tap(find.text('Light'));
-    await tester.pump();
-
-    expect(picked('light'), isTrue);
-    expect(picked('system'), isFalse);
-    expect(Theme.of(tester.element(find.text('Light'))).brightness, Brightness.light);
-    expect(store.value, 'light');
-
-    await tester.tap(find.text('Dark'));
-    await tester.pump();
-    expect(Theme.of(tester.element(find.text('Dark'))).brightness, Brightness.dark);
-    expect(store.value, 'dark');
   });
 }

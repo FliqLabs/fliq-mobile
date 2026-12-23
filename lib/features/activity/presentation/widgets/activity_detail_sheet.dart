@@ -65,7 +65,7 @@ class ActivityDetailView extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Pressable(
               onTap: () => Navigator.of(context).maybePop(),
               child: Container(
@@ -82,6 +82,7 @@ class ActivityDetailView extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
             child: Column(
               children: [
+                const SizedBox(height: 8),
                 ActivityMark(badge: line.badge, size: 64, moving: line.isMoving),
                 const SizedBox(height: 14),
                 Text(
@@ -246,7 +247,7 @@ class _Facts extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         children: [
-          for (final (label, value) in line.facts)
+          for (final (label, value) in line.facts.where((fact) => fact.$2.isNotEmpty))
             _FactRow(
               label: label,
               value: value,

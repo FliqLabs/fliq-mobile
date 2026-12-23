@@ -13,7 +13,24 @@ import '../cubit/activity_cubit.dart';
 import '../widgets/activity_detail_sheet.dart';
 import '../widgets/activity_row.dart';
 
-class ActivityScreen extends StatelessWidget {
+/// Which rows Activity shows, as the iPhone's All, Mine and Agents chips.
+enum ActivityFilter {
+  all('All'),
+  mine('Mine'),
+  agents('Agents');
+
+  const ActivityFilter(this.label);
+
+  final String label;
+
+  bool shows(ActivityLine line) => switch (this) {
+    ActivityFilter.all => true,
+    ActivityFilter.mine => !line.isAgent,
+    ActivityFilter.agents => line.isAgent,
+  };
+}
+
+class ActivityScreen extends StatefulWidget {
   const ActivityScreen({super.key});
 
   static List<(String, List<ActivityLine>)> days(List<ActivityLine> lines) {
@@ -26,75 +43,135 @@ class ActivityScreen extends StatelessWidget {
   }
 
   @override
+  State<ActivityScreen> createState() => _ActivityScreenState();
+}
+
+class _ActivityScreenState extends State<ActivityScreen> {
+  var _filter = ActivityFilter.all;
+
+  @override
   Widget build(BuildContext context) {
     final cubit = context.read<ActivityCubit>();
     return FliqScreen(
       body: BlocBuilder<ActivityCubit, ActivityState>(
-        builder: (context, state) => RefreshIndicator(
-          color: context.colors.textPrimary,
-          backgroundColor: context.colors.surface,
-          onRefresh: cubit.refresh,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (scroll) {
-              if (scroll.metrics.extentAfter < 300) cubit.loadMore();
-              return false;
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                const SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: Text(
-                      'Activity',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.52),
+        builder: (context, state) {
+          final shown = state.lines.where(_filter.shows).toList();
+          return RefreshIndicator(
+            color: context.colors.textPrimary,
+            backgroundColor: context.colors.surface,
+            onRefresh: cubit.refresh,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (scroll) {
+                if (scroll.metrics.extentAfter < 300) cubit.loadMore();
+                return false;
+              },
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  const SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Text(
+                        'Activity',
+                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.52),
+                      ),
                     ),
                   ),
-                ),
-                if (state.items.isEmpty && !state.hasLoaded)
-                  const SliverPadding(padding: EdgeInsets.fromLTRB(16, 30, 16, 0), sliver: _Loading())
-                else if (state.items.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: _Empty(onReceive: () => context.push(Routes.receive)),
-                    ),
-                  )
-                else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    sliver: SliverList.list(
-                      children: [
-                        for (final (title, lines) in days(state.lines)) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
-                            child: Text(title, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
-                          ),
-                          for (final line in lines)
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: _Filters(picked: _filter, onPick: (filter) => setState(() => _filter = filter)),
+                    ),
+                  ),
+                  if (shown.isEmpty && !state.hasLoaded)
+                    const SliverPadding(padding: EdgeInsets.fromLTRB(16, 30, 16, 0), sliver: _Loading())
+                  else if (shown.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: _Empty(onReceive: () => context.push(Routes.receive)),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      sliver: SliverList.list(
+                        children: [
+                          for (final (title, lines) in ActivityScreen.days(shown)) ...[
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: ActivityRow(line: line, onTap: () => ActivityDetailSheet.show(context, line)),
+                              padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+                              child: Text(title, style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
+                            ),
+                            for (final line in lines)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: ActivityRow(line: line, onTap: () => ActivityDetailSheet.show(context, line)),
+                              ),
+                          ],
+                          if (state.isLoading && shown.isNotEmpty)
+                            const Padding(
+                              padding: EdgeInsets.all(20),
+                              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            ),
+                          if (state.error case final error?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: Text(error, style: TextStyle(fontSize: 14, color: context.colors.warning)),
                             ),
                         ],
-                        if (state.isLoading && state.items.isNotEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(20),
-                            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                          ),
-                        if (state.error case final error?)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: Text(error, style: TextStyle(fontSize: 14, color: context.colors.warning)),
-                          ),
-                      ],
+                      ),
                     ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Filters extends StatelessWidget {
+  const _Filters({required this.picked, required this.onPick});
+
+  final ActivityFilter picked;
+  final ValueChanged<ActivityFilter> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        for (final filter in ActivityFilter.values) ...[
+          Semantics(
+            button: true,
+            selected: filter == picked,
+            child: GestureDetector(
+              key: ValueKey('activity-filter-${filter.name}'),
+              onTap: () => onPick(filter),
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: filter == picked ? c.inverse : c.field,
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  filter.label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: filter == picked ? c.onInverse : c.textSecondary,
                   ),
-              ],
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+          if (filter != ActivityFilter.values.last) const SizedBox(width: 8),
+        ],
+      ],
     );
   }
 }

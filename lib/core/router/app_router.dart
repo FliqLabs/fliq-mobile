@@ -154,6 +154,7 @@ GoRouter buildRouter(SessionCubit session, {PendingLink? pending}) => GoRouter(
           BlocProvider(create: (_) => getIt<DailyLimitCubit>()..load()),
           BlocProvider(create: (_) => getIt<DevicesCubit>()..load()),
           BlocProvider.value(value: getIt<PlanCubit>()..load()),
+          BlocProvider(create: (_) => getIt<InviteCubit>()..load()),
         ],
         child: const SettingsScreen(),
       ),

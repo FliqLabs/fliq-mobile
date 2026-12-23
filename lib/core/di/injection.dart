@@ -107,6 +107,11 @@ import '../../features/send/domain/repositories/recipients_repository.dart';
 import '../../features/send/domain/repositories/wallet_book_repository.dart';
 import '../../features/send/domain/services/bank_finder.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
+import '../../features/settings/data/datasources/profile_remote_data_source.dart';
+import '../../features/settings/data/repositories/profile_repository_impl.dart';
+import '../../features/settings/domain/repositories/profile_repository.dart';
+import '../../features/settings/presentation/cubit/live_rate_cubit.dart';
+import '../../features/settings/presentation/cubit/notifications_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
 import '../google/google_account_key.dart';
 import '../google/google_account_memory.dart';
@@ -267,5 +272,9 @@ void configureDependencies({
     ..registerFactory(() => BackupCubit(getIt()))
     ..registerLazySingleton(() => LimitsRemoteDataSource(getIt()))
     ..registerLazySingleton<LimitsRepository>(() => LimitsRepositoryImpl(getIt()))
-    ..registerFactory(() => DailyLimitCubit(limits: getIt(), biometrics: getIt()));
+    ..registerFactory(() => DailyLimitCubit(limits: getIt(), biometrics: getIt()))
+    ..registerLazySingleton(() => ProfileRemoteDataSource(getIt()))
+    ..registerLazySingleton<ProfileRepository>(() => ProfileRepositoryImpl(getIt()))
+    ..registerFactory(() => NotificationsCubit(getIt()))
+    ..registerFactory(() => LiveRateCubit(getIt()));
 }
