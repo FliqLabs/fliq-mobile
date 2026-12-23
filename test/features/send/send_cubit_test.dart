@@ -78,12 +78,6 @@ void main() {
     verifyNever(() => recipients.markOwn('rcp_1', own: false));
   });
 
-  test('cash out names your own account, or says how to pick one', () {
-    expect(const SendState(banks: [saved, own]).cashOutDetail, 'To your OPay · 1111');
-    expect(const SendState(banks: [saved]).cashOutDetail, 'Pick which saved account is yours');
-    expect(const SendState().cashOutDetail, 'Add your bank account first');
-  });
-
   test('your own account is kept apart from saved ones', () async {
     final send = cubit();
     await send.load();

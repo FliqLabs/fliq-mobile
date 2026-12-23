@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/passkey/passkey_stamper.dart';
 import '../../../../core/passkey/send_signer.dart';
@@ -37,6 +38,9 @@ final class PayState extends Equatable {
   bool get isOverBalance => availableCents != null && cents > availableCents!;
 
   bool get canReview => cents > 0 && !isOverBalance && stage == PayStage.entering;
+
+  /// True while a chat send is between the tap and the answer, as the iPhone's PersonPayFlow.isSending.
+  bool get isSending => stage == PayStage.drafting || stage == PayStage.approving;
 
   PayState copyWith({
     String? amount,
@@ -86,6 +90,57 @@ final class PayCubit extends Cubit<PayState> {
       (failure) => emit(state.copyWith(stage: PayStage.entering, error: IdentityWords.message(failure))),
       (draft) => emit(state.copyWith(stage: PayStage.reviewing, draft: draft)),
     );
+  }
+
+  /// Sends straight from the chat composer: draft, approve with the passkey, done. No review screen, as the iPhone's
+  /// PersonPayFlow.pay(). True when the money left; the amount is then cleared for the next one.
+  Future<bool> send() async {
+    if (!state.canReview) return false;
+    final cents = state.cents;
+    emit(state.copyWith(stage: PayStage.drafting));
+    final drafted = await _sends.draft(state.payee, DollarAmount.decimal(cents));
+    final DollarSendDraft draft;
+    switch (drafted) {
+      case Ok(:final value):
+        draft = value;
+      case Err(:final failure):
+        emit(state.copyWith(stage: PayStage.entering, error: _chatError(failure)));
+        return false;
+    }
+    emit(state.copyWith(stage: PayStage.approving, draft: draft));
+    final Result<DollarSendState> outcome;
+    try {
+      outcome = await _signer.approve(draft.approval, (proof) => _sends.approve(draft.sendId, proof));
+    } on PasskeyCancelled {
+      emit(state.copyWith(stage: PayStage.entering));
+      return false;
+    } on Exception {
+      emit(state.copyWith(stage: PayStage.entering, error: _didntGo));
+      return false;
+    }
+    switch (outcome) {
+      case Ok(:final value) when value != DollarSendState.failed:
+        final left = state.availableCents == null ? null : state.availableCents! - cents;
+        emit(PayState(payee: state.payee, availableCents: left, outcome: value, draft: draft));
+        return true;
+      case Ok():
+        emit(state.copyWith(stage: PayStage.entering, error: _didntGo));
+        return false;
+      case Err(:final failure):
+        emit(state.copyWith(stage: PayStage.entering, error: _chatError(failure)));
+        return false;
+    }
+  }
+
+  static const _didntGo = "The payment didn't go through. Nothing moved.";
+
+  static String _chatError(Failure failure) {
+    if (IdentityWords.isNeeded(failure)) return IdentityWords.neededFirst;
+    if (failure is ServerFailure && (failure.code == 'insufficient_balance' || failure.status == 402)) {
+      return "Your balance doesn't have enough for this.";
+    }
+    if (failure is ServerFailure && failure.status >= 400 && failure.status < 500) return failure.message;
+    return _didntGo;
   }
 
   Future<void> approve() async {

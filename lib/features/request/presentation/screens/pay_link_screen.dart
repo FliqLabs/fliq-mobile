@@ -8,14 +8,17 @@ import '../../../../core/format/money.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../pay/domain/entities/dollar_amount.dart';
+import '../../../pay/domain/entities/payee.dart';
 import '../../../pay/presentation/cubit/pay_cubit.dart';
-import '../../../pay/presentation/screens/pay_screen.dart';
+import '../../../person/presentation/screens/person_screen.dart';
 import '../cubit/pay_link_cubit.dart';
 
-/// Someone's pay link, opened in the app: Pay is already open on the person who asked, and the amount fills in once
-/// the request is read. A request that can't be paid steps back out with the reason.
+/// Someone's pay link, opened in the app: the chat with the person who asked is already open, and the amount fills in
+/// once the request is read, as the iPhone. A request that can't be paid steps back out with the reason.
 class PayLinkScreen extends StatelessWidget {
-  const PayLinkScreen({super.key});
+  const PayLinkScreen({super.key, required this.person});
+
+  final PersonPayee person;
 
   /// "25" for whole dollars, "12.50" otherwise, as Pay's amount is typed.
   static String typed(String decimal) {
@@ -49,6 +52,6 @@ class PayLinkScreen extends StatelessWidget {
           break;
       }
     },
-    child: const PayScreen(),
+    child: PersonScreen(person: person),
   );
 }

@@ -22,7 +22,6 @@ import '../../features/cash_out/data/repositories/cash_out_repository_impl.dart'
 import '../../features/cash_out/domain/repositories/cash_out_repository.dart';
 import '../../features/cash_out/domain/repositories/payout_accounts_repository.dart';
 import '../../features/cash_out/presentation/cubit/cash_out_cubit.dart';
-import '../../features/cash_out/presentation/cubit/new_account_cubit.dart';
 import '../../features/devices/data/channel_device_send_key.dart';
 import '../../features/devices/data/datasources/devices_remote_data_source.dart';
 import '../../features/devices/data/device_key_memory.dart';
@@ -102,8 +101,10 @@ import '../../features/request/presentation/cubit/requests_cubit.dart';
 import '../../features/send/data/datasources/send_remote_data_source.dart';
 import '../../features/send/data/repositories/people_repository_impl.dart';
 import '../../features/send/data/repositories/recipients_repository_impl.dart';
+import '../../features/send/data/repositories/wallet_book_repository_impl.dart';
 import '../../features/send/domain/repositories/people_repository.dart';
 import '../../features/send/domain/repositories/recipients_repository.dart';
+import '../../features/send/domain/repositories/wallet_book_repository.dart';
 import '../../features/send/domain/services/bank_finder.dart';
 import '../../features/send/presentation/cubit/send_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
@@ -200,7 +201,8 @@ void configureDependencies({
     ..registerLazySingleton(() => BankFinder(getIt()))
     ..registerFactory(() => SettingsCubit(recipients: getIt(), finder: getIt()))
     ..registerFactory(() => OwnAccountCubit(recipients: getIt(), finder: getIt()))
-    ..registerFactory(() => SendCubit(recipients: getIt(), people: getIt(), finder: getIt()))
+    ..registerLazySingleton<WalletBookRepository>(() => WalletBookRepositoryImpl(getIt()))
+    ..registerFactory(() => SendCubit(recipients: getIt(), people: getIt(), finder: getIt(), wallets: getIt()))
     ..registerFactory(() => RecipientsCubit(recipients: getIt(), people: getIt()))
     ..registerLazySingleton(() => DollarSendRemoteDataSource(getIt()))
     ..registerLazySingleton<DollarSendRepository>(() => DollarSendRepositoryImpl(getIt()))
@@ -228,7 +230,6 @@ void configureDependencies({
     ..registerLazySingleton<CashOutRepository>(() => getIt<CashOutRepositoryImpl>())
     ..registerLazySingleton(() => FlightCubit(getIt()))
     ..registerLazySingleton<PayoutAccountsRepository>(() => getIt<CashOutRepositoryImpl>())
-    ..registerFactory(() => NewAccountCubit(getIt()))
     ..registerFactoryParam<CashOutCubit, BankPayee, void>(
       (payee, _) => CashOutCubit(payee: payee, cashOuts: getIt(), balances: getIt(), signer: getIt()),
     )

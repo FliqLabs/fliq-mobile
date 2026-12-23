@@ -43,7 +43,7 @@ class SendSearchBar extends StatelessWidget {
               cursorColor: context.colors.textPrimary,
               style: TextStyle(fontSize: 15, color: context.colors.textPrimary),
               decoration: InputDecoration(
-                hintText: 'Name, @username or account',
+                hintText: 'Name, @username, account or wallet',
                 hintStyle: TextStyle(fontSize: 15, color: context.colors.textTertiary),
                 filled: false,
                 isCollapsed: true,

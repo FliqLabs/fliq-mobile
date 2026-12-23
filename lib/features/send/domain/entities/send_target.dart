@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'fliq_handle.dart';
+import 'wallet_chain.dart';
 
 sealed class SendTarget extends Equatable {
   const SendTarget();
@@ -17,6 +18,7 @@ sealed class SendTarget extends Equatable {
       if (compact.length == accountNumberLength) return BankNumberTarget(compact);
       return compact.length < accountNumberLength ? PartNumberTarget(compact.length) : const UnknownTarget();
     }
+    if (SendAddress.isEvm(trimmed) || WalletChain.guess(trimmed) != null) return WalletTarget(trimmed);
     final handle = FliqHandle.read(trimmed);
     return handle == null ? const UnknownTarget() : PersonTarget(handle);
   }
@@ -54,6 +56,15 @@ final class PersonTarget extends SendTarget {
 
   @override
   List<Object?> get props => [handle];
+}
+
+final class WalletTarget extends SendTarget {
+  const WalletTarget(this.address);
+
+  final String address;
+
+  @override
+  List<Object?> get props => [address];
 }
 
 final class UnknownTarget extends SendTarget {

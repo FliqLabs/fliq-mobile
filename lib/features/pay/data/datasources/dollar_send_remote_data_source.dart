@@ -13,6 +13,7 @@ final class DollarSendRemoteDataSource {
     final to = switch (payee) {
       PersonPayee(:final handle) => {'person': handle},
       BankPayee(:final recipientId) => {'recipient_id': recipientId},
+      WalletPayee(:final address, :final chain) => {'address': address, 'chain': chain},
     };
     final json = await _api.post('/sends/dollars', body: {'to': to, 'usd': usd});
     final receive = json['receive'] as Json;
@@ -24,6 +25,7 @@ final class DollarSendRemoteDataSource {
       feeUsd: json['fee_usd'] as String,
       receiveAmount: receive['amount'] as String,
       receiveCurrency: receive['currency'] as String,
+      crossingId: json['crossing_id'] as String?,
       approval: Approval(
         body: approval['body'] as String,
         rpId: approval['rp_id'] as String,

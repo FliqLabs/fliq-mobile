@@ -6,10 +6,12 @@ import '../../../pay/domain/entities/payee.dart';
 import '../../domain/entities/fliq_person.dart';
 import '../../domain/entities/institution.dart';
 import '../../domain/entities/saved_bank.dart';
+import '../../domain/entities/saved_wallet.dart';
 import '../../domain/entities/send_target.dart';
 import '../../domain/entities/verified_account.dart';
 import '../../domain/repositories/people_repository.dart';
 import '../../domain/repositories/recipients_repository.dart';
+import '../../domain/repositories/wallet_book_repository.dart';
 import '../../domain/services/bank_finder.dart';
 
 enum BankSearch { idle, searching, found, notFound }
@@ -18,6 +20,7 @@ final class SendState extends Equatable {
   const SendState({
     this.query = '',
     this.banks = const [],
+    this.wallets = const [],
     this.recentPeople = const [],
     this.foundPeople = const [],
     this.isLookingForPeople = false,
@@ -29,6 +32,9 @@ final class SendState extends Equatable {
 
   final String query;
   final List<SavedBank> banks;
+
+  /// Wallets the user named, most recently sent to first.
+  final List<SavedWallet> wallets;
   final List<FliqPerson> recentPeople;
   final List<FliqPerson> foundPeople;
   final bool isLookingForPeople;
@@ -41,14 +47,11 @@ final class SendState extends Equatable {
 
   SavedBank? get ownBank => banks.where((bank) => bank.isOwn).firstOrNull;
 
-  String get cashOutDetail => switch (ownBank) {
-    final own? => 'To your ${own.bankName} · ${own.last4}',
-    null => otherBanks.isEmpty ? 'Add your bank account first' : 'Pick which saved account is yours',
-  };
-
   List<SavedBank> get otherBanks => banks.where((bank) => !bank.isOwn).toList();
 
   List<SavedBank> get matchingBanks => banks.where((bank) => bank.matches(query.trim())).toList();
+
+  List<SavedWallet> get matchingWallets => wallets.where((wallet) => wallet.matches(query.trim())).toList();
 
   List<FliqPerson> get matchingPeople {
     final typed = query.trim();
@@ -61,6 +64,7 @@ final class SendState extends Equatable {
   SendState copyWith({
     String? query,
     List<SavedBank>? banks,
+    List<SavedWallet>? wallets,
     List<FliqPerson>? recentPeople,
     List<FliqPerson>? foundPeople,
     bool? isLookingForPeople,
@@ -71,6 +75,7 @@ final class SendState extends Equatable {
   }) => SendState(
     query: query ?? this.query,
     banks: banks ?? this.banks,
+    wallets: wallets ?? this.wallets,
     recentPeople: recentPeople ?? this.recentPeople,
     foundPeople: foundPeople ?? this.foundPeople,
     isLookingForPeople: isLookingForPeople ?? this.isLookingForPeople,
@@ -84,6 +89,7 @@ final class SendState extends Equatable {
   List<Object?> get props => [
     query,
     banks,
+    wallets,
     recentPeople,
     foundPeople,
     isLookingForPeople,
@@ -99,27 +105,31 @@ final class SendCubit extends Cubit<SendState> {
     required this._recipients,
     required this._people,
     required this._finder,
+    this._wallets,
     this.debounce = const Duration(milliseconds: 250),
   }) : super(const SendState());
 
   final RecipientsRepository _recipients;
   final PeopleRepository _people;
   final BankFinder _finder;
+  final WalletBookRepository? _wallets;
   final Duration debounce;
   List<Institution> _institutions = const [];
   int _search = 0;
 
   Future<void> load() async {
-    final (banks, people, institutions) = await (
+    final (banks, people, institutions, wallets) = await (
       _recipients.savedBanks(),
       _people.recent(),
       _recipients.institutions(),
+      _wallets?.saved() ?? Future<Result<List<SavedWallet>>>.value(const Ok(<SavedWallet>[])),
     ).wait;
     _institutions = institutions.fold((_) => const [], (list) => list);
     emit(
       state.copyWith(
         banks: banks.fold((_) => state.banks, (list) => list),
         recentPeople: people.fold((_) => state.recentPeople, (list) => list),
+        wallets: wallets.fold((_) => state.wallets, (list) => list),
       ),
     );
   }
@@ -150,7 +160,7 @@ final class SendCubit extends Cubit<SendState> {
         await _findPeople(handle, search);
       case BankNumberTarget(:final number):
         await _findBank(number, search);
-      case EmptyTarget() || PartNumberTarget() || UnknownTarget():
+      case EmptyTarget() || PartNumberTarget() || WalletTarget() || UnknownTarget():
         return;
     }
   }

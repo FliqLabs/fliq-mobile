@@ -15,6 +15,7 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/sheet_row.dart';
 import '../../../pay/domain/entities/payee.dart';
 import '../../../send/domain/entities/send_target.dart';
+import '../../../send/domain/entities/wallet_chain.dart';
 import '../../../send/presentation/cubit/send_cubit.dart';
 import 'add_money_choice.dart';
 
@@ -142,6 +143,14 @@ class _SendBoxState extends State<SendBox> {
         detail: 'fliq user · instant, no fee',
         mark: const FliqUserMark(size: 34),
         onTap: () => widget.onPick(MoneyPick(Routes.pay, extra: PersonPayee(handle: handle))),
+      ),
+    ],
+    WalletTarget(:final address) => [
+      SheetRow(
+        title: 'Send to wallet',
+        detail: SendAddress.short(address),
+        mark: FliqIcon('wallet.bifold', size: 24, color: context.colors.textPrimary),
+        onTap: () => widget.onPick(MoneyPick(Routes.walletSend, extra: address)),
       ),
     ],
     UnknownTarget() => [

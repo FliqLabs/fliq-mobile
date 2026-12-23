@@ -36,13 +36,24 @@ void main() {
     expect(state.people.map((item) => item.handle), ['kemi', 'tunde']);
   });
 
-  test('the again amount is the last send that reached them', () {
-    expect(Conversation.lastSentUsd([oldest, failed, newest]), '7.50');
-    expect(Conversation.lastSentUsd([newest]), isNull);
+  test('the chips are your last three different amounts, newest first, else 5, 10 and 20', () {
+    final again = _item('e', ActivityKind.transferOut, 'kemi', usd: '7.50', day: 4);
+    final more = _item('f', ActivityKind.transferOut, 'kemi', usd: '12.00', day: 5);
+    final most = _item('g', ActivityKind.transferOut, 'kemi', usd: '20.00', day: 6);
+
+    expect(Conversation.usualAmounts([oldest, failed, newest]), ['9.00', '7.50']);
+    expect(Conversation.usualAmounts([oldest, failed, newest, again, more, most]), ['20.00', '12.00', '7.50']);
+    expect(Conversation.suggestions([newest]), ['5', '10', '20']);
+  });
+
+  test('whole dollars drop the cents', () {
+    expect(Conversation.dollars('5.00'), r'$5');
+    expect(Conversation.dollars('7.5'), r'$7.50');
+    expect(Conversation.dollars('1250'), r'$1,250');
   });
 
   test('bubbles say what happened', () {
-    expect(Conversation.status(oldest), 'Delivered');
+    expect(Conversation.status(oldest), 'Sent');
     expect(Conversation.status(newest), 'Received');
     expect(Conversation.status(failed), "Didn't go through");
   });

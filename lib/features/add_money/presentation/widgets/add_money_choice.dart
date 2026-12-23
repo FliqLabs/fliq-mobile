@@ -137,7 +137,7 @@ class MoneyChoiceCard extends StatelessWidget {
       title: 'To a wallet',
       detail: 'Any stablecoin wallet or exchange',
       mark: FliqIcon('wallet.bifold', size: 24, color: context.colors.textPrimary),
-      onTap: () => pick(const MoneyPick(Routes.send)),
+      onTap: () => pick(const MoneyPick(Routes.walletSend)),
     ),
   ];
 

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/format/day_title.dart';
-import '../../../../core/format/money.dart';
-import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/fliq_icon.dart';
 import '../../../../core/widgets/glass.dart';
@@ -14,8 +11,8 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../activity/domain/entities/activity_item.dart';
 import '../../../activity/presentation/cubit/activity_cubit.dart';
 import '../../../pay/domain/entities/dollar_amount.dart';
-import '../../../pay/domain/entities/pay_args.dart';
 import '../../../pay/domain/entities/payee.dart';
+import '../../../pay/presentation/cubit/pay_cubit.dart';
 import '../../domain/entities/conversation.dart';
 import '../widgets/message_bubble.dart';
 
@@ -41,10 +38,28 @@ class _PersonScreenState extends State<PersonScreen> {
     super.dispose();
   }
 
-  Future<void> _send(String amount) async {
+  PayCubit get _pay => context.read<PayCubit>();
+
+  void _fill(String amount) => _pay.amountChanged(amount);
+
+  /// Keeps the field in step when the amount comes from a chip, a pay link or a send that cleared it.
+  void _sync(BuildContext context, PayState pay) {
+    if (_amount.text == pay.amount) return;
+    _amount.value = TextEditingValue(
+      text: pay.amount,
+      selection: TextSelection.collapsed(offset: pay.amount.length),
+    );
+  }
+
+  /// Sends straight from the chat, as the iPhone: draft, approve with the passkey, then the bubble shows.
+  Future<void> _send() async {
+    final pay = _pay;
+    if (!pay.state.canReview) return;
+    FocusScope.of(context).unfocus();
     final activity = context.read<ActivityCubit>();
-    await context.push(Routes.pay, extra: PayArgs(_person, amount: amount));
-    await activity.refresh();
+    final sent = await pay.send();
+    if (!sent || !mounted) return;
+    await Future.wait([activity.refresh(), pay.loadBalance()]);
   }
 
   @override
@@ -73,20 +88,26 @@ class _PersonScreenState extends State<PersonScreen> {
           child: BlocBuilder<ActivityCubit, ActivityState>(
             builder: (context, state) {
               final messages = state.withPerson(_person.handle);
-              return Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      reverse: true,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        ..._thread(messages).reversed,
-                        _profile(isEmpty: messages.isEmpty, state: state),
-                      ],
+              return BlocConsumer<PayCubit, PayState>(
+                listenWhen: (before, now) => before.amount != now.amount,
+                listener: _sync,
+                builder: (context, pay) => Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        reverse: true,
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        children: [
+                          if (pay.isSending) MessageBubble.sending(usd: DollarAmount.decimal(pay.cents)),
+                          ..._thread(messages).reversed,
+                          _profile(isEmpty: messages.isEmpty && !pay.isSending, state: state),
+                        ],
+                      ),
                     ),
-                  ),
-                  _composer(Conversation.lastSentUsd(messages)),
-                ],
+                    _composer(Conversation.suggestions(messages), pay),
+                  ],
+                ),
               );
             },
           ),
@@ -130,8 +151,9 @@ class _PersonScreenState extends State<PersonScreen> {
     ),
   );
 
-  Widget _composer(String? again) {
-    final canSend = DollarAmount.cents(_amount.text) > 0;
+  Widget _composer(List<String> suggestions, PayState pay) {
+    final canSend = pay.canReview;
+    final available = pay.availableCents;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       decoration: BoxDecoration(
@@ -146,13 +168,12 @@ class _PersonScreenState extends State<PersonScreen> {
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                if (again != null) _chip('${Money.dollars(again)} again', again),
-                for (final dollars in Conversation.quickDollars) _chip('\$$dollars', '$dollars'),
-              ],
-            ),
+            child: Row(children: [for (final amount in suggestions) _chip(Conversation.dollars(amount), amount)]),
           ),
+          if (pay.error != null) ...[
+            const SizedBox(height: 8),
+            Text(pay.error!, style: TextStyle(fontSize: 13, color: context.colors.warning)),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [
@@ -172,12 +193,13 @@ class _PersonScreenState extends State<PersonScreen> {
                           color: context.colors.textSecondary,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 2),
                       Expanded(
                         child: TextField(
                           controller: _amount,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          onChanged: (_) => setState(() {}),
+                          enabled: !pay.isSending,
+                          onChanged: _pay.amountChanged,
                           cursorColor: context.colors.textPrimary,
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                           decoration: InputDecoration(
@@ -196,25 +218,41 @@ class _PersonScreenState extends State<PersonScreen> {
                           ),
                         ),
                       ),
+                      if (available != null)
+                        Text(
+                          'You have ${Conversation.dollars(DollarAmount.decimal(available))}',
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 12, color: context.colors.textTertiary),
+                        ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Pressable(
-                onTap: canSend ? () => _send(_amount.text) : null,
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: canSend ? context.colors.inverse : context.colors.glassFill,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: context.colors.glassStroke),
-                  ),
-                  child: FliqIcon(
-                    'arrow.up',
-                    size: 20,
-                    color: canSend ? context.colors.onInverse : context.colors.textTertiary,
+              Semantics(
+                button: true,
+                label: 'Send',
+                child: Pressable(
+                  onTap: canSend ? _send : null,
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: canSend || pay.isSending ? context.colors.inverse : context.colors.glassFill,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: context.colors.glassStroke),
+                    ),
+                    alignment: Alignment.center,
+                    child: pay.isSending
+                        ? SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.onInverse),
+                          )
+                        : FliqIcon(
+                            'arrow.up',
+                            size: 18,
+                            color: canSend ? context.colors.onInverse : context.colors.textTertiary,
+                          ),
                   ),
                 ),
               ),
@@ -228,7 +266,7 @@ class _PersonScreenState extends State<PersonScreen> {
   Widget _chip(String label, String amount) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: Pressable(
-      onTap: () => _send(amount),
+      onTap: () => _fill(amount),
       child: Glass(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 14),

@@ -9,17 +9,12 @@ import 'package:fliq/features/cash_out/domain/entities/cash_out_quote.dart';
 import 'package:fliq/features/cash_out/domain/entities/cash_out_rate.dart';
 import 'package:fliq/features/cash_out/domain/entities/payout_country.dart';
 import 'package:fliq/features/cash_out/domain/repositories/cash_out_repository.dart';
-import 'package:fliq/features/cash_out/domain/repositories/payout_accounts_repository.dart';
 import 'package:fliq/features/cash_out/presentation/cubit/cash_out_cubit.dart';
-import 'package:fliq/features/cash_out/presentation/cubit/new_account_cubit.dart';
 import 'package:fliq/features/cash_out/presentation/screens/cash_out_screen.dart';
-import 'package:fliq/features/cash_out/presentation/screens/new_account_screen.dart';
 import 'package:fliq/features/home/domain/entities/dollar_balance.dart';
 import 'package:fliq/features/home/domain/repositories/balance_repository.dart';
 import 'package:fliq/features/pay/domain/entities/dollar_send.dart';
 import 'package:fliq/features/pay/domain/entities/payee.dart';
-import 'package:fliq/features/send/domain/entities/institution.dart';
-import 'package:fliq/features/send/domain/entities/verified_account.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,8 +25,6 @@ class _CashOuts extends Mock implements CashOutRepository {}
 class _Balances extends Mock implements BalanceRepository {}
 
 class _Stamper extends Mock implements PasskeyStamper {}
-
-class _Accounts extends Mock implements PayoutAccountsRepository {}
 
 void main() {
   const payee = BankPayee(
@@ -185,45 +178,5 @@ void main() {
     await tester.tap(find.text('Get a new quote'));
     await tester.pump();
     expect(find.text('You send'), findsOneWidget);
-  });
-
-  testWidgets('New account confirms the name with the bank before Continue', (tester) async {
-    final accounts = _Accounts();
-    when(() => accounts.institutions(any()))
-        .thenAnswer((_) async => const Ok([Institution(code: '058', name: 'GTBank', logoKey: 'gtbank')]));
-    when(
-      () => accounts.verify(
-        any(),
-        bankCode: any(named: 'bankCode'),
-        number: any(named: 'number'),
-      ),
-    ).thenAnswer(
-      (_) async => const Ok(
-        VerifiedAccount(bankCode: '058', number: '0123456789', accountName: 'TUNDE BELLO', bankName: 'GTBank'),
-      ),
-    );
-    final entry = NewAccountCubit(accounts, pause: Duration.zero);
-    addTearDown(entry.close);
-    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.runAsync(entry.load);
-    await tester.pumpWidget(
-      BlocProvider<NewAccountCubit>.value(
-        value: entry,
-        child: MaterialApp(theme: AppTheme.dark, home: const NewAccountScreen()),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('Nigeria'), findsOneWidget);
-    expect(find.text('Kenya'), findsOneWidget);
-    expect(find.text('GTBank'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '0123456789');
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await tester.pump();
-
-    expect(find.textContaining('TUNDE BELLO', findRichText: true), findsOneWidget);
-    expect(entry.state.canContinue, isTrue);
   });
 }

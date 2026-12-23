@@ -44,10 +44,9 @@ import 'package:fliq/features/cash_out/domain/entities/cash_out_rate.dart';
 import 'package:fliq/features/cash_out/domain/entities/payout_country.dart';
 import 'package:fliq/features/cash_out/domain/repositories/cash_out_repository.dart';
 import 'package:fliq/features/cash_out/domain/repositories/payout_accounts_repository.dart';
+import 'package:fliq/features/cash_out/presentation/cubit/account_entry_cubit.dart';
 import 'package:fliq/features/cash_out/presentation/cubit/cash_out_cubit.dart';
-import 'package:fliq/features/cash_out/presentation/cubit/new_account_cubit.dart';
 import 'package:fliq/features/cash_out/presentation/screens/cash_out_screen.dart';
-import 'package:fliq/features/cash_out/presentation/screens/new_account_screen.dart';
 import 'package:fliq/features/devices/data/device_key_memory.dart';
 import 'package:fliq/features/devices/domain/entities/device_key_state.dart';
 import 'package:fliq/features/devices/domain/entities/device_session.dart';
@@ -120,14 +119,22 @@ import 'package:fliq/features/root/presentation/screens/root_screen.dart';
 import 'package:fliq/features/send/domain/entities/fliq_person.dart';
 import 'package:fliq/features/send/domain/entities/institution.dart';
 import 'package:fliq/features/send/domain/entities/saved_bank.dart';
+import 'package:fliq/features/send/domain/entities/saved_wallet.dart';
+import 'package:fliq/features/send/domain/entities/send_method.dart';
 import 'package:fliq/features/send/domain/entities/verified_account.dart';
+import 'package:fliq/features/send/domain/entities/wallet_chain.dart';
 import 'package:fliq/features/send/domain/repositories/people_repository.dart';
 import 'package:fliq/features/send/domain/repositories/recipients_repository.dart';
+import 'package:fliq/features/send/domain/repositories/wallet_book_repository.dart';
 import 'package:fliq/features/send/domain/services/bank_finder.dart';
 import 'package:fliq/features/send/presentation/cubit/send_cubit.dart';
+import 'package:fliq/features/send/presentation/cubit/wallet_send_cubit.dart';
+import 'package:fliq/features/send/presentation/screens/new_recipient_screens.dart';
 import 'package:fliq/features/send/presentation/screens/send_screen.dart';
+import 'package:fliq/features/send/presentation/screens/wallet_send_screen.dart';
 import 'package:fliq/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:fliq/features/settings/presentation/screens/accounts_screen.dart';
+import 'package:fliq/features/settings/presentation/screens/add_account_screen.dart';
 import 'package:fliq/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -541,16 +548,70 @@ class _CashOuts implements CashOutRepository {
       Ok(CashOut(id: cashOutId, stage: stage, reference: stage == CashOutStage.settled ? '000013261219093512' : null));
 }
 
+class _WalletBook implements WalletBookRepository {
+  @override
+  Future<Result<List<SavedWallet>>> saved() async => const Ok(_savedWallets);
+  @override
+  Future<Result<SavedWallet>> save({
+    required String label,
+    required WalletChain chain,
+    required String address,
+  }) async => Ok(SavedWallet(walletId: 'w9', label: label, chain: chain.code, address: address));
+  @override
+  Future<Result<WalletSendProgress>> progress(String sendId) async =>
+      const Ok(WalletSendProgress(state: 'confirmed', signature: '5xY'));
+  @override
+  Future<Result<String>> crossing(String crossingId) async => const Ok('delivered');
+}
+
+const _savedWallets = [
+  SavedWallet(
+    walletId: 'w1',
+    label: 'My Binance',
+    chain: 'solana',
+    address: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
+  ),
+  SavedWallet(
+    walletId: 'w2',
+    label: 'Base wallet',
+    chain: 'base',
+    address: '0x52908400098527886E0F7030069857D2E4169EE7',
+  ),
+];
+
 class _PayoutAccounts implements PayoutAccountsRepository {
   @override
-  Future<Result<List<Institution>>> institutions(PayoutCountry country) async =>
-      const Ok([Institution(code: '058', name: 'GTBank', logoKey: 'gtbank')]);
+  Future<Result<List<Institution>>> institutions(PayoutCountry country) async => const Ok([
+    Institution(code: '999992', name: 'OPay', logoKey: 'opay'),
+    Institution(code: '090405', name: 'Moniepoint', logoKey: 'moniepoint'),
+    Institution(code: '100033', name: 'PalmPay', logoKey: 'palmpay'),
+    Institution(code: '058', name: 'GTBank', logoKey: 'gtbank'),
+    Institution(code: '044', name: 'Access Bank', logoKey: 'access-bank'),
+    Institution(code: 'mpesa', name: 'M-Pesa', logoKey: 'mpesa', isMobileMoney: true),
+  ]);
   @override
   Future<Result<VerifiedAccount>> verify(
     PayoutCountry country, {
     required String bankCode,
     required String number,
-  }) async => Ok(VerifiedAccount(bankCode: bankCode, number: number, accountName: 'TUNDE BELLO', bankName: 'GTBank'));
+  }) async {
+    const names = {
+      '999992': 'OPay',
+      '090405': 'Moniepoint',
+      '100033': 'PalmPay',
+      '058': 'GTBank',
+      '044': 'Access Bank',
+    };
+    return Ok(
+      VerifiedAccount(
+        bankCode: bankCode,
+        number: number,
+        accountName: 'TUNDE BELLO',
+        bankName: names[bankCode] ?? 'GTBank',
+      ),
+    );
+  }
+
   @override
   Future<Result<SavedBank>> save(PayoutCountry country, VerifiedAccount account) async => Ok(_banks.last);
 }
@@ -1125,6 +1186,7 @@ void main() {
       recipients: _Recipients(),
       people: _People(),
       finder: BankFinder(_Recipients()),
+      wallets: _WalletBook(),
       debounce: Duration.zero,
     );
     await _shot(
@@ -1141,6 +1203,7 @@ void main() {
       recipients: _Recipients(),
       people: _People(),
       finder: BankFinder(_Recipients()),
+      wallets: _WalletBook(),
       debounce: Duration.zero,
     );
     await _shot(
@@ -1233,29 +1296,103 @@ void main() {
     });
   }
 
-  testWidgets('cash-out-new-account', (tester) async {
-    final entry = NewAccountCubit(_PayoutAccounts(), pause: Duration.zero);
-    await _shot(
-      tester,
-      'cash-out-new-account',
-      const NewAccountScreen(),
-      providers: [BlocProvider<NewAccountCubit>.value(value: entry)],
-      drive: () async {
-        await entry.load();
-        await entry.numberChanged('0123456789');
-      },
-    );
-  });
+  Future<AccountEntryCubit> entry({String? number, PayoutCountry country = PayoutCountry.ng}) async {
+    final cubit = AccountEntryCubit(_PayoutAccounts(), country: country, pause: Duration.zero, grace: Duration.zero);
+    await cubit.load();
+    if (number != null) await cubit.numberChanged(number);
+    return cubit;
+  }
+
+  for (final (name, number) in [('add-account', null), ('add-account-found', '8031234567')]) {
+    testWidgets(name, (tester) async {
+      late AccountEntryCubit cubit;
+      await _shot(
+        tester,
+        name,
+        Builder(
+          builder: (_) => BlocProvider.value(value: cubit, child: const AddAccountScreen()),
+        ),
+        drive: () async => cubit = await entry(number: number),
+      );
+    });
+  }
+
+  testWidgets('recipient-currency', (tester) => _shot(tester, 'recipient-currency', const RecipientCurrencyScreen()));
+
+  testWidgets(
+    'recipient-method',
+    (tester) => _shot(tester, 'recipient-method', const SendMethodScreen(country: PayoutCountry.ke)),
+  );
+
+  for (final (name, number) in [('recipient-form', null), ('recipient-form-found', '0123456789')]) {
+    testWidgets(name, (tester) async {
+      late AccountEntryCubit cubit;
+      await _shot(
+        tester,
+        name,
+        Builder(
+          builder: (_) => BlocProvider.value(
+            value: cubit,
+            child: const RecipientFormScreen(country: PayoutCountry.ng, method: SendMethod.bank),
+          ),
+        ),
+        drive: () async => cubit = await entry(number: number),
+      );
+    });
+  }
+
+  WalletSendCubit walletSend({String address = ''}) => WalletSendCubit(
+    sends: _Sends(),
+    wallets: _WalletBook(),
+    balances: _Balances(),
+    signer: PasskeySendSigner(_Stamper()),
+    address: address,
+    pollEvery: Duration.zero,
+  );
+
+  for (final (name, address, amount, send) in [
+    ('wallet-send', '', null, false),
+    ('wallet-send-evm', '0x52908400098527886E0F7030069857D2E4169EE7', null, false),
+    ('wallet-send-amount', '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', '25', false),
+    ('wallet-send-done', '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', '25', true),
+  ]) {
+    testWidgets(name, (tester) async {
+      final cubit = walletSend();
+      await _shot(
+        tester,
+        name,
+        BlocProvider.value(value: cubit, child: const WalletSendScreen()),
+        drive: () async {
+          await cubit.load();
+          if (address.isNotEmpty) cubit.addressChanged(address);
+          if (amount != null) {
+            cubit
+              ..toAmount()
+              ..type(amount);
+          }
+          if (send) await cubit.send();
+        },
+        settle: const Duration(seconds: 2),
+        act: send ? () async {} : null,
+      );
+      await cubit.close();
+    });
+  }
 
   testWidgets('person', (tester) async {
     final activity = _activity();
+    final pay = _pay(_person);
     await _shot(
       tester,
       'person',
       const PersonScreen(person: _person),
-      providers: [BlocProvider<ActivityCubit>.value(value: activity)],
-      drive: activity.refresh,
+      providers: [
+        BlocProvider<ActivityCubit>.value(value: activity),
+        BlocProvider<PayCubit>.value(value: pay),
+      ],
+      drive: () => Future.wait([activity.refresh(), pay.loadBalance()]),
     );
+    await pay.close();
   });
 
   for (final choice in MoneyChoice.values) {

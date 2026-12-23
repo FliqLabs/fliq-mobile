@@ -5,6 +5,7 @@ abstract final class Routes {
   static const claimName = '/claim-name';
   static const home = '/';
   static const send = '/send';
+  static const walletSend = '/send/wallet';
   static const pay = '/pay';
   static const cashOut = '/cash-out';
   static const newAccount = '/new-account';
