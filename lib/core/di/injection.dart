@@ -182,7 +182,7 @@ void configureDependencies({
     ..registerFactory(() => ActivityDetailCubit(getIt()))
     ..registerLazySingleton(() => TopUpRemoteDataSource(getIt()))
     ..registerLazySingleton<TopUpRepository>(() => TopUpRepositoryImpl(getIt()))
-    ..registerFactory(() => AddMoneyCubit(getIt()))
+    ..registerFactory(() => AddMoneyCubit(getIt(), recipients: getIt(), balances: getIt()))
     ..registerLazySingleton(() => WalletRemoteDataSource(getIt()))
     ..registerLazySingleton<WalletRepository>(() => WalletRepositoryImpl(getIt()))
     ..registerLazySingleton(() => DepositRemoteDataSource(getIt()))

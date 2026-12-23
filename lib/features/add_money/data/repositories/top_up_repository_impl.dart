@@ -15,4 +15,10 @@ final class TopUpRepositoryImpl implements TopUpRepository {
 
   @override
   Future<Result<BankTopUp>> status(String id) => guard(() => _remote.status(id));
+
+  @override
+  Future<Result<KycStatus>> kycStatus() => guard(_remote.kycStatus);
+
+  @override
+  Future<Result<void>> saveKyc(Kyc kyc) => guard(() => _remote.saveKyc(kyc));
 }
